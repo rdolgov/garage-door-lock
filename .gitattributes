@@ -9,8 +9,8 @@
 *.ps1 text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
-*.step -text
-*.stp -text
+*.step -text -whitespace
+*.stp -text -whitespace
 *.stl -text
 *.3mf binary
 *.glb binary
