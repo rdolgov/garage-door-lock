@@ -50,8 +50,10 @@ def main():
         report['checks']['manual_stop_survived_real_service_restart'] = True
         initial = current['capture']['total_images']
         with Image.open(BytesIO(get('/preview.jpg'))) as image:
+            preview_size = image.size
             image.verify()
-        report['checks']['real_preview_valid_1280x720'] = (current['camera']['width'], current['camera']['height']) == (1280,720)
+        report['checks']['real_preview_matches_reported_dimensions'] = preview_size == (
+            current['camera']['width'], current['camera']['height'])
         post('/api/start', {'mode': 'interval', 'interval_seconds': 1})
         time.sleep(3.5)
         stopped = post('/api/stop', {})
@@ -80,7 +82,7 @@ def main():
                     image.verify()
             thumbnail = get(metadata[-1]['thumbnail_url'])
             with Image.open(BytesIO(thumbnail)) as image:
-                assert image.width <= 320 and image.height <= 180
+                assert image.width <= 320 and image.height <= 320
                 image.verify()
         report['checks']['real_export_manifest_jpegs_and_thumbnail'] = True
         report['exported_images'] = len(metadata)

@@ -1,0 +1,270 @@
+{
+  "completed_at_utc": "2026-10-31T21:45:29.920097+00:00",
+  "source_sha256": "dbcd049e2b074d7cc4638a170f94f981de125ecc82973cf063248ce9a0257d06",
+  "project_sha256": "f6cf6ad17fae9260ceb2a6f99551afe7acdcae2bde6960acfdec51f689e98881",
+  "native_exit_code": 0,
+  "native_result": {
+    "error_string": "Success.",
+    "export_time": 689,
+    "layer_height": 0.20000000298023224,
+    "plate_index": 0,
+    "prepare_time": 23,
+    "return_code": 0,
+    "sliced_plates": [
+      {
+        "feature_type_times": {
+          "Bottom surface": 78.88050079345703,
+          "Bridge": 151.93667602539062,
+          "Custom": 285.18328857421875,
+          "Flush": 29.0,
+          "Gap infill": 2.539821147918701,
+          "Inner wall": 927.649169921875,
+          "Internal solid infill": 216.94105529785156,
+          "Outer wall": 339.986083984375,
+          "Overhang wall": 25.822751998901367,
+          "Sparse infill": 1129.002685546875,
+          "Support": 164.05897521972656,
+          "Support interface": 10.640522956848145,
+          "Top surface": 70.56546783447266,
+          "Travel": 426.215576171875,
+          "Undefined": 420.5995788574219
+        },
+        "filament_change_times": 0,
+        "filaments": [
+          {
+            "filament_id": "GFA00",
+            "id": 1,
+            "main_used_g": 31.7012996673584,
+            "total_used_g": 31.70130157470703
+          }
+        ],
+        "generate_support_material_time": 136,
+        "id": 1,
+        "infill_time": 84,
+        "layer_filament_change": 0,
+        "main_predication": 3515.150634765625,
+        "make_perimeters_time": 38,
+        "obj_cached_cnt": 0,
+        "objects": [
+          {
+            "bbox": {
+              "depth": 49.0,
+              "height": 47.0,
+              "width": 60.0,
+              "x": 98.0,
+              "y": 103.5,
+              "z": 0.0
+            },
+            "id": 5,
+            "name": "portrait_platform.stl",
+            "triangle_count": 1692
+          }
+        ],
+        "sliced_time": 750,
+        "sliced_time_with_cache": 463,
+        "total_predication": 3852.718017578125,
+        "triangle_count": 1692,
+        "warning_message": ""
+      }
+    ],
+    "sparse_infill_density": 40.0,
+    "upward_compatible_machine": [
+      "Bambu Lab A1 0.4 nozzle",
+      "Bambu Lab P2S 0.4 nozzle",
+      "Bambu Lab H2S 0.4 nozzle",
+      "Bambu Lab H2D 0.4 nozzle",
+      "Bambu Lab H2D Pro 0.4 nozzle",
+      "Bambu Lab H2C 0.4 nozzle",
+      "Bambu Lab A2L 0.4 nozzle"
+    ],
+    "wall_loops": 5
+  },
+  "elapsed_seconds": 2.672,
+  "gcode_sha256": "ccef108b7d5115474871fa6d557135e42d41b2f73430773a09ee28f901522db9",
+  "gcode_matches_native_archive_and_md5": true,
+  "feature_extrusion_moves": {
+    "Custom": 1,
+    "Support": 2712,
+    "Inner wall": 15639,
+    "Outer wall": 4842,
+    "Gap infill": 261,
+    "Bottom surface": 391,
+    "Internal solid infill": 3444,
+    "Sparse infill": 23968,
+    "Floating vertical shell": 1484,
+    "Bridge": 1392,
+    "Overhang wall": 41,
+    "Top surface": 744,
+    "Support interface": 109
+  },
+  "feature_extrusion_bounds_mm": {
+    "Custom": [
+      [
+        95.197,
+        130.304,
+        0.2
+      ],
+      [
+        95.197,
+        130.304,
+        0.2
+      ]
+    ],
+    "Support": [
+      [
+        89.403,
+        127.279,
+        0.2
+      ],
+      [
+        152.823,
+        156.507,
+        17.0
+      ]
+    ],
+    "Inner wall": [
+      [
+        98.602,
+        103.874,
+        0.2
+      ],
+      [
+        157.398,
+        148.824,
+        46.8
+      ]
+    ],
+    "Outer wall": [
+      [
+        98.21,
+        103.71,
+        0.2
+      ],
+      [
+        157.79,
+        149.073,
+        47.0
+      ]
+    ],
+    "Gap infill": [
+      [
+        91.969,
+        104.226,
+        0.2
+      ],
+      [
+        157.046,
+        151.529,
+        47.0
+      ]
+    ],
+    "Bottom surface": [
+      [
+        100.411,
+        105.974,
+        0.2
+      ],
+      [
+        155.383,
+        145.027,
+        0.2
+      ]
+    ],
+    "Internal solid infill": [
+      [
+        92.004,
+        105.488,
+        0.4
+      ],
+      [
+        156.013,
+        150.355,
+        46.8
+      ]
+    ],
+    "Sparse infill": [
+      [
+        92.133,
+        105.672,
+        0.8
+      ],
+      [
+        155.829,
+        150.575,
+        46.0
+      ]
+    ],
+    "Floating vertical shell": [
+      [
+        100.186,
+        105.686,
+        5.0
+      ],
+      [
+        155.814,
+        150.196,
+        46.4
+      ]
+    ],
+    "Bridge": [
+      [
+        95.397,
+        105.49,
+        5.2
+      ],
+      [
+        156.01,
+        150.331,
+        31.6
+      ]
+    ],
+    "Overhang wall": [
+      [
+        100.21,
+        119.717,
+        6.0
+      ],
+      [
+        152.009,
+        145.221,
+        27.0
+      ]
+    ],
+    "Top surface": [
+      [
+        98.417,
+        103.917,
+        6.0
+      ],
+      [
+        157.583,
+        152.079,
+        47.0
+      ]
+    ],
+    "Support interface": [
+      [
+        100.019,
+        127.323,
+        17.2
+      ],
+      [
+        152.823,
+        152.468,
+        17.4
+      ]
+    ]
+  },
+  "generic_validator": {
+    "exit_code": 2,
+    "stdout": "{\n  \"error\": \"Profile backend must be one of: orcaslicer, prusa-slicer, curaengine.\",\n  \"ok\": false\n}\n",
+    "stderr": ""
+  },
+  "limitations": [
+    "Static feature path facts do not simulate firmware or printed strength.",
+    "Feature bounds sample positive-extrusion G0/G1 endpoints; arcs are not included.",
+    "Generic gcode validator does not support the native Bambu backend; no substitute profile was invented."
+  ],
+  "uploaded": false,
+  "print_started": false
+}

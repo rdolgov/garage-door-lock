@@ -1,0 +1,74 @@
+{
+  "checked_at_utc": "2026-10-31T21:46:34.048079+00:00",
+  "source_sha256": "8df4f92d4044a14755876f1d29e13cde86426b27cca1c896fd75af503586c647",
+  "image_count": 12,
+  "result": "pass",
+  "images": [
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-front_20261031T214601Z.png",
+      "sha256": "5f0080ef596ca3d6a13ede3fadd96858516733736dc86fa79c57b46a4ea11360",
+      "reviewed_with": "view_image"
+    },
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-iso_20261031T214601Z.png",
+      "sha256": "f7270f9feac89ae5080a0419dcb35111c4f360a69ecfb1206e15b50f4c085f8e",
+      "reviewed_with": "view_image"
+    },
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-opposite_20261031T214601Z.png",
+      "sha256": "a03e12307bc2c48283e678b0cd6acd7c0cc48a276beca08c5285979f1b961f6a",
+      "reviewed_with": "view_image"
+    },
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-top_20261031T214601Z.png",
+      "sha256": "03e039e1f1947ed284b981cb22015d7427a0155c0fb6169bbaf2eab16f719e8a",
+      "reviewed_with": "view_image"
+    },
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-front_20261031T214601Z.png",
+      "sha256": "c4963707009bad1f94c361bfa6be73ac229488b4d2644f753ea18187af124176",
+      "reviewed_with": "view_image"
+    },
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-iso_20261031T214601Z.png",
+      "sha256": "6573f784f2d59202ab29797c740c0ff229654e0ec5f7f8db410614e89b292798",
+      "reviewed_with": "view_image"
+    },
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-opposite_20261031T214601Z.png",
+      "sha256": "d05789d744022ca27a73fb3444dce5e7a86f27e9c60145ead51032ea1f840174",
+      "reviewed_with": "view_image"
+    },
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-top_20261031T214601Z.png",
+      "sha256": "1e53945c3c5694bb7636aee0ae5640d6774c1f7bc783c8fe12842e6691458e87",
+      "reviewed_with": "view_image"
+    },
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-front_20261031T214601Z.png",
+      "sha256": "45f5e193443fe94c17f686a2017254aff16a32c7e1ea62abc3ea4d96436a2f47",
+      "reviewed_with": "view_image"
+    },
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-iso_20261031T214601Z.png",
+      "sha256": "fc9bc979b5fe99240d74f37c831dd53a49bc8d1b868eabc8e92104fc9cd1e5fd",
+      "reviewed_with": "view_image"
+    },
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-opposite_20261031T214601Z.png",
+      "sha256": "ac47bb980fe715d96d49cabc912be33bd5e4be80a8d7f8f9aaa0fe0ec21e940e",
+      "reviewed_with": "view_image"
+    },
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-top_20261031T214601Z.png",
+      "sha256": "531da2f6245ed9ac62224dc309bb7c55db14b4f33d1e1bd722bc598ae53e2f04",
+      "reviewed_with": "view_image"
+    }
+  ],
+  "observations": [
+    "Portrait camera seat and gussets are continuous; no floating geometry or occluded tripod slot.",
+    "M5 lug is aligned between unchanged fork ears; camera carrier lies outside the fork with hardware clearance supported by the geometry report.",
+    "Camera body long axis is rotated90degrees in the plane normal to lens direction; lens remains perpendicular to back plate and aimed downward.",
+    "Camera proxy remains illustrative and unmeasured; no real camera fit or load claim."
+  ]
+}

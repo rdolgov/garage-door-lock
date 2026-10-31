@@ -74,6 +74,7 @@
   function applyFormSettings(settings) {
     if (!settings) return;
     if (settings.mode) $("mode").value = settings.mode;
+    $("rotation-degrees").value = String(settings.rotation_degrees ?? 0);
     for (const [key, id] of [["interval_seconds","interval-seconds"],["background_interval_seconds","background-interval-seconds"],["cooldown_seconds","cooldown-seconds"],["max_storage_gb","storage-limit"]]) {
       if (settings[key] !== undefined && settings[key] !== null) $(id).value = Number(settings[key]);
     }
@@ -84,7 +85,7 @@
   function formSettings() {
     if (!$("settings-form").reportValidity()) return null;
     const motion = $("mode").value === "motion";
-    return {mode:$("mode").value, max_storage_gb:Number($("storage-limit").value),
+    return {mode:$("mode").value, rotation_degrees:Number($("rotation-degrees").value), max_storage_gb:Number($("storage-limit").value),
       ...(motion ? {background_interval_seconds:Number($("background-interval-seconds").value),
         cooldown_seconds:Number($("cooldown-seconds").value),
         motion_threshold:Number($("motion-threshold").value)/100}
@@ -112,6 +113,14 @@
     if (session) $("session-export").href = `/api/export.zip?session_id=${encodeURIComponent(session)}`;
     else $("session-export").removeAttribute("href");
   }
+  function setPreviewAspect(width, height) {
+    const w = Number(width), h = Number(height);
+    if (!(w > 0 && h > 0)) return;
+    const ratio = w/h;
+    $("preview-stage").style.setProperty("--preview-aspect", `${w} / ${h}`);
+    $("preview-stage").style.setProperty("--preview-width-vh", `${68*ratio}dvh`);
+    $("preview-stage").closest(".workspace-grid").classList.toggle("portrait-layout", h > w);
+  }
   function renderStatus(data) {
     state.status = data; state.ready = true;
     const camera = data.camera || {}, capture = data.capture || {}, storage = data.storage || {};
@@ -122,7 +131,8 @@
     $("run-state").classList.toggle("collecting", running && connected);
     $("run-state").classList.toggle("unavailable", !connected);
     $("run-state-text").textContent = !connected ? (running ? "Waiting for camera" : "Camera unavailable") : running ? "Collecting images" : "Preview only";
-    $("camera-description").textContent = camera.width && camera.height ? `NexiGo camera · ${camera.width} × ${camera.height}` : connected ? "NexiGo camera connected" : "Waiting for a camera connection";
+    $("camera-description").textContent = camera.width && camera.height ? `NexiGo camera · ${camera.width} × ${camera.height} · ${camera.height > camera.width ? "Portrait" : "Landscape"}` : connected ? "NexiGo camera connected" : "Waiting for a camera connection";
+    setPreviewAspect(camera.width, camera.height);
     $("preview-mode").textContent = running ? "Collection on" : "Preview only · not saving";
     if (!connected) {
       $("preview-message").textContent = camera.error || "The camera is unavailable. Check its USB connection.";
@@ -196,6 +206,7 @@
       const next = URL.createObjectURL(blob);
       const decoded = new Image(); decoded.src = next;
       try { await decoded.decode(); } catch { URL.revokeObjectURL(next); throw new Error("Preview image could not be read"); }
+      setPreviewAspect(decoded.naturalWidth, decoded.naturalHeight);
       const old = state.previewUrl;
       $("preview-image").src = next; $("preview-image").hidden = false;
       state.previewUrl = next; state.previewLoaded = true;
@@ -251,6 +262,7 @@
       const card = document.createElement("button"); card.type = "button"; card.className = "capture-card";
       card.setAttribute("aria-label",`${reason(frame.reason)} image, ${date(frame.captured_at)}`);
       const thumb = document.createElement("div"); thumb.className = "thumbnail-wrap";
+      if (Number(frame.width) > 0 && Number(frame.height) > 0) thumb.style.aspectRatio = `${Number(frame.width)} / ${Number(frame.height)}`;
       const image = document.createElement("img"); image.loading = "lazy"; image.decoding = "async"; image.alt = "";
       const url = safeUrl(frame.thumbnail_url || frame.url);
       if (url) image.src = url;
@@ -302,6 +314,7 @@
     $("image-dialog-details").textContent = details.filter(Boolean).join(" · ");
     const url = safeUrl(item.url);
     $("dialog-image").src = url;
+    $("image-dialog").classList.toggle("portrait-dialog", Number(item.height) > Number(item.width));
     $("dialog-download").href = url;
     $("dialog-download").download = item.filename || "capture.jpg";
     $("dialog-previous").disabled = index === 0;

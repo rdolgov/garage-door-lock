@@ -38,20 +38,30 @@ and NumPy installed:
 python -m unittest discover -s capture_service -p 'test*.py' -v
 ```
 
-The current suite has 65 tests. Tests use fake cameras, temporary data and
+The current suite has 76 tests. Tests use fake cameras, temporary data and
 mocked audio playback. A separate normal Pi reboot verified automatic startup,
 camera recovery, startup speech and preservation of existing captures.
 
+Image orientation is configurable in the WebUI and persists across reboots.
+The current setup uses a 90° clockwise rotation for a 720 x 1280 portrait
+preview and new captures. Mount the physical webcam on its side for more
+vertical coverage; existing images keep their original orientation.
+
 ## Current camera mount
 
-The current NexiGo mount has a **50 mm rail clip**, a removable side arm and an
-adjustable camera platform. The camera socket extends nominally **75 mm past
-the end of the 110 mm back plate**, with the camera aimed perpendicular to that
-plate's long axis and downward.
+The portrait NexiGo mount reuses the **50 mm rail clip** and removable side arm,
+and replaces the landscape platform with a carrier that holds the camera on
+its side. The portrait camera socket sits nominally **100 mm past the end of
+the 110 mm back plate**, aimed perpendicular to that plate's long axis and
+downward. The earlier landscape carrier's socket position is 75 mm past the end.
 
-- [Remaining-parts print project](print/camera-mount-remaining/camera-mount-remaining-X2D-PLA.3mf):
+- [Portrait-carrier print project](print/camera-mount-portrait/portrait-platform-X2D-PLA.3mf):
+  one replacement carrier, using the same M5 tilt hardware. Print this instead
+  of the landscape camera platform when mounting the camera sideways.
+- [Clip-and-arm print project](print/camera-mount-remaining/camera-mount-remaining-X2D-PLA.3mf):
   the full rail clip and side arm together, with their receiver, adapter and tilt
-  fork integrated. Reuse the already-printed camera platform.
+  fork integrated. These parts work with either camera carrier.
+- [Portrait fitting and assembly guide](cad/camera_mount/PORTRAIT.md).
 - [Print settings, hardware and assembly guide](print/camera-mount-remaining/README.md):
   X2D 0.4 mm nozzle, PLA, 0.20 mm layers, five walls, 40% gyroid, supports and brim.
 - [Mount dimensions and CAD details](cad/camera_mount/NEXIGO.md).

@@ -4,3 +4,21 @@
 @media(max-width:820px){#interval-field,#background-field{grid-column:2;grid-row:1/4;margin-top:0}}
 @media(max-width:540px){.resume-note{padding:0 16px;font-size:9px;margin-top:-8px}}
 .speaker-controls .voice-toggle{display:flex;align-items:center;gap:7px;margin:10px 0 0;font-size:11px;font-weight:600;color:#536779;cursor:pointer}.voice-toggle input{width:15px;height:15px;margin:0;accent-color:var(--blue)}.voice-toggle:has(input:disabled){opacity:.6;cursor:default}#spoken-status{overflow-wrap:anywhere}
+
+/* The preview and gallery show the whole frame in its saved orientation. */
+.preview-stage{aspect-ratio:var(--preview-aspect,16/9);width:min(calc(100% - 24px),var(--preview-width-vh,120dvh));min-height:0;max-height:68dvh;margin:0 auto}
+.workspace-grid.portrait-layout{grid-template-columns:minmax(310px,1fr) minmax(310px,1fr);max-width:1100px;margin-inline:auto}
+.portrait-layout .preview-caption{flex-direction:column;gap:3px;font-size:9px}
+.gallery-grid{align-items:start}
+.capture-card{align-self:start}
+.thumbnail-wrap{aspect-ratio:16/9}
+.thumbnail-wrap img{object-fit:contain}
+.orientation-field .field-help{margin-bottom:0}
+dialog.portrait-dialog{width:min(620px,calc(100vw - 32px))}
+@media(max-width:820px){
+  .workspace-grid.portrait-layout{grid-template-columns:1fr}
+  #settings-fields>.orientation-field{grid-column:1/-1;grid-row:auto}
+}
+@media(max-width:540px){
+  .preview-stage{width:min(calc(100% - 16px),var(--preview-width-vh,120dvh));min-height:0}
+}

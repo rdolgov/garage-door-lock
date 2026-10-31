@@ -16,11 +16,12 @@ import time
 
 import numpy as np
 from PIL import Image, ImageFilter
+from orientation import OrientedCamera, validate_rotation
 
 LOG = logging.getLogger(__name__)
 DEFAULTS = {'mode': 'motion', 'interval_seconds': 5.0, 'motion_threshold': .02,
             'cooldown_seconds': 2.0, 'background_interval_seconds': 30.0,
-            'max_storage_gb': 2.0}
+            'max_storage_gb': 2.0, 'rotation_degrees': 0}
 BOUNDS = {'interval_seconds': (1, 3600), 'motion_threshold': (.001, 1),
           'cooldown_seconds': (.5, 300), 'background_interval_seconds': (5, 3600),
           'max_storage_gb': (.1, 20)}
@@ -45,6 +46,8 @@ def validate_settings(changes, base=None):
             if value not in ('motion', 'interval'):
                 raise ValueError('Mode must be motion or interval')
             result[key] = value
+        elif key == 'rotation_degrees':
+            result[key] = validate_rotation(value)
         else:
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
                 raise ValueError(key+' must be a finite number')
@@ -83,7 +86,12 @@ class CaptureManager:
                 session_id TEXT NOT NULL REFERENCES sessions(id));
             CREATE INDEX IF NOT EXISTS frames_session_id ON frames(session_id, id);
         ''')
+        if 'rotation_degrees' not in {row['name'] for row in self._db.execute('PRAGMA table_info(frames)')}:
+            self._db.execute('ALTER TABLE frames ADD COLUMN rotation_degrees INTEGER NOT NULL DEFAULT 0')
+            self._db.commit()
         self._settings = validate_settings(self._config_get('settings', {}))
+        self.camera = OrientedCamera(camera, self._settings['rotation_degrees'])
+        self._settings_generation = 0
         self._running = self._config_get('desired_running', False) is True
         self._session_id = self._config_get('session_id', None)
         self._error, self._last_motion_score = self._config_get('capture_error', None), None
@@ -140,6 +148,7 @@ class CaptureManager:
     def start(self, settings=None):
         with self._lock:
             was_running = self._running
+            previous_settings = self._settings
             if settings is not None:
                 updated = validate_settings(settings, self._settings)
                 self._settings = updated
@@ -154,6 +163,8 @@ class CaptureManager:
             self._config_set('desired_running', True)
             self._config_set('capture_error', None)
             self._db.commit()
+            if self._settings != previous_settings:
+                self._apply_orientation_locked()
             if not was_running:
                 self._event('collection_started')
         return self.status()
@@ -176,8 +187,14 @@ class CaptureManager:
             self._settings = validate_settings(settings, self._settings)
             self._config_set('settings', self._settings)
             self._db.commit()
-            self._previous = None
+            self._apply_orientation_locked()
         return self.status()
+
+    def _apply_orientation_locked(self):
+        self.camera.set_rotation(self._settings['rotation_degrees'])
+        self._settings_generation += 1
+        self._previous = None
+        self._last_processed = 0.0
 
     def close(self):
         # Preserve desired_running: a normal service restart resumes only if
@@ -226,7 +243,9 @@ class CaptureManager:
 
     def _public_row(self, row):
         result = {key: row[key] for key in ('id', 'filename', 'captured_at', 'reason',
-                   'motion_score', 'bytes', 'width', 'height', 'session_id')}
+                   'motion_score', 'bytes', 'width', 'height', 'session_id', 'rotation_degrees')}
+        result['source_width'], result['source_height'] = ((row['height'], row['width'])
+            if row['rotation_degrees'] in (90, 270) else (row['width'], row['height']))
         result.update(url='/media/'+row['filename'], thumbnail_url='/thumbs/'+row['filename'])
         return result
 
@@ -267,10 +286,10 @@ class CaptureManager:
             return [self._public_row(row) for row in rows]
 
     def snapshot(self):
-        jpeg, captured_at = self.camera.latest()
-        if not jpeg or not captured_at or time.time()-captured_at > 5:
-            raise ValueError('No fresh camera frame is available')
         with self._lock:
+            jpeg, captured_at = self.camera.latest()
+            if not jpeg or not captured_at or time.time()-captured_at > 5:
+                raise ValueError('No fresh camera frame is available')
             session_id = self._session_id if self._running else self._new_session()
             if not self._running:
                 self._db.execute('UPDATE sessions SET stopped_at=? WHERE id=?', (utc(), session_id))
@@ -306,7 +325,7 @@ class CaptureManager:
                 raise ValueError('Camera frame is not JPEG')
             image.load()
             width, height = image.size
-            image.thumbnail((320, 180))
+            image.thumbnail((320, 320))
             output = BytesIO()
             image.convert('RGB').save(output, format='JPEG', quality=75)
             thumb = output.getvalue()
@@ -322,9 +341,9 @@ class CaptureManager:
             self._atomic_write(original, jpeg)
             self._atomic_write(thumbnail, thumb)
             cursor = self._db.execute('''INSERT INTO frames(filename,captured_at,reason,motion_score,
-                bytes,total_bytes,width,height,session_id) VALUES(?,?,?,?,?,?,?,?,?)''',
+                bytes,total_bytes,width,height,session_id,rotation_degrees) VALUES(?,?,?,?,?,?,?,?,?,?)''',
                 (filename, utc(captured_at), reason, motion_score, len(jpeg), required,
-                 width, height, session_id))
+                 width, height, session_id, self._settings['rotation_degrees']))
             self._db.commit()
         except Exception:
             self._db.rollback()
@@ -345,17 +364,18 @@ class CaptureManager:
             with self._lock:
                 if not self._running:
                     continue
+                generation = self._settings_generation
             jpeg, captured_at = self.camera.latest()
             if not jpeg or not captured_at or captured_at <= self._last_processed or time.time()-captured_at > 5:
                 continue
             try:
-                with Image.open(BytesIO(jpeg)) as image:
-                    image = image.convert('L').resize((160, 90)).filter(ImageFilter.GaussianBlur(1))
-                    current = np.asarray(image, dtype=np.int16)
+                current = self._motion_frame(jpeg)
                 with self._lock:
-                    if not self._running:
+                    if not self._running or generation != self._settings_generation:
                         continue
                     self._last_processed = captured_at
+                    if self._previous is not None and self._previous.shape != current.shape:
+                        self._previous = None
                     score = float(np.count_nonzero(np.abs(current-self._previous) >= 20)/current.size) if self._previous is not None else 0.0
                     baseline = self._previous is None
                     self._previous, self._last_motion_score = current, score
@@ -380,3 +400,10 @@ class CaptureManager:
             except Exception as exc:
                 LOG.exception('Collection paused')
                 self._pause_error(str(exc) or type(exc).__name__)
+
+    @staticmethod
+    def _motion_frame(jpeg):
+        with Image.open(BytesIO(jpeg)) as image:
+            analysis_size = (90, 160) if image.height > image.width else (160, 90)
+            image = image.convert('L').resize(analysis_size).filter(ImageFilter.GaussianBlur(1))
+            return np.asarray(image, dtype=np.int16)

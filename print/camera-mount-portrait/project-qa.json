@@ -1,0 +1,93 @@
+{
+  "created_at_utc": "2026-10-31T21:45:26.950663+00:00",
+  "source": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\portrait_platform.stl",
+  "source_sha256": "dbcd049e2b074d7cc4638a170f94f981de125ecc82973cf063248ce9a0257d06",
+  "project": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-portrait\\portrait-platform-X2D-PLA.3mf",
+  "project_sha256": "f6cf6ad17fae9260ceb2a6f99551afe7acdcae2bde6960acfdec51f689e98881",
+  "template": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-remaining\\camera-mount-remaining-X2D-PLA.3mf",
+  "template_sha256": "daf1acd4a348da81ace6b527e87a8c9ef326ee7ebf338d3e472aa12090a3ef12",
+  "quantity": 1,
+  "triangle_count": 1692,
+  "size_mm": [
+    60.0,
+    49.0,
+    47.0
+  ],
+  "world_bounds_mm": [
+    [
+      98.0,
+      103.5,
+      0.0
+    ],
+    [
+      158.0,
+      152.5,
+      47.0
+    ]
+  ],
+  "source_translation_mm": [
+    128.0,
+    125.5,
+    -0.0
+  ],
+  "native_build_translation_mm": [
+    128.0,
+    128.0,
+    23.5
+  ],
+  "profile": {
+    "printer_model": "Bambu Lab X2D",
+    "printer_settings_id": "Bambu Lab X2D 0.4 nozzle",
+    "print_settings_id": "0.20mm Standard @BBL X2D",
+    "nozzle_diameter": [
+      "0.4",
+      "0.4"
+    ],
+    "filament_settings_id": [
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle"
+    ],
+    "filament_type": [
+      "PLA",
+      "PLA",
+      "PLA",
+      "PLA",
+      "PLA"
+    ],
+    "curr_bed_type": "Textured PEI Plate",
+    "layer_height": "0.2",
+    "wall_loops": "5",
+    "sparse_infill_density": "40%",
+    "sparse_infill_pattern": "gyroid",
+    "enable_support": "1",
+    "support_type": "tree(auto)",
+    "support_on_build_plate_only": "1",
+    "brim_type": "auto_brim"
+  },
+  "checks": {
+    "archive_crc_ok": true,
+    "one_printable_object": true,
+    "one_plate_instance": true,
+    "old_mesh_removed": true,
+    "native_profile_unchanged": true,
+    "copied_stl_identical": true,
+    "translation_only_exact_mesh": true,
+    "triangles_unchanged": true,
+    "watertight_positive_single_body": true,
+    "consistent_winding": true,
+    "bed_z_zero": true,
+    "inside_native_bed": true,
+    "inside_native_height": true,
+    "no_embedded_gcode_or_stale_thumbnails": true,
+    "native_unprefixed_relationships": true
+  },
+  "all_checks_passed": true,
+  "native_slice_review_pending": false,
+  "uploaded": false,
+  "print_started": false,
+  "native_slice_qa": "slice-qa.json",
+  "native_slice_success": true
+}

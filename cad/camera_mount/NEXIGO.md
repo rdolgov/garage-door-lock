@@ -1,5 +1,8 @@
 # NexiGo webcam side mount — revision 8
 
+For the newer 90-degree portrait camera orientation, use the replacement
+carrier in [PORTRAIT.md](PORTRAIT.md); the clip and side arm below are reused.
+
 Three printed parts replace the earlier Pi/AI-camera housing mount. The full
 rail clip uses the **50.0 mm opening from the latest fit coupon**, and the camera
 mounts through the socket under its folding base. The existing two-M4 keyed dock

@@ -24,7 +24,7 @@ view is a desk rather than the garage. Existing test images are preserved.
 
 ## Defaults
 
-- Original camera JPEGs at **1280 x 720**; preview publication/scene analysis up
+- Native camera capture at **1280 x 720**; preview publication/scene analysis up
   to 3 frames/second. This is image collection, not continuous video recording.
 - Motion means at least **2%** of a blurred 160 x 90 grayscale frame changes by
   20 intensity levels. This is a scene-change heuristic, not an obstruction label.
@@ -50,6 +50,28 @@ message retries in the background, with a delay capped at 30 seconds, until
 playback succeeds. It does not repeat after success. An explicit Start/Stop,
 capture error or mute cancels a pending startup announcement. A phrase already
 playing may finish. The existing speaker reconnect timer also starts at boot.
+
+## Portrait orientation
+
+For a taller field of view, physically mount the webcam on its side. In the
+WebUI, choose **Portrait · 90° clockwise** or the opposite quarter-turn under
+**Image orientation**, then apply settings. The orientation persists across
+service restarts and Pi reboots. The current garage installation is configured
+for a 90° clockwise image rotation, producing **720 x 1280** images from the
+1280 x 720 sensor stream. Choose the opposite direction if the physically
+mounted camera's image is upside down.
+
+The live preview, new snapshots, motion samples, thumbnails and exports share
+the same orientation. The whole frame is retained. Software rotation aligns
+the image; vertical coverage comes from mounting the physical sensor sideways.
+The preview and gallery fit both portrait and landscape images without cropping.
+
+Rotation uses Pillow's right-angle transpose and re-encodes each new camera
+frame once as a quality-95 JPEG, cached for preview and saving. A 0° setting
+passes through the camera's original JPEG bytes. Existing captures are never
+rewritten. Frame/export metadata includes `rotation_degrees`; older images are
+marked 0°. Motion analysis resets its baseline when orientation changes and
+uses a 90 x 160 analysis frame for portrait images.
 
 ## Audio and spoken status
 

@@ -1,0 +1,19 @@
+{
+  "backend": "bambu-studio",
+  "native_config": "C:\\Users\\roman\\AppData\\Roaming\\BambuStudio\\system\\BBL\\machine\\Bambu Lab X2D 0.4 nozzle.json",
+  "machine": {
+    "name": "Bambu Lab X2D",
+    "bed_size_mm": [
+      256,
+      256
+    ],
+    "z_height_mm": 261.0
+  },
+  "filament": {
+    "type": "PLA",
+    "nozzle_temp_c": 220.0,
+    "bed_temp_c": 55.0
+  },
+  "source_project": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-portrait\\portrait-platform-X2D-PLA.3mf",
+  "note": "Actual native Bambu profile; no substitute backend or invented maintenance bounds."
+}

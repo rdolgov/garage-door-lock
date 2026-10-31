@@ -31,7 +31,7 @@ class CaptureServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
     def __init__(self, address, camera, manager, speaker=None, announcements=None):
-        self.camera, self.manager = camera, manager
+        self.camera, self.manager = manager.camera, manager
         self.speaker = speaker if speaker is not None else SpeakerOutput()
         self.announcements = announcements
         self.csrf_token = secrets.token_urlsafe(32)
@@ -297,6 +297,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s: %(message)s')
     camera = CameraStream(args.device, args.width, args.height, args.fps)
     manager = CaptureManager(camera, args.data_dir)
+    camera = manager.camera
     speaker = SpeakerOutput(args.audio_device)
     announcements = StatusAnnouncer(camera, manager, speaker, args.data_dir)
     server = CaptureServer((args.host, args.port), camera, manager, speaker, announcements)
