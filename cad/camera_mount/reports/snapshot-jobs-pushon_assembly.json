@@ -1,0 +1,106 @@
+{
+  "jobs": [
+    {
+      "input": "cad/camera_mount/pushon_assembly.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pushon_assembly_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pushon_assembly_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/pushon_separated.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pushon_separated_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pushon_separated_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/fit72_review.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\fit72_review_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\fit72_review_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    }
+  ]
+}

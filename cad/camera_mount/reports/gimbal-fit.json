@@ -1,0 +1,1959 @@
+{
+  "generated_at_utc": "2026-10-30T22:24:51.920471+00:00",
+  "sources_sha256": {
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\pod_parts.py": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\track_parts.py": "9a6e59e3532172ba2064bb1ba48d8263cd93d93ea2052c893af8da511898781e",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\camera_assemblies.py": "1bd21797bcb747ced86950919e59c37b5a4ccba845177e41227cca40182ffe4d"
+  },
+  "sources_unchanged_during_review": true,
+  "scope": "Read-only BRep geometry at nine discrete static poses; no dynamic simulation, physical motion, CAD edits, STEP exports, structural or FDM validation.",
+  "pose_parameters": {
+    "yaw_deg": [
+      -20,
+      0,
+      20
+    ],
+    "pitch_deg": [
+      -15,
+      0,
+      15
+    ],
+    "negative_yaw": "-20 sampled with geometrically equivalent 340deg native joint argument"
+  },
+  "part_dimensions_mm": {
+    "yaw_pad_radius": 18,
+    "yaw_bore_diameter": 5.5,
+    "pitch_bore_diameter": 5.5,
+    "yaw_gap": 0.4,
+    "fork_gap": 16.0,
+    "hinge_width": 14.8,
+    "hinge_side_gap": 0.5999999999999996,
+    "hinge_pivot_from_foot": 32.0
+  },
+  "nominal": {
+    "yaw_deg": 0,
+    "native_yaw_argument_deg": 0,
+    "pitch_deg": 0,
+    "leaf_count": 14,
+    "all_leaf_solids_valid": true,
+    "assembly": {
+      "valid": true,
+      "solids": 14,
+      "volume_mm3": 54852.09667784256,
+      "bbox_min_mm": [
+        -24.0,
+        -9.0,
+        -45.0
+      ],
+      "bbox_max_mm": [
+        73.00000000000001,
+        105.98,
+        46.4
+      ],
+      "bbox_size_mm": [
+        97.00000000000001,
+        114.98,
+        91.4
+      ]
+    },
+    "fork_pitch_axis_point_world_mm": [
+      29.0,
+      34.0,
+      21.4
+    ],
+    "hinge_pitch_axis_point_world_mm": [
+      29.0,
+      34.0,
+      21.400000000000002
+    ],
+    "pitch_axis_perpendicular_offset_mm": 3.552713678800501e-15,
+    "pitch_axis_direction_dot": 1.0,
+    "camera_forward_world_unit": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "arm_fork_min_distance_mm": 0.40000000000000036,
+    "fork_hinge_min_distance_mm": 0.5999999999999943,
+    "intersections_above_0p00001_mm3": [
+      {
+        "a": "assumed_pi_component_keepout",
+        "b": "assumed_gpio_header_keepout",
+        "volume_mm3": 510.0,
+        "intentional_reference_keepout_overlap": true
+      }
+    ],
+    "leaf_stats": {
+      "front_track_jaw": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 23922.622462068484,
+        "bbox_min_mm": [
+          -24.0,
+          0.0,
+          -32.5
+        ],
+        "bbox_max_mm": [
+          41.0,
+          6.0,
+          32.5
+        ],
+        "bbox_size_mm": [
+          65.0,
+          6.0,
+          65.0
+        ]
+      },
+      "rear_track_jaw": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 24113.474215774073,
+        "bbox_min_mm": [
+          -24.0,
+          -9.0,
+          -32.5
+        ],
+        "bbox_max_mm": [
+          41.0,
+          -3.0,
+          32.5
+        ],
+        "bbox_size_mm": [
+          65.0,
+          6.0,
+          65.0
+        ]
+      },
+      "pan_arm": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 16372.968277438655,
+        "bbox_min_mm": [
+          11.0,
+          6.0,
+          -29.0
+        ],
+        "bbox_max_mm": [
+          47.0,
+          52.0,
+          17.0
+        ],
+        "bbox_size_mm": [
+          36.0,
+          46.0,
+          46.0
+        ]
+      },
+      "yaw_fork": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 11031.27705781566,
+        "bbox_min_mm": [
+          11.0,
+          16.0,
+          -9.6
+        ],
+        "bbox_max_mm": [
+          47.0,
+          52.0,
+          31.4
+        ],
+        "bbox_size_mm": [
+          36.0,
+          36.0,
+          41.0
+        ]
+      },
+      "pod_base": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 42014.494240099564,
+        "bbox_min_mm": [
+          -14.999999999999993,
+          65.99999999999999,
+          -3.6000000000000014
+        ],
+        "bbox_max_mm": [
+          73.00000000000001,
+          102.00000000000001,
+          46.4
+        ],
+        "bbox_size_mm": [
+          88.0,
+          36.00000000000003,
+          50.0
+        ]
+      },
+      "camera_lid": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 12166.304423173377,
+        "bbox_min_mm": [
+          -14.999999999999986,
+          98.0,
+          -3.600000000000006
+        ],
+        "bbox_max_mm": [
+          73.00000000000001,
+          105.00000000000001,
+          46.39999999999999
+        ],
+        "bbox_size_mm": [
+          88.0,
+          7.000000000000014,
+          50.0
+        ]
+      },
+      "rear_pitch_hinge": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 15534.477970035923,
+        "bbox_min_mm": [
+          9.000000000000005,
+          24.999999999999993,
+          0.3999999999999986
+        ],
+        "bbox_max_mm": [
+          49.00000000000001,
+          66.0,
+          42.4
+        ],
+        "bbox_size_mm": [
+          40.0,
+          41.00000000000001,
+          42.0
+        ]
+      },
+      "reference_zero2w_pcb_envelope": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 3081.9867288915643,
+        "bbox_min_mm": [
+          -3.4999999999999893,
+          74.0,
+          6.399999999999999
+        ],
+        "bbox_max_mm": [
+          61.500000000000014,
+          75.60000000000001,
+          36.4
+        ],
+        "bbox_size_mm": [
+          65.0,
+          1.6000000000000085,
+          30.0
+        ]
+      },
+      "reference_imx500_camera_envelope": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2256.4603186870245,
+        "bbox_min_mm": [
+          16.500000000000014,
+          94.13,
+          9.468999999999998
+        ],
+        "bbox_max_mm": [
+          41.500000000000014,
+          105.98,
+          33.331
+        ],
+        "bbox_size_mm": [
+          25.0,
+          11.850000000000009,
+          23.862000000000005
+        ]
+      },
+      "assumed_pi_component_keepout": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 4968.0,
+        "bbox_min_mm": [
+          2.0000000000000107,
+          75.59999999999998,
+          9.899999999999999
+        ],
+        "bbox_max_mm": [
+          56.000000000000014,
+          79.6,
+          32.9
+        ],
+        "bbox_size_mm": [
+          54.0,
+          4.000000000000014,
+          23.0
+        ]
+      },
+      "assumed_gpio_header_keepout": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 2167.5,
+        "bbox_min_mm": [
+          3.5000000000000107,
+          75.59999999999998,
+          7.399999999999999
+        ],
+        "bbox_max_mm": [
+          54.500000000000014,
+          84.1,
+          12.399999999999999
+        ],
+        "bbox_size_mm": [
+          51.0,
+          8.500000000000014,
+          5.0
+        ]
+      },
+      "illustrative_flat_lip_not_measured_track": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 4320.0,
+        "bbox_min_mm": [
+          -24.0,
+          -2.5,
+          -45.0
+        ],
+        "bbox_max_mm": [
+          0.0,
+          -0.5,
+          45.0
+        ],
+        "bbox_size_mm": [
+          24.0,
+          2.0,
+          90.0
+        ]
+      },
+      "contact_padding_0": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 1248.0,
+        "bbox_min_mm": [
+          -24.0,
+          -0.5,
+          -26.0
+        ],
+        "bbox_max_mm": [
+          0.0,
+          0.5,
+          26.0
+        ],
+        "bbox_size_mm": [
+          24.0,
+          1.0,
+          52.0
+        ]
+      },
+      "contact_padding_rear3": {
+        "valid": true,
+        "solids": 1,
+        "volume_mm3": 1248.0,
+        "bbox_min_mm": [
+          -24.0,
+          -3.5,
+          -26.0
+        ],
+        "bbox_max_mm": [
+          0.0,
+          -2.5,
+          26.0
+        ],
+        "bbox_size_mm": [
+          24.0,
+          1.0,
+          52.0
+        ]
+      }
+    },
+    "measured_cylindrical_faces": {
+      "front_track_jaw": [
+        {
+          "radius_mm": 3.0,
+          "axis_point_mm": [
+            -21.0,
+            0.0,
+            -29.5
+          ],
+          "axis_direction": [
+            0.0,
+            -1.0,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 3.0,
+          "axis_point_mm": [
+            -21.0,
+            0.0,
+            29.5
+          ],
+          "axis_direction": [
+            0.0,
+            -1.0,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 3.0,
+          "axis_point_mm": [
+            38.0,
+            0.0,
+            -29.5
+          ],
+          "axis_direction": [
+            0.0,
+            -1.0,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 3.0,
+          "axis_point_mm": [
+            38.0,
+            0.0,
+            29.5
+          ],
+          "axis_direction": [
+            0.0,
+            -1.0,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 2.25,
+          "axis_point_mm": [
+            6.0,
+            -1.0,
+            24.0
+          ],
+          "axis_direction": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 2.25,
+          "axis_point_mm": [
+            6.0,
+            -1.0,
+            -24.0
+          ],
+          "axis_direction": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 3.0,
+          "axis_point_mm": [
+            36.0,
+            -1.0,
+            0.0
+          ],
+          "axis_direction": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 2.25,
+          "axis_point_mm": [
+            29.0,
+            -1.0,
+            9.0
+          ],
+          "axis_direction": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 2.25,
+          "axis_point_mm": [
+            29.0,
+            -1.0,
+            -21.0
+          ],
+          "axis_direction": [
+            0.0,
+            1.0,
+            0.0
+          ]
+        }
+      ],
+      "pan_arm": [
+        {
+          "radius_mm": 2.25,
+          "axis_point_mm": [
+            29.0,
+            14.5,
+            -21.0
+          ],
+          "axis_direction": [
+            0.0,
+            -1.0,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 2.25,
+          "axis_point_mm": [
+            29.0,
+            14.5,
+            9.0
+          ],
+          "axis_direction": [
+            0.0,
+            -1.0,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 3.0,
+          "axis_point_mm": [
+            36.0,
+            14.5,
+            0.0
+          ],
+          "axis_direction": [
+            0.0,
+            -1.0,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 2.75,
+          "axis_point_mm": [
+            29.0,
+            34.0,
+            -17.0
+          ],
+          "axis_direction": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "yaw_fork": [
+        {
+          "radius_mm": 18.0,
+          "axis_point_mm": [
+            29.0,
+            34.0,
+            -9.6
+          ],
+          "axis_direction": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "radius_mm": 2.75,
+          "axis_point_mm": [
+            29.0,
+            34.0,
+            -10.6
+          ],
+          "axis_direction": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "radius_mm": 10.0,
+          "axis_point_mm": [
+            17.0,
+            34.0,
+            21.4
+          ],
+          "axis_direction": [
+            1.0,
+            -2.4492935982947064e-16,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 2.75,
+          "axis_point_mm": [
+            11.5,
+            34.00000000000001,
+            21.4
+          ],
+          "axis_direction": [
+            1.0,
+            -2.4492935982947064e-16,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 10.0,
+          "axis_point_mm": [
+            37.0,
+            34.0,
+            21.4
+          ],
+          "axis_direction": [
+            1.0,
+            -2.4492935982947064e-16,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 2.75,
+          "axis_point_mm": [
+            11.5,
+            34.00000000000001,
+            21.4
+          ],
+          "axis_direction": [
+            1.0,
+            -2.4492935982947064e-16,
+            0.0
+          ]
+        }
+      ],
+      "rear_pitch_hinge": [
+        {
+          "radius_mm": 3.0,
+          "axis_point_mm": [
+            12.000000000000007,
+            66.0,
+            3.3999999999999986
+          ],
+          "axis_direction": [
+            2.4492935982947064e-16,
+            1.0,
+            -1.2246467991473532e-16
+          ]
+        },
+        {
+          "radius_mm": 3.0,
+          "axis_point_mm": [
+            12.000000000000007,
+            66.0,
+            39.4
+          ],
+          "axis_direction": [
+            2.4492935982947064e-16,
+            1.0,
+            -1.2246467991473532e-16
+          ]
+        },
+        {
+          "radius_mm": 3.0,
+          "axis_point_mm": [
+            46.00000000000001,
+            66.0,
+            3.3999999999999986
+          ],
+          "axis_direction": [
+            2.4492935982947064e-16,
+            1.0,
+            -1.2246467991473532e-16
+          ]
+        },
+        {
+          "radius_mm": 3.0,
+          "axis_point_mm": [
+            46.00000000000001,
+            66.0,
+            39.4
+          ],
+          "axis_direction": [
+            2.4492935982947064e-16,
+            1.0,
+            -1.2246467991473532e-16
+          ]
+        },
+        {
+          "radius_mm": 1.7,
+          "axis_point_mm": [
+            14.000000000000007,
+            67.0,
+            6.399999999999999
+          ],
+          "axis_direction": [
+            -2.4492935982947064e-16,
+            -1.0,
+            1.2246467991473532e-16
+          ]
+        },
+        {
+          "radius_mm": 1.7,
+          "axis_point_mm": [
+            44.00000000000001,
+            67.0,
+            6.399999999999999
+          ],
+          "axis_direction": [
+            -2.4492935982947064e-16,
+            -1.0,
+            1.2246467991473532e-16
+          ]
+        },
+        {
+          "radius_mm": 1.7,
+          "axis_point_mm": [
+            14.000000000000007,
+            67.0,
+            36.4
+          ],
+          "axis_direction": [
+            -2.4492935982947064e-16,
+            -1.0,
+            1.2246467991473532e-16
+          ]
+        },
+        {
+          "radius_mm": 1.7,
+          "axis_point_mm": [
+            44.00000000000001,
+            67.0,
+            36.4
+          ],
+          "axis_direction": [
+            -2.4492935982947064e-16,
+            -1.0,
+            1.2246467991473532e-16
+          ]
+        },
+        {
+          "radius_mm": 9.0,
+          "axis_point_mm": [
+            21.6,
+            34.0,
+            21.400000000000002
+          ],
+          "axis_direction": [
+            1.0,
+            -2.4492935982947064e-16,
+            0.0
+          ]
+        },
+        {
+          "radius_mm": 2.75,
+          "axis_point_mm": [
+            14.0,
+            34.00000000000001,
+            21.400000000000002
+          ],
+          "axis_direction": [
+            1.0,
+            -2.4492935982947064e-16,
+            0.0
+          ]
+        }
+      ]
+    },
+    "reference_contact_distances_mm": {
+      "front_jaw_to_front_padding": 0.0,
+      "rear_jaw_to_rear_padding": 0.0,
+      "steel_to_front_padding": 0.0,
+      "steel_to_rear_padding": 0.0
+    }
+  },
+  "static_poses": [
+    {
+      "yaw_deg": -20,
+      "native_yaw_argument_deg": 340,
+      "pitch_deg": -15,
+      "leaf_count": 14,
+      "all_leaf_solids_valid": true,
+      "assembly": {
+        "valid": true,
+        "solids": 14,
+        "volume_mm3": 54852.09667784256,
+        "bbox_min_mm": [
+          -24.0,
+          -9.0,
+          -45.0
+        ],
+        "bbox_max_mm": [
+          95.67805654849992,
+          118.91174164232245,
+          45.0
+        ],
+        "bbox_size_mm": [
+          119.67805654849992,
+          127.91174164232245,
+          90.0
+        ]
+      },
+      "fork_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.4
+      ],
+      "hinge_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.400000000000002
+      ],
+      "pitch_axis_perpendicular_offset_mm": 3.552713678800501e-15,
+      "pitch_axis_direction_dot": 1.0,
+      "camera_forward_world_unit": [
+        0.3303660895493506,
+        0.9076733711903695,
+        -0.25881904510251974
+      ],
+      "arm_fork_min_distance_mm": 0.40000000000000036,
+      "fork_hinge_min_distance_mm": 0.5999999999999923,
+      "intersections_above_0p00001_mm3": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 509.9999999999993,
+          "intentional_reference_keepout_overlap": true
+        }
+      ]
+    },
+    {
+      "yaw_deg": -20,
+      "native_yaw_argument_deg": 340,
+      "pitch_deg": 0,
+      "leaf_count": 14,
+      "all_leaf_solids_valid": true,
+      "assembly": {
+        "valid": true,
+        "solids": 14,
+        "volume_mm3": 54852.09667784256,
+        "bbox_min_mm": [
+          -24.0,
+          -9.0,
+          -45.0
+        ],
+        "bbox_max_mm": [
+          94.62990549070246,
+          115.76706238212896,
+          46.4
+        ],
+        "bbox_size_mm": [
+          118.62990549070246,
+          124.76706238212896,
+          91.4
+        ]
+      },
+      "fork_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.4
+      ],
+      "hinge_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.400000000000002
+      ],
+      "pitch_axis_perpendicular_offset_mm": 3.552713678800501e-15,
+      "pitch_axis_direction_dot": 1.0,
+      "camera_forward_world_unit": [
+        0.3420201433256702,
+        0.9396926207859079,
+        0.0
+      ],
+      "arm_fork_min_distance_mm": 0.40000000000000036,
+      "fork_hinge_min_distance_mm": 0.5999999999999923,
+      "intersections_above_0p00001_mm3": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 509.99999999999943,
+          "intentional_reference_keepout_overlap": true
+        }
+      ]
+    },
+    {
+      "yaw_deg": -20,
+      "native_yaw_argument_deg": 340,
+      "pitch_deg": 15,
+      "leaf_count": 14,
+      "all_leaf_solids_valid": true,
+      "assembly": {
+        "valid": true,
+        "solids": 14,
+        "volume_mm3": 54852.09667784256,
+        "bbox_min_mm": [
+          -24.0,
+          -9.0,
+          -45.0
+        ],
+        "bbox_max_mm": [
+          95.67805654849992,
+          118.91174164232244,
+          63.92429785950568
+        ],
+        "bbox_size_mm": [
+          119.67805654849992,
+          127.91174164232244,
+          108.92429785950569
+        ]
+      },
+      "fork_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.4
+      ],
+      "hinge_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.400000000000002
+      ],
+      "pitch_axis_perpendicular_offset_mm": 3.552713678800501e-15,
+      "pitch_axis_direction_dot": 1.0,
+      "camera_forward_world_unit": [
+        0.3303660895493506,
+        0.9076733711903695,
+        0.25881904510251974
+      ],
+      "arm_fork_min_distance_mm": 0.40000000000000036,
+      "fork_hinge_min_distance_mm": 0.5999999999999857,
+      "intersections_above_0p00001_mm3": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 510.0000000000002,
+          "intentional_reference_keepout_overlap": true
+        }
+      ]
+    },
+    {
+      "yaw_deg": 0,
+      "native_yaw_argument_deg": 0,
+      "pitch_deg": -15,
+      "leaf_count": 14,
+      "all_leaf_solids_valid": true,
+      "assembly": {
+        "valid": true,
+        "solids": 14,
+        "volume_mm3": 54852.09667784256,
+        "bbox_min_mm": [
+          -24.0,
+          -9.0,
+          -45.0
+        ],
+        "bbox_max_mm": [
+          73.00000000000001,
+          109.0512097940869,
+          45.0
+        ],
+        "bbox_size_mm": [
+          97.00000000000001,
+          118.0512097940869,
+          90.0
+        ]
+      },
+      "fork_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.4
+      ],
+      "hinge_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.400000000000002
+      ],
+      "pitch_axis_perpendicular_offset_mm": 3.552713678800501e-15,
+      "pitch_axis_direction_dot": 1.0,
+      "camera_forward_world_unit": [
+        0.0,
+        0.9659258262890683,
+        -0.25881904510252046
+      ],
+      "arm_fork_min_distance_mm": 0.40000000000000036,
+      "fork_hinge_min_distance_mm": 0.5999999999999943,
+      "intersections_above_0p00001_mm3": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 509.99999999999955,
+          "intentional_reference_keepout_overlap": true
+        }
+      ]
+    },
+    {
+      "yaw_deg": 0,
+      "native_yaw_argument_deg": 0,
+      "pitch_deg": 0,
+      "leaf_count": 14,
+      "all_leaf_solids_valid": true,
+      "assembly": {
+        "valid": true,
+        "solids": 14,
+        "volume_mm3": 54852.09667784256,
+        "bbox_min_mm": [
+          -24.0,
+          -9.0,
+          -45.0
+        ],
+        "bbox_max_mm": [
+          73.00000000000001,
+          105.98,
+          46.4
+        ],
+        "bbox_size_mm": [
+          97.00000000000001,
+          114.98,
+          91.4
+        ]
+      },
+      "fork_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.4
+      ],
+      "hinge_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.400000000000002
+      ],
+      "pitch_axis_perpendicular_offset_mm": 3.552713678800501e-15,
+      "pitch_axis_direction_dot": 1.0,
+      "camera_forward_world_unit": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "arm_fork_min_distance_mm": 0.40000000000000036,
+      "fork_hinge_min_distance_mm": 0.5999999999999943,
+      "intersections_above_0p00001_mm3": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 510.0,
+          "intentional_reference_keepout_overlap": true
+        }
+      ],
+      "leaf_stats": {
+        "front_track_jaw": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 23922.622462068484,
+          "bbox_min_mm": [
+            -24.0,
+            0.0,
+            -32.5
+          ],
+          "bbox_max_mm": [
+            41.0,
+            6.0,
+            32.5
+          ],
+          "bbox_size_mm": [
+            65.0,
+            6.0,
+            65.0
+          ]
+        },
+        "rear_track_jaw": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 24113.474215774073,
+          "bbox_min_mm": [
+            -24.0,
+            -9.0,
+            -32.5
+          ],
+          "bbox_max_mm": [
+            41.0,
+            -3.0,
+            32.5
+          ],
+          "bbox_size_mm": [
+            65.0,
+            6.0,
+            65.0
+          ]
+        },
+        "pan_arm": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 16372.968277438655,
+          "bbox_min_mm": [
+            11.0,
+            6.0,
+            -29.0
+          ],
+          "bbox_max_mm": [
+            47.0,
+            52.0,
+            17.0
+          ],
+          "bbox_size_mm": [
+            36.0,
+            46.0,
+            46.0
+          ]
+        },
+        "yaw_fork": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 11031.27705781566,
+          "bbox_min_mm": [
+            11.0,
+            16.0,
+            -9.6
+          ],
+          "bbox_max_mm": [
+            47.0,
+            52.0,
+            31.4
+          ],
+          "bbox_size_mm": [
+            36.0,
+            36.0,
+            41.0
+          ]
+        },
+        "pod_base": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 42014.494240099564,
+          "bbox_min_mm": [
+            -14.999999999999993,
+            65.99999999999999,
+            -3.6000000000000014
+          ],
+          "bbox_max_mm": [
+            73.00000000000001,
+            102.00000000000001,
+            46.4
+          ],
+          "bbox_size_mm": [
+            88.0,
+            36.00000000000003,
+            50.0
+          ]
+        },
+        "camera_lid": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 12166.304423173377,
+          "bbox_min_mm": [
+            -14.999999999999986,
+            98.0,
+            -3.600000000000006
+          ],
+          "bbox_max_mm": [
+            73.00000000000001,
+            105.00000000000001,
+            46.39999999999999
+          ],
+          "bbox_size_mm": [
+            88.0,
+            7.000000000000014,
+            50.0
+          ]
+        },
+        "rear_pitch_hinge": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 15534.477970035923,
+          "bbox_min_mm": [
+            9.000000000000005,
+            24.999999999999993,
+            0.3999999999999986
+          ],
+          "bbox_max_mm": [
+            49.00000000000001,
+            66.0,
+            42.4
+          ],
+          "bbox_size_mm": [
+            40.0,
+            41.00000000000001,
+            42.0
+          ]
+        },
+        "reference_zero2w_pcb_envelope": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 3081.9867288915643,
+          "bbox_min_mm": [
+            -3.4999999999999893,
+            74.0,
+            6.399999999999999
+          ],
+          "bbox_max_mm": [
+            61.500000000000014,
+            75.60000000000001,
+            36.4
+          ],
+          "bbox_size_mm": [
+            65.0,
+            1.6000000000000085,
+            30.0
+          ]
+        },
+        "reference_imx500_camera_envelope": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 2256.4603186870245,
+          "bbox_min_mm": [
+            16.500000000000014,
+            94.13,
+            9.468999999999998
+          ],
+          "bbox_max_mm": [
+            41.500000000000014,
+            105.98,
+            33.331
+          ],
+          "bbox_size_mm": [
+            25.0,
+            11.850000000000009,
+            23.862000000000005
+          ]
+        },
+        "assumed_pi_component_keepout": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 4968.0,
+          "bbox_min_mm": [
+            2.0000000000000107,
+            75.59999999999998,
+            9.899999999999999
+          ],
+          "bbox_max_mm": [
+            56.000000000000014,
+            79.6,
+            32.9
+          ],
+          "bbox_size_mm": [
+            54.0,
+            4.000000000000014,
+            23.0
+          ]
+        },
+        "assumed_gpio_header_keepout": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 2167.5,
+          "bbox_min_mm": [
+            3.5000000000000107,
+            75.59999999999998,
+            7.399999999999999
+          ],
+          "bbox_max_mm": [
+            54.500000000000014,
+            84.1,
+            12.399999999999999
+          ],
+          "bbox_size_mm": [
+            51.0,
+            8.500000000000014,
+            5.0
+          ]
+        },
+        "illustrative_flat_lip_not_measured_track": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 4320.0,
+          "bbox_min_mm": [
+            -24.0,
+            -2.5,
+            -45.0
+          ],
+          "bbox_max_mm": [
+            0.0,
+            -0.5,
+            45.0
+          ],
+          "bbox_size_mm": [
+            24.0,
+            2.0,
+            90.0
+          ]
+        },
+        "contact_padding_0": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 1248.0,
+          "bbox_min_mm": [
+            -24.0,
+            -0.5,
+            -26.0
+          ],
+          "bbox_max_mm": [
+            0.0,
+            0.5,
+            26.0
+          ],
+          "bbox_size_mm": [
+            24.0,
+            1.0,
+            52.0
+          ]
+        },
+        "contact_padding_rear3": {
+          "valid": true,
+          "solids": 1,
+          "volume_mm3": 1248.0,
+          "bbox_min_mm": [
+            -24.0,
+            -3.5,
+            -26.0
+          ],
+          "bbox_max_mm": [
+            0.0,
+            -2.5,
+            26.0
+          ],
+          "bbox_size_mm": [
+            24.0,
+            1.0,
+            52.0
+          ]
+        }
+      },
+      "measured_cylindrical_faces": {
+        "front_track_jaw": [
+          {
+            "radius_mm": 3.0,
+            "axis_point_mm": [
+              -21.0,
+              0.0,
+              -29.5
+            ],
+            "axis_direction": [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 3.0,
+            "axis_point_mm": [
+              -21.0,
+              0.0,
+              29.5
+            ],
+            "axis_direction": [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 3.0,
+            "axis_point_mm": [
+              38.0,
+              0.0,
+              -29.5
+            ],
+            "axis_direction": [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 3.0,
+            "axis_point_mm": [
+              38.0,
+              0.0,
+              29.5
+            ],
+            "axis_direction": [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 2.25,
+            "axis_point_mm": [
+              6.0,
+              -1.0,
+              24.0
+            ],
+            "axis_direction": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 2.25,
+            "axis_point_mm": [
+              6.0,
+              -1.0,
+              -24.0
+            ],
+            "axis_direction": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 3.0,
+            "axis_point_mm": [
+              36.0,
+              -1.0,
+              0.0
+            ],
+            "axis_direction": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 2.25,
+            "axis_point_mm": [
+              29.0,
+              -1.0,
+              9.0
+            ],
+            "axis_direction": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 2.25,
+            "axis_point_mm": [
+              29.0,
+              -1.0,
+              -21.0
+            ],
+            "axis_direction": [
+              0.0,
+              1.0,
+              0.0
+            ]
+          }
+        ],
+        "pan_arm": [
+          {
+            "radius_mm": 2.25,
+            "axis_point_mm": [
+              29.0,
+              14.5,
+              -21.0
+            ],
+            "axis_direction": [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 2.25,
+            "axis_point_mm": [
+              29.0,
+              14.5,
+              9.0
+            ],
+            "axis_direction": [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 3.0,
+            "axis_point_mm": [
+              36.0,
+              14.5,
+              0.0
+            ],
+            "axis_direction": [
+              0.0,
+              -1.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              29.0,
+              34.0,
+              -17.0
+            ],
+            "axis_direction": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          }
+        ],
+        "yaw_fork": [
+          {
+            "radius_mm": 18.0,
+            "axis_point_mm": [
+              29.0,
+              34.0,
+              -9.6
+            ],
+            "axis_direction": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              29.0,
+              34.0,
+              -10.6
+            ],
+            "axis_direction": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          {
+            "radius_mm": 10.0,
+            "axis_point_mm": [
+              17.0,
+              34.0,
+              21.4
+            ],
+            "axis_direction": [
+              1.0,
+              -2.4492935982947064e-16,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              11.5,
+              34.00000000000001,
+              21.4
+            ],
+            "axis_direction": [
+              1.0,
+              -2.4492935982947064e-16,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 10.0,
+            "axis_point_mm": [
+              37.0,
+              34.0,
+              21.4
+            ],
+            "axis_direction": [
+              1.0,
+              -2.4492935982947064e-16,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              11.5,
+              34.00000000000001,
+              21.4
+            ],
+            "axis_direction": [
+              1.0,
+              -2.4492935982947064e-16,
+              0.0
+            ]
+          }
+        ],
+        "rear_pitch_hinge": [
+          {
+            "radius_mm": 3.0,
+            "axis_point_mm": [
+              12.000000000000007,
+              66.0,
+              3.3999999999999986
+            ],
+            "axis_direction": [
+              2.4492935982947064e-16,
+              1.0,
+              -1.2246467991473532e-16
+            ]
+          },
+          {
+            "radius_mm": 3.0,
+            "axis_point_mm": [
+              12.000000000000007,
+              66.0,
+              39.4
+            ],
+            "axis_direction": [
+              2.4492935982947064e-16,
+              1.0,
+              -1.2246467991473532e-16
+            ]
+          },
+          {
+            "radius_mm": 3.0,
+            "axis_point_mm": [
+              46.00000000000001,
+              66.0,
+              3.3999999999999986
+            ],
+            "axis_direction": [
+              2.4492935982947064e-16,
+              1.0,
+              -1.2246467991473532e-16
+            ]
+          },
+          {
+            "radius_mm": 3.0,
+            "axis_point_mm": [
+              46.00000000000001,
+              66.0,
+              39.4
+            ],
+            "axis_direction": [
+              2.4492935982947064e-16,
+              1.0,
+              -1.2246467991473532e-16
+            ]
+          },
+          {
+            "radius_mm": 1.7,
+            "axis_point_mm": [
+              14.000000000000007,
+              67.0,
+              6.399999999999999
+            ],
+            "axis_direction": [
+              -2.4492935982947064e-16,
+              -1.0,
+              1.2246467991473532e-16
+            ]
+          },
+          {
+            "radius_mm": 1.7,
+            "axis_point_mm": [
+              44.00000000000001,
+              67.0,
+              6.399999999999999
+            ],
+            "axis_direction": [
+              -2.4492935982947064e-16,
+              -1.0,
+              1.2246467991473532e-16
+            ]
+          },
+          {
+            "radius_mm": 1.7,
+            "axis_point_mm": [
+              14.000000000000007,
+              67.0,
+              36.4
+            ],
+            "axis_direction": [
+              -2.4492935982947064e-16,
+              -1.0,
+              1.2246467991473532e-16
+            ]
+          },
+          {
+            "radius_mm": 1.7,
+            "axis_point_mm": [
+              44.00000000000001,
+              67.0,
+              36.4
+            ],
+            "axis_direction": [
+              -2.4492935982947064e-16,
+              -1.0,
+              1.2246467991473532e-16
+            ]
+          },
+          {
+            "radius_mm": 9.0,
+            "axis_point_mm": [
+              21.6,
+              34.0,
+              21.400000000000002
+            ],
+            "axis_direction": [
+              1.0,
+              -2.4492935982947064e-16,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              14.0,
+              34.00000000000001,
+              21.400000000000002
+            ],
+            "axis_direction": [
+              1.0,
+              -2.4492935982947064e-16,
+              0.0
+            ]
+          }
+        ]
+      },
+      "reference_contact_distances_mm": {
+        "front_jaw_to_front_padding": 0.0,
+        "rear_jaw_to_rear_padding": 0.0,
+        "steel_to_front_padding": 0.0,
+        "steel_to_rear_padding": 0.0
+      }
+    },
+    {
+      "yaw_deg": 0,
+      "native_yaw_argument_deg": 0,
+      "pitch_deg": 15,
+      "leaf_count": 14,
+      "all_leaf_solids_valid": true,
+      "assembly": {
+        "valid": true,
+        "solids": 14,
+        "volume_mm3": 54852.09667784256,
+        "bbox_min_mm": [
+          -24.0,
+          -9.0,
+          -45.0
+        ],
+        "bbox_max_mm": [
+          73.00000000000001,
+          109.05120979408689,
+          63.92429785950568
+        ],
+        "bbox_size_mm": [
+          97.00000000000001,
+          118.05120979408689,
+          108.92429785950569
+        ]
+      },
+      "fork_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.4
+      ],
+      "hinge_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.400000000000002
+      ],
+      "pitch_axis_perpendicular_offset_mm": 3.552713678800501e-15,
+      "pitch_axis_direction_dot": 1.0,
+      "camera_forward_world_unit": [
+        0.0,
+        0.9659258262890683,
+        0.25881904510252046
+      ],
+      "arm_fork_min_distance_mm": 0.40000000000000036,
+      "fork_hinge_min_distance_mm": 0.5999999999999943,
+      "intersections_above_0p00001_mm3": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 510.0000000000008,
+          "intentional_reference_keepout_overlap": true
+        }
+      ]
+    },
+    {
+      "yaw_deg": 20,
+      "native_yaw_argument_deg": 20,
+      "pitch_deg": -15,
+      "leaf_count": 14,
+      "all_leaf_solids_valid": true,
+      "assembly": {
+        "valid": true,
+        "solids": 14,
+        "volume_mm3": 54852.09667784256,
+        "bbox_min_mm": [
+          -37.67805654849992,
+          -9.0,
+          -45.0
+        ],
+        "bbox_max_mm": [
+          61.65034932491665,
+          118.91174164232245,
+          45.0
+        ],
+        "bbox_size_mm": [
+          99.32840587341656,
+          127.91174164232245,
+          90.0
+        ]
+      },
+      "fork_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.4
+      ],
+      "hinge_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.400000000000002
+      ],
+      "pitch_axis_perpendicular_offset_mm": 3.552713678800501e-15,
+      "pitch_axis_direction_dot": 1.0,
+      "camera_forward_world_unit": [
+        -0.3303660895493506,
+        0.9076733711903695,
+        -0.25881904510251974
+      ],
+      "arm_fork_min_distance_mm": 0.40000000000000036,
+      "fork_hinge_min_distance_mm": 0.5999999999999948,
+      "intersections_above_0p00001_mm3": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 509.99999999999966,
+          "intentional_reference_keepout_overlap": true
+        }
+      ]
+    },
+    {
+      "yaw_deg": 20,
+      "native_yaw_argument_deg": 20,
+      "pitch_deg": 0,
+      "leaf_count": 14,
+      "all_leaf_solids_valid": true,
+      "assembly": {
+        "valid": true,
+        "solids": 14,
+        "volume_mm3": 54852.09667784256,
+        "bbox_min_mm": [
+          -36.629905490702455,
+          -9.0,
+          -45.0
+        ],
+        "bbox_max_mm": [
+          59.40183072815858,
+          115.76706238212896,
+          46.4
+        ],
+        "bbox_size_mm": [
+          96.03173621886103,
+          124.76706238212896,
+          91.4
+        ]
+      },
+      "fork_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.4
+      ],
+      "hinge_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.400000000000002
+      ],
+      "pitch_axis_perpendicular_offset_mm": 3.552713678800501e-15,
+      "pitch_axis_direction_dot": 1.0,
+      "camera_forward_world_unit": [
+        -0.3420201433256702,
+        0.9396926207859079,
+        0.0
+      ],
+      "arm_fork_min_distance_mm": 0.40000000000000036,
+      "fork_hinge_min_distance_mm": 0.5999999999999919,
+      "intersections_above_0p00001_mm3": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 510.0000000000001,
+          "intentional_reference_keepout_overlap": true
+        }
+      ]
+    },
+    {
+      "yaw_deg": 20,
+      "native_yaw_argument_deg": 20,
+      "pitch_deg": 15,
+      "leaf_count": 14,
+      "all_leaf_solids_valid": true,
+      "assembly": {
+        "valid": true,
+        "solids": 14,
+        "volume_mm3": 54852.09667784256,
+        "bbox_min_mm": [
+          -37.67805654849992,
+          -9.0,
+          -45.0
+        ],
+        "bbox_max_mm": [
+          61.65034932491665,
+          118.91174164232244,
+          63.92429785950568
+        ],
+        "bbox_size_mm": [
+          99.32840587341656,
+          127.91174164232244,
+          108.92429785950569
+        ]
+      },
+      "fork_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.4
+      ],
+      "hinge_pitch_axis_point_world_mm": [
+        29.0,
+        34.0,
+        21.400000000000002
+      ],
+      "pitch_axis_perpendicular_offset_mm": 3.552713678800501e-15,
+      "pitch_axis_direction_dot": 1.0,
+      "camera_forward_world_unit": [
+        -0.3303660895493506,
+        0.9076733711903695,
+        0.25881904510251974
+      ],
+      "arm_fork_min_distance_mm": 0.40000000000000036,
+      "fork_hinge_min_distance_mm": 0.5999999999999948,
+      "intersections_above_0p00001_mm3": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 510.0000000000006,
+          "intentional_reference_keepout_overlap": true
+        }
+      ]
+    }
+  ],
+  "unexpected_intersections": [],
+  "geometry_review_passed": true,
+  "reference_only_geometry": [
+    "illustrative_flat_lip_not_measured_track",
+    "contact_padding_0",
+    "contact_padding_rear3",
+    "reference_zero2w_pcb_envelope",
+    "reference_imx500_camera_envelope",
+    "assumed_pi_component_keepout",
+    "assumed_gpio_header_keepout"
+  ],
+  "findings": [
+    {
+      "item": "Updated arm rib symmetry",
+      "status": "resolved",
+      "detail": "both=True puts ribs at x[-14,-10] and [10,14], below yaw plate."
+    },
+    {
+      "item": "Pitch axis assembly placement",
+      "status": "resolved",
+      "detail": "Fixed datum includes fork.location. See measured axis offsets for all poses."
+    },
+    {
+      "item": "Reference flange",
+      "status": "unmeasured",
+      "detail": "24mm-wide bite envelope and nominal padding only; actual 32mm lip profile and behind-lip/roller clearance absent."
+    }
+  ],
+  "unverified": [
+    "Bolt/nut/washer/tool and ribbon/USB/power cable envelopes",
+    "Actual steel thickness, full 32mm lip and nearby track/roller/wall geometry",
+    "Tightened shim/washer stack, fit after FDM, preload and creep",
+    "Clearance between sampled static poses"
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "created_at_utc": "2026-10-31T19:14:52.407403+00:00",
+  "scope": "Read-only B14 through current platform/access analysis. No geometry changes, new fastener, hardware action, or socket-depth claim.",
+  "measurements": {
+    "plate_thickness_mm": 6.0,
+    "slot_width_mm": 6.599999999999994,
+    "slot_overall_length_mm": 18.000000000000046,
+    "screw_underhead_length_mm": 14.000000111806425,
+    "assembled_tip_z_mm": 8.000000111806346,
+    "platform_top_z_mm": 0.0,
+    "free_projection_above_plate_mm": 8.000000111806346,
+    "head_bearing_face_z_mm": -5.9999999,
+    "plate_underside_z_mm": -6.0,
+    "12mm_head_nearest_lug_clearance_mm": 2.0,
+    "old20mm_head_lug_overlap_mm3": 55.33137122485027,
+    "20mm_full_radial_grip_keepout_platform_overlap_mm3": 65.40044351731379
+  },
+  "checks": {
+    "actual_6mm_plate": true,
+    "actual_6p6_by18_slot": true,
+    "B14_underhead_length": true,
+    "eight_mm_free_projection_not_socket_engagement": true,
+    "head_bears_under_plate": true,
+    "compact_head_clear_of_lug": true,
+    "all12_static_screw_poses_clear": true,
+    "level_pose_straight_tool_clear": true,
+    "saved_source_whole_assembly_bounds_match": true,
+    "saved_and_source_screw_placement_matches": true,
+    "saved_and_source_platform_placement_matches": true,
+    "saved_assembly_valid_two_closed_positive_solids": true
+  },
+  "all_static_checks_passed": true,
+  "poses": [
+    {
+      "pitch_deg": 0,
+      "slot_mm": -5.7,
+      "actual_screw_intersections": [],
+      "straight_12mm_axial_tool_intersections": []
+    },
+    {
+      "pitch_deg": 0,
+      "slot_mm": 0,
+      "actual_screw_intersections": [],
+      "straight_12mm_axial_tool_intersections": []
+    },
+    {
+      "pitch_deg": 0,
+      "slot_mm": 5.7,
+      "actual_screw_intersections": [],
+      "straight_12mm_axial_tool_intersections": []
+    },
+    {
+      "pitch_deg": 30,
+      "slot_mm": -5.7,
+      "actual_screw_intersections": [],
+      "straight_12mm_axial_tool_intersections": [
+        {
+          "target": "arm",
+          "mm3": 751.0838674147035
+        }
+      ]
+    },
+    {
+      "pitch_deg": 30,
+      "slot_mm": 0,
+      "actual_screw_intersections": [],
+      "straight_12mm_axial_tool_intersections": [
+        {
+          "target": "arm",
+          "mm3": 724.4246481924474
+        }
+      ]
+    },
+    {
+      "pitch_deg": 30,
+      "slot_mm": 5.7,
+      "actual_screw_intersections": [],
+      "straight_12mm_axial_tool_intersections": [
+        {
+          "target": "arm",
+          "mm3": 754.6520324236249
+        }
+      ]
+    },
+    {
+      "pitch_deg": 45,
+      "slot_mm": -5.7,
+      "actual_screw_intersections": [],
+      "straight_12mm_axial_tool_intersections": [
+        {
+          "target": "arm",
+          "mm3": 1156.858408967504
+        }
+      ]
+    },
+    {
+      "pitch_deg": 45,
+      "slot_mm": 0,
+      "actual_screw_intersections": [],
+      "straight_12mm_axial_tool_intersections": [
+        {
+          "target": "arm",
+          "mm3": 1102.61623519284
+        }
+      ]
+    },
+    {
+      "pitch_deg": 45,
+      "slot_mm": 5.7,
+      "actual_screw_intersections": [],
+      "straight_12mm_axial_tool_intersections": [
+        {
+          "target": "arm",
+          "mm3": 1193.5064499502078
+        }
+      ]
+    },
+    {
+      "pitch_deg": 60,
+      "slot_mm": -5.7,
+      "actual_screw_intersections": [],
+      "straight_12mm_axial_tool_intersections": [
+        {
+          "target": "arm",
+          "mm3": 1646.8114216968609
+        }
+      ]
+    },
+    {
+      "pitch_deg": 60,
+      "slot_mm": 0,
+      "actual_screw_intersections": [],
+      "straight_12mm_axial_tool_intersections": [
+        {
+          "target": "arm",
+          "mm3": 1592.4986854026527
+        }
+      ]
+    },
+    {
+      "pitch_deg": 60,
+      "slot_mm": 5.7,
+      "actual_screw_intersections": [],
+      "straight_12mm_axial_tool_intersections": [
+        {
+          "target": "arm",
+          "mm3": 1735.874086516895
+        }
+      ]
+    }
+  ],
+  "findings": [
+    "The 14mm under-head shaft physically reaches through the measured 6mm plate and leaves8mm free projection without a spacer. This is not verified safe socket engagement.",
+    "The12mm knob clears the hinge lug by about2mm; a20mm old fit-gauge knob physically overlaps that lug.",
+    "A20mm full radial grip keepout hits the platform lug. This demonstrates cramped surrounding space, not a verified human-finger collision model.",
+    "The level0degree straight driver corridor is clear. At aimed poses a long axial tool can hit the arm; attach camera to detached platform before installing itsM5 pivot.",
+    "Existing tripod_attachment.step remains the olderB10+2mm-spacer illustration and shows2mm projection; the new tripod_attachment_b14.step specifically showsB14 with no spacer. Do not confuse the two.",
+    "The printed knob has no screwdriver slot or hex socket; the axial tool corridor is a space check only. Finger-turn the knob with the platform detached. It does not establish actual driver compatibility."
+  ],
+  "limitations": [
+    "The user reported the earlierB4 screw stopped with a gap. Thread binding, entrance recess and socket depth remain unresolved.",
+    "No available observation establishes whether the camera accepts8mm or any other projection.",
+    "Plastic screw strength, creep and retention and real finger ergonomics are unverified."
+  ]
+}

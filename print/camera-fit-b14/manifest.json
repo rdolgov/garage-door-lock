@@ -1,0 +1,25 @@
+{
+  "files": {
+    "screw_b14_two_dot.stl": {
+      "bytes": 1204784,
+      "sha256": "0562430fb23adbe36b292a162cb668b9889bf4384dd21660ce8c1b7fa3b56e6f"
+    },
+    "adjustable_platform.stl": {
+      "bytes": 73684,
+      "sha256": "ab93108ece99ac9b5eddc5a3dfab726e311e5392e48ec8cc52d7969367948063"
+    },
+    "camera-fit-b14-X2D-PLA.3mf": {
+      "bytes": 395837,
+      "sha256": "7e12fd719b303bdfae5dee3db1582d81d365bb7e09fa0b70743a887d5faa29d7"
+    }
+  },
+  "slicer": "Bambu Studio installed X2D profiles",
+  "slice_preview": {
+    "status": "Slice ok",
+    "estimated_time_minutes": 84,
+    "estimated_filament_grams": 25.13,
+    "supports": false
+  },
+  "uploaded": false,
+  "print_started": false
+}

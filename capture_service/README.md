@@ -1,0 +1,176 @@
+# Garage camera data collector
+
+Installed on the existing Raspberry Pi 3 (`pi3-robot`) with the NexiGo N60 USB
+camera. This service captures images and metadata for a future training set.
+It does not classify obstructions, operate GPIO, or control the garage opener.
+
+Open on your home network:
+
+- http://pi3-robot.local:8080/
+- http://192.168.1.47:8080/ (the Pi's current address)
+
+## Use
+
+1. Mount/aim the camera and check the live preview.
+2. Select **Motion + periodic samples** or **Every interval**, adjust settings,
+   then press **Start collection**. Start also applies the visible form values.
+3. Press **Stop** to pause saving. The preview remains available. **Save snapshot**
+   saves one image even while collection is stopped.
+4. Click a gallery image for full-size review/download. Use **Export this session**
+   or **Export all · ZIP** for original JPEGs plus a `manifest.jsonl` metadata file.
+
+The dashboard is left **paused after installation/testing**, because the current
+view is a desk rather than the garage. Existing test images are preserved.
+
+## Defaults
+
+- Original camera JPEGs at **1280 x 720**; preview publication/scene analysis up
+  to 3 frames/second. This is image collection, not continuous video recording.
+- Motion means at least **2%** of a blurred 160 x 90 grayscale frame changes by
+  20 intensity levels. This is a scene-change heuristic, not an obstruction label.
+- At most one motion-triggered save per **2 seconds**. Save a background image
+  after **30 seconds** without another save, so stationary/clear scenes are kept.
+- Interval mode defaults to one image every **5 seconds**. Each session starts
+  with a baseline frame; settings changes/restarts may also establish a baseline.
+- Storage setting defaults to **2 GiB** (2,147,483,648 bytes, approximately
+  2.1 decimal GB), counting original images and thumbnails. The UI control is
+  labeled GB. Collection pauses at that cap or before disk free space drops
+  below **512 MiB**. Existing images are never automatically deleted.
+
+The WebUI and capture service start automatically with the Pi. Settings and
+capture state persist: leaving collection running resumes it after a service
+restart/reboot; pressing Stop keeps it paused. A camera disconnect is retried
+and is shown on the page. Storage/write errors pause collection with a visible
+error. No browser tab or SSH session needs to be open for startup or collection.
+
+With spoken status enabled, startup waits for a live camera and then says
+**“Ready to start collection.”** if paused, or **“Image collection resumed.”**
+if collection was already running. If Bluetooth reconnects later, the startup
+message retries in the background, with a delay capped at 30 seconds, until
+playback succeeds. It does not repeat after success. An explicit Start/Stop,
+capture error or mute cancels a pending startup announcement. A phrase already
+playing may finish. The existing speaker reconnect timer also starts at boot.
+
+## Audio and spoken status
+
+The dashboard includes **Test speaker**, independent of image collection and
+camera availability. It plays a brief three-beep test chime only when
+pressed. The separate **Spoken status** checkbox enables brief English updates
+when collection, camera availability or storage status changes. It also
+announces motion when a threshold-triggered image is successfully saved, then
+announces that motion stopped after five seconds of fresh frames below the
+quiet threshold (70% of the configured motion threshold).
+Motion announcements have a 30-second cooldown. Individual manual, background
+and interval images do not produce chatter. Motion remains a scene-change
+heuristic, not an obstruction verdict or garage-door safety interlock.
+
+Spoken status is enabled by default and the checkbox preference persists in
+`/var/lib/garage-capture/audio-status.json`. Muting affects speech, while
+**Test speaker** remains available. The page shows the last spoken phrase/time
+and any speech error. Speech runs in the background; saving, the preview and
+**Stop** remain available. A failed speech command does not stop collection.
+Opening or polling the dashboard does not itself generate announcements.
+
+Speech uses local `espeak-ng` with a fixed English voice; it does not send text
+to a cloud service. Only these fixed phrases can be spoken:
+
+- “Ready to start collection.” / “Image collection resumed.” (startup)
+- “Image collection started.” / “Image collection stopped.” /
+  “Image collection is paused.” (current state after unmuting)
+- “Motion detected. Recording images.” /
+  “Motion stopped. Waiting for motion.”
+- “Camera ready.” / “Camera disconnected.”
+- “Image collection paused. Storage is full.” /
+  “Image collection paused. Disk space is low.” /
+  “Image collection paused. Check the dashboard.”
+
+Audio output defaults to **unconfigured**. After identifying a working ALSA output, the
+service can receive its fixed PCM name through `GARAGE_AUDIO_DEVICE` in the
+optional `/etc/garage-capture/audio.env` file, or directly with
+`--audio-device=...`. An empty value leaves audio disabled. The playback tool
+is `/usr/bin/aplay` from `alsa-utils`; Bluetooth routing, if needed, must be
+configured separately. The web page cannot supply speech text, commands,
+devices or files. The voice toggle waits for the actual service status and is
+unavailable if audio or the speech tool is missing. The API still accepts a
+mute request when the speech tool is unavailable.
+
+The test sends a generated 5.8-second, 48 kHz stereo WAV through standard input:
+a softly faded two-second 700 Hz priming tone at 2% of full scale, a 0.4-second
+gap, then three 0.6-second 700 Hz beeps at 23% of full scale with 0.4-second gaps
+and a 0.8-second silent tail. The priming tone gives Bluetooth speakers time to
+wake up; confirm by listening that all three main beeps are audible. It uses a
+ten-second timeout and rejects overlapping tests. Speech uses the same gentle
+Bluetooth priming tone and a shared playback lock so chimes and speech cannot
+overlap. Speaker errors appear in their own status row; image collection and
+Stop remain available during playback. A completed playback command does not establish that the chime was
+audible: confirm by listening. Last-test status is kept for the current service
+process and resets when it restarts.
+
+## Camera recovery
+
+The camera watchdog reconnects after eight seconds without a publishable JPEG,
+including streams that keep returning invalid buffers or report readiness but
+cannot return a frame. If the webcam remains detected but supplies no video
+after reconnect attempts, unplug its USB cable for five seconds and reconnect
+it. During commissioning, this camera still supplied no frames after a USB
+reconnect; a graceful Pi reboot recovered it. That reboot also loaded the
+already-installed `6.8.0-1065-raspi` kernel, so the effect of each change was
+not isolated. Check that the preview is live before starting a collection session.
+
+## Data and service
+
+- Service: `garage-capture.service`, enabled at boot.
+- Installed code: `/opt/garage-capture/current`, pointing to a versioned release.
+- Original images: `/var/lib/garage-capture/images/`
+- Thumbnails: `/var/lib/garage-capture/thumbs/`
+- SQLite metadata/settings: `/var/lib/garage-capture/capture.sqlite3`
+- Service account: `robot`, with the `video` and `audio` supplementary groups inside
+  this service. It runs without root and with a read-only code/system namespace.
+- Uses installed Python 3, Pillow and NumPy. No OpenCV, cloud account, inference
+  service, package upgrade, or Raspberry Pi OS replacement was needed.
+
+This dashboard currently has no login and is intended for devices on your
+trusted home network. No router forwarding, external hosting or cloud upload
+was configured. Controls require same-origin requests and a per-process CSRF
+token; unexpected Host headers are rejected. Do not expose it to the internet
+without adding an authenticated access layer.
+
+Useful SSH diagnostics:
+
+```sh
+systemctl status garage-capture.service --no-pager
+journalctl -u garage-capture.service -n 50 --no-pager
+sudo systemctl restart garage-capture.service
+```
+
+To reboot normally while preserving the saved capture state, use `sudo reboot`.
+After it returns, open the same dashboard address. A sudden power interruption
+also triggers the enabled boot services when power returns; the reboot check
+uses a normal reboot rather than deliberately cutting power during an SD write.
+
+## Validation and reproducibility
+
+Run local integration tests (fake camera, temporary files, loopback HTTP):
+
+```sh
+python -m unittest discover -s capture_service -p 'test*.py' -v
+```
+
+The suite covers HTTP controls, collection, spoken-status settings, speaker
+playback, camera watchdogs and announcement scheduling. Audio subprocesses are mocked in local
+tests; no real speaker plays during the suite.
+Real-camera smoke checks covered
+720p JPEG preview, manual and interval saves, periodic background sampling,
+thumbnail/image review, streamed ZIP plus metadata, Stop, and service restarts
+with both running and paused states. An actual Pi reboot verified automatic
+service startup, a live camera and preservation of the paused state. A physical
+USB reconnect alone did not recover the earlier camera stall; see the recovery
+note above. Garage lighting conditions and multi-day endurance have not been
+tested. The final collection state is paused with a live preview.
+
+`ops/install_capture.py` deploys the supplied archive through the existing SSH
+access, checks its SHA-256, changes only this service and its code/data paths,
+and preserves data when updating. `ops/test_capture_live.py` records the live
+test results in `review/capture-service-live.json`. That report contains no SSH
+credentials or CSRF token. Original captures stay on the Pi unless exported;
+the smoke test downloaded one local ZIP to verify export integrity.

@@ -1,0 +1,70 @@
+{
+  "jobs": [
+    {
+      "input": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_arm.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\arm-repaired-iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\arm-repaired-opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\arm-repaired-top.png",
+          "camera": "top"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\arm-repaired-front.png",
+          "camera": "front"
+        }
+      ],
+      "render": {
+        "viewLabels": true,
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    },
+    {
+      "input": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_camera_review.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\camera-review-repaired-iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\camera-review-repaired-opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\camera-review-repaired-top.png",
+          "camera": "top"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\camera-review-repaired-front.png",
+          "camera": "front"
+        }
+      ],
+      "render": {
+        "viewLabels": true,
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    }
+  ]
+}

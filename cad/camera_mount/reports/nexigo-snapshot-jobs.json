@@ -1,0 +1,140 @@
+{
+  "jobs": [
+    {
+      "input": "cad\\camera_mount\\nexigo_clip50.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_clip50_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_clip50_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad\\camera_mount\\nexigo_arm.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_arm_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_arm_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad\\camera_mount\\nexigo_platform.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_platform_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_platform_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad\\camera_mount\\nexigo_assembly.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_assembly_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_assembly_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_assembly_top.png",
+          "camera": "top"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_assembly_side.png",
+          "camera": "right"
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad\\camera_mount\\nexigo_camera_review.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_camera_review_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_camera_review_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_camera_review_top.png",
+          "camera": "top"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_camera_review_side.png",
+          "camera": "right"
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    }
+  ]
+}

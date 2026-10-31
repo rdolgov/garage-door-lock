@@ -1,0 +1,78 @@
+{
+  "generated_at_utc": "2026-10-31T00:19:47.778469+00:00",
+  "offset_source_sha256": "3fcfbb45329e39aeafd12d679e7427511bbd8b380fa5f4d3165a653f3a41592f",
+  "scope": "Static source-level BRep checks only; not full field-of-view or physical/print/structural validation.",
+  "collisions": [
+    {
+      "a": "assumed_pi_component_keepout",
+      "b": "assumed_gpio_header_keepout",
+      "volume_mm3": 510.0000000000013,
+      "intentional": true
+    }
+  ],
+  "unexpected_collisions": [],
+  "lens_world_mm": [
+    0.0,
+    -60.0,
+    -17.67403552796998
+  ],
+  "lens_offset_from_clip_back_mm": 55.0,
+  "optical_unit_vector": [
+    0.0,
+    0.573576436351047,
+    -0.8191520442889911
+  ],
+  "pivot_error_mm": 0.0,
+  "arm_carrier_min_clearance_mm": 0.5999999999999996,
+  "housing_base_outward_extent_from_clip_back_mm": 100.43287342988914,
+  "whole_assembly_outward_extent_mm": 104.28475809688368,
+  "sampled_forward_rays_500mm": [
+    {
+      "h_deg": -33.15,
+      "v_deg": -26.15,
+      "hits": []
+    },
+    {
+      "h_deg": -33.15,
+      "v_deg": 0,
+      "hits": []
+    },
+    {
+      "h_deg": -33.15,
+      "v_deg": 26.15,
+      "hits": []
+    },
+    {
+      "h_deg": 0,
+      "v_deg": -26.15,
+      "hits": []
+    },
+    {
+      "h_deg": 0,
+      "v_deg": 0,
+      "hits": []
+    },
+    {
+      "h_deg": 0,
+      "v_deg": 26.15,
+      "hits": []
+    },
+    {
+      "h_deg": 33.15,
+      "v_deg": -26.15,
+      "hits": []
+    },
+    {
+      "h_deg": 33.15,
+      "v_deg": 0,
+      "hits": []
+    },
+    {
+      "h_deg": 33.15,
+      "v_deg": 26.15,
+      "hits": []
+    }
+  ],
+  "ray_sample_count": 9,
+  "ray_samples_clear": true
+}

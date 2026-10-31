@@ -1,0 +1,212 @@
+{
+  "units": "mm",
+  "target": "cad/controller_assembly.step.py",
+  "method": "Source assembly geometry; explicit booleans, cylindrical-face axes and nominal lip section bounds",
+  "base": {
+    "bounds": {
+      "min": [
+        -60.0,
+        -35.0,
+        0.0
+      ],
+      "max": [
+        60.0,
+        35.0,
+        32.0
+      ],
+      "size": [
+        120.0,
+        70.0,
+        32.0
+      ]
+    },
+    "solid_count": 1,
+    "valid_topology": true,
+    "closed_shells": [
+      true
+    ]
+  },
+  "lid_assembled": {
+    "bounds": {
+      "min": [
+        -50.0,
+        -35.0,
+        30.0
+      ],
+      "max": [
+        50.0,
+        35.0,
+        35.0
+      ],
+      "size": [
+        100.0,
+        70.0,
+        5.0
+      ]
+    },
+    "solid_count": 1,
+    "valid_topology": true,
+    "closed_shells": [
+      true
+    ]
+  },
+  "assembly_bounds": {
+    "min": [
+      -60.0,
+      -35.0,
+      0.0
+    ],
+    "max": [
+      60.0,
+      35.0,
+      35.0
+    ],
+    "size": [
+      120.0,
+      70.0,
+      35.0
+    ]
+  },
+  "base_lid_intersection_volume_mm3": 0.0,
+  "base_lid_distance_mm": 0.0,
+  "screw_axes": {
+    "base": [
+      {
+        "xy": [
+          -42.0,
+          -27.0
+        ],
+        "diameter": 3.4,
+        "z_extent": [
+          2.6,
+          32.0
+        ]
+      },
+      {
+        "xy": [
+          -42.0,
+          27.0
+        ],
+        "diameter": 3.4,
+        "z_extent": [
+          2.6,
+          32.0
+        ]
+      },
+      {
+        "xy": [
+          42.0,
+          -27.0
+        ],
+        "diameter": 3.4,
+        "z_extent": [
+          2.6,
+          32.0
+        ]
+      },
+      {
+        "xy": [
+          42.0,
+          27.0
+        ],
+        "diameter": 3.4,
+        "z_extent": [
+          2.6,
+          32.0
+        ]
+      }
+    ],
+    "lid": [
+      {
+        "xy": [
+          -42.0,
+          -27.0
+        ],
+        "diameter": 3.4,
+        "z_extent": [
+          32.0,
+          35.0
+        ]
+      },
+      {
+        "xy": [
+          -42.0,
+          27.0
+        ],
+        "diameter": 3.4,
+        "z_extent": [
+          32.0,
+          35.0
+        ]
+      },
+      {
+        "xy": [
+          42.0,
+          -27.0
+        ],
+        "diameter": 3.4,
+        "z_extent": [
+          32.0,
+          35.0
+        ]
+      },
+      {
+        "xy": [
+          42.0,
+          27.0
+        ],
+        "diameter": 3.4,
+        "z_extent": [
+          32.0,
+          35.0
+        ]
+      }
+    ],
+    "expected_xy": [
+      [
+        -42.0,
+        -27.0
+      ],
+      [
+        -42.0,
+        27.0
+      ],
+      [
+        42.0,
+        -27.0
+      ],
+      [
+        42.0,
+        27.0
+      ]
+    ],
+    "aligned": true
+  },
+  "lip_to_wall_nominal_clearance_mm": {
+    "left": 0.25,
+    "right": 0.25,
+    "front": 0.25,
+    "rear": 0.25
+  },
+  "lip_section_to_base_minimum_distance_mm": 0.25,
+  "assumed_board_plate": {
+    "size": [
+      60.0,
+      40.0,
+      1.6
+    ],
+    "z_bottom": 8.0,
+    "base_collision_volume_mm3": 0.0,
+    "lid_collision_volume_mm3": 0.0,
+    "top_to_lid_minimum_distance_mm": 22.4,
+    "fit_claim": "Assumed 60x40 board and 50x30 fixing pitch only; real board, components, connectors, cable bends and fasteners not modeled."
+  },
+  "limitations": [
+    "Geometry fit only; nominal 0.25 mm lip clearance requires printer/material fit testing.",
+    "M3 screws/nuts not modeled; underside pockets need access before wall mounting.",
+    "No mains, IP, thermal, mechanical strength or functional safety claim."
+  ],
+  "pass": true,
+  "lip_boss_keep_out_radius_mm": 8.0,
+  "lip_section_solid_count": 4
+}

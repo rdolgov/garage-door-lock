@@ -1,0 +1,193 @@
+{
+  "file": "cad/camera_mount/nexigo_clip50.stl",
+  "mesh": {
+    "bbox_mm": [
+      110.0,
+      37.2,
+      65.0
+    ],
+    "volume_mm3": 73807.6,
+    "surface_area_mm2": 22601.1,
+    "triangle_count": 7598,
+    "watertight": true,
+    "euler_number": -6,
+    "body_count": 1
+  },
+  "scale": {
+    "bbox_diagonal_mm": 133.0746,
+    "units_suspect": false,
+    "note": "bbox consistent with millimetre units"
+  },
+  "overhangs": {
+    "angle_limit_used_deg": 45.0,
+    "down_facing_area_below_limit_mm2": 1010.16,
+    "down_facing_area_below_limit_pct": 4.5,
+    "face_count_below_limit": 442,
+    "down_facing_angle_histogram_mm2": {
+      "0-10deg": 825.77,
+      "10-20deg": 28.44,
+      "20-30deg": 27.04,
+      "30-40deg": 29.56,
+      "40-50deg": 196.14,
+      "50-60deg": 33.15,
+      "60-70deg": 55.45,
+      "70-80deg": 32.5,
+      "80-90deg": 345.12
+    },
+    "largest_faces_below_limit": [
+      {
+        "location_xyz": [
+          -17.0,
+          -7.4,
+          10.5
+        ],
+        "surface_angle_deg": 0.0,
+        "area_mm2": 351.9
+      },
+      {
+        "location_xyz": [
+          17.0,
+          -9.7,
+          10.5
+        ],
+        "surface_angle_deg": 0.0,
+        "area_mm2": 351.9
+      },
+      {
+        "location_xyz": [
+          26.0,
+          5.5,
+          34.5
+        ],
+        "surface_angle_deg": 45.0,
+        "area_mm2": 23.76
+      },
+      {
+        "location_xyz": [
+          -26.0,
+          5.5,
+          34.5
+        ],
+        "surface_angle_deg": 45.0,
+        "area_mm2": 23.76
+      },
+      {
+        "location_xyz": [
+          -4.33,
+          -12.4,
+          22.5
+        ],
+        "surface_angle_deg": 0.0,
+        "area_mm2": 15.6
+      },
+      {
+        "location_xyz": [
+          4.33,
+          -12.8,
+          22.5
+        ],
+        "surface_angle_deg": 0.0,
+        "area_mm2": 15.6
+      },
+      {
+        "location_xyz": [
+          52.3,
+          -7.67,
+          36.15
+        ],
+        "surface_angle_deg": 0.0,
+        "area_mm2": 14.19
+      },
+      {
+        "location_xyz": [
+          49.6,
+          -8.83,
+          36.15
+        ],
+        "surface_angle_deg": 0.0,
+        "area_mm2": 14.19
+      }
+    ]
+  },
+  "wall_thickness": {
+    "samples_valid": 2000,
+    "min_mm": 2.0,
+    "p05_mm": 2.4,
+    "p25_mm": 5.1,
+    "median_mm": 12.0,
+    "max_mm": 116.133,
+    "thinnest_samples": [
+      {
+        "location_xyz": [
+          48.92,
+          -2.0,
+          33.57
+        ],
+        "thickness_mm": 2.0
+      },
+      {
+        "location_xyz": [
+          -46.1,
+          -10.0,
+          32.57
+        ],
+        "thickness_mm": 2.0
+      },
+      {
+        "location_xyz": [
+          46.25,
+          -10.0,
+          30.89
+        ],
+        "thickness_mm": 2.0
+      },
+      {
+        "location_xyz": [
+          -50.46,
+          -10.0,
+          29.34
+        ],
+        "thickness_mm": 2.0
+      },
+      {
+        "location_xyz": [
+          -53.75,
+          -10.0,
+          32.54
+        ],
+        "thickness_mm": 2.0
+      },
+      {
+        "location_xyz": [
+          53.75,
+          -12.0,
+          32.5
+        ],
+        "thickness_mm": 2.0
+      },
+      {
+        "location_xyz": [
+          53.75,
+          -12.0,
+          32.5
+        ],
+        "thickness_mm": 2.0
+      },
+      {
+        "location_xyz": [
+          -50.46,
+          -10.0,
+          29.34
+        ],
+        "thickness_mm": 2.0
+      }
+    ]
+  },
+  "support_volume": {
+    "angle_limit_used_deg": 45.0,
+    "estimated_support_volume_mm3": 16690.6,
+    "part_volume_mm3": 73807.6,
+    "support_to_part_ratio_pct": 22.6,
+    "method": "prism from face centroid to build plate; coarse upper-bound estimate"
+  }
+}

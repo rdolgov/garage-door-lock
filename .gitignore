@@ -1,0 +1,30 @@
+.venv/
+__pycache__/
+__cadgen__/
+
+# Local environments, credentials and runtime data
+node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+*.sqlite*
+*.db
+capture-data/
+garage-capture-data/
+data/
+
+# Local screenshots, LAN/boot status and captured camera samples
+/review/*
+!/review/camera-mount-remaining/
+/result.json
+
+# Reproducible archives, installer payloads and slicer scratch output
+*.zip
+*.tar.gz
+*.gcode
+*.log
+/print/**/slice-check*/

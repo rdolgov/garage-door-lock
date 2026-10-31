@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Garage capture</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="page-header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m3 9 9-6 9 6v12H3V9Z"/><path d="M7 21V11h10v10M7 15h10M7 18h10"/></svg></span>
+        <div><p class="eyebrow">CAMERA WORKSPACE</p><h1>Garage capture</h1></div>
+      </div>
+      <div id="run-state" class="state-pill" role="status"><span class="state-dot"></span><span id="run-state-text">Connecting to Pi…</span></div>
+    </header>
+
+    <div id="connection-error" class="notice error-notice" role="alert" hidden></div>
+    <div id="service-error" class="notice error-notice" role="alert" hidden></div>
+
+    <main>
+      <div class="workspace-grid">
+        <section class="panel preview-panel" aria-labelledby="preview-title">
+          <div class="panel-header"><div><h2 id="preview-title">Camera preview</h2><p id="camera-description" class="subtle">Waiting for camera information</p></div><span class="live-tag"><span></span>LIVE</span></div>
+          <div id="preview-stage" class="preview-stage">
+            <img id="preview-image" alt="Latest camera preview" hidden>
+            <div id="preview-placeholder" class="preview-placeholder">
+              <svg viewBox="0 0 48 48" aria-hidden="true" fill="none"><rect x="7" y="13" width="34" height="25" rx="5"/><path d="m17 13 3-5h8l3 5"/><circle cx="24" cy="25" r="7"/></svg>
+              <p id="preview-message">Connecting to your camera…</p>
+            </div>
+            <div class="preview-caption"><span id="preview-time">No preview yet</span><span id="preview-mode">Preview only</span></div>
+          </div>
+          <div class="capture-controls">
+            <button id="start-button" type="button" class="button primary" disabled><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6 3.7a.8.8 0 0 1 1.2-.7l9 6.3a.8.8 0 0 1 0 1.4l-9 6.3A.8.8 0 0 1 6 16.3V3.7Z"/></svg>Start collection</button>
+            <button id="stop-button" type="button" class="button stop" disabled><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="1"/></svg>Stop</button>
+            <button id="snapshot-button" type="button" class="button secondary" disabled><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="5" width="15" height="12" rx="2"/><path d="m6 5 2-3h4l2 3"/><circle cx="10" cy="10.8" r="3"/></svg>Save snapshot</button>
+          </div>
+          <p id="capture-explanation" class="control-help">Opening this page does not start collection. A preview is not saved unless you start collection or save a snapshot.</p>
+          <p class="resume-note">Collection resumes after a Pi restart only if you left it running.</p>
+          <div class="speaker-controls">
+            <div><span class="speaker-label">Audio</span><p id="speaker-status" class="subtle" role="status">Checking audio output…</p>
+              <label class="voice-toggle" for="spoken-status-enabled"><input id="spoken-status-enabled" type="checkbox" disabled> Spoken status</label>
+              <p class="subtle">Brief English updates when status changes; no per-image chatter.</p>
+              <p id="spoken-status" class="subtle" role="status">Checking spoken status…</p>
+            </div>
+            <button id="test-speaker-button" type="button" class="button secondary compact" disabled>Test speaker</button>
+          </div>
+          <div class="metrics">
+            <div><span class="metric-label">SAVED IMAGES</span><strong id="image-count">—</strong></div>
+            <div><span class="metric-label">LAST SAVED</span><strong id="last-saved" class="small-metric">—</strong></div>
+            <div><span class="metric-label">COLLECTION MODE</span><strong id="current-mode" class="small-metric">—</strong></div>
+          </div>
+        </section>
+
+        <aside class="panel settings-panel" aria-labelledby="settings-title">
+          <div class="panel-header"><div><h2 id="settings-title">Collection settings</h2><p class="subtle">Choose what to keep.</p></div></div>
+          <form id="settings-form">
+            <fieldset id="settings-fields" disabled>
+              <label for="mode">Save mode</label>
+              <select id="mode" name="mode"><option value="motion">Motion + periodic samples</option><option value="interval">Every interval</option></select>
+              <p id="mode-help" class="field-help">Save changes in the scene, plus occasional background examples.</p>
+              <div id="interval-field" class="field" hidden><label for="interval-seconds">Snapshot interval <span>(seconds)</span></label><input id="interval-seconds" name="interval_seconds" type="number" min="1" max="3600" step="1" value="5" required disabled></div>
+              <div id="background-field" class="field"><label for="background-interval-seconds">Background sample interval <span>(seconds)</span></label><input id="background-interval-seconds" name="background_interval_seconds" type="number" min="5" max="3600" step="1" value="30" required></div>
+              <div id="motion-fields">
+                <div class="field-row">
+                  <div class="field"><label for="motion-threshold">Motion threshold <span>(%)</span></label><input id="motion-threshold" name="motion_threshold" type="number" min="0.1" max="100" step="0.1" value="3" required></div>
+                  <div class="field"><label for="cooldown-seconds">Motion cooldown <span>(seconds)</span></label><input id="cooldown-seconds" name="cooldown_seconds" type="number" min="0.5" max="300" step="0.5" value="2" required></div>
+                </div>
+                <p class="field-help motion-help">A lower threshold saves more changes. Cooldown limits how often motion saves an image.</p>
+              </div>
+              <div class="field storage-input"><label for="storage-limit">Capture storage limit <span>(GB)</span></label><input id="storage-limit" name="max_storage_gb" type="number" min="0.1" max="20" step="0.1" value="2" required></div>
+              <div class="settings-actions"><button id="apply-button" class="button secondary" type="submit">Apply settings</button><span id="settings-state" class="subtle" aria-live="polite"></span></div>
+            </fieldset>
+          </form>
+          <div class="storage-summary">
+            <div class="storage-heading"><span>Image storage</span><strong id="storage-amount">—</strong></div>
+            <div id="storage-meter" class="storage-meter" role="progressbar" aria-label="Capture storage used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="storage-fill"></span></div>
+            <p id="storage-free" class="subtle">Checking available space…</p>
+          </div>
+        </aside>
+      </div>
+
+      <section class="panel gallery-panel" aria-labelledby="gallery-title">
+        <div class="gallery-header"><div><h2 id="gallery-title">Captured images <span id="gallery-count" class="count-badge">0</span></h2><p class="subtle">Review your examples, then export them for annotation and training.</p></div><div class="export-actions"><a id="session-export" class="button secondary" aria-disabled="true">Export this session</a><a id="all-export" class="button secondary" href="/api/export.zip" aria-disabled="true"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>Export all · ZIP</a></div></div>
+        <div id="gallery-empty" class="empty-state"><div class="empty-icon" aria-hidden="true">▧</div><h3 id="empty-title">Loading captured images…</h3><p id="empty-description">Your saved images will appear here.</p></div>
+        <div id="gallery-grid" class="gallery-grid" aria-live="off"></div>
+        <div class="gallery-pagination"><span id="gallery-range" class="subtle">—</span><div><button id="latest-button" type="button" class="text-button" hidden>Back to latest</button><button id="previous-button" type="button" class="button secondary compact" disabled>Newer</button><button id="next-button" type="button" class="button secondary compact" disabled>Older</button></div></div>
+      </section>
+    </main>
+    <footer><span id="connection-status"><span class="footer-dot"></span>Connecting to Pi</span><span>Images stay on this Pi until you export them.</span></footer>
+  </div>
+
+  <dialog id="image-dialog" aria-labelledby="image-dialog-title">
+    <div class="dialog-heading"><div><h2 id="image-dialog-title">Captured image</h2><p id="image-dialog-details" class="subtle"></p></div><button id="dialog-close" type="button" class="icon-button" aria-label="Close image">×</button></div>
+    <div class="dialog-image-wrap"><img id="dialog-image" alt="Selected captured image"></div>
+    <div class="dialog-footer"><button id="dialog-previous" type="button" class="button secondary compact">Previous</button><a id="dialog-download" class="button primary compact" download>Download image</a><button id="dialog-next" type="button" class="button secondary compact">Next</button></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

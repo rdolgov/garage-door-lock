@@ -1,0 +1,196 @@
+{
+  "jobs": [
+    {
+      "input": "cad/wall_base.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\wall_base_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\wall_base_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        }
+      ],
+      "render": {
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    },
+    {
+      "input": "cad/sensor_carrier.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\sensor_carrier_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\sensor_carrier_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        }
+      ],
+      "render": {
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    },
+    {
+      "input": "cad/cable_anchor.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\cable_anchor_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\cable_anchor_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        }
+      ],
+      "render": {
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    },
+    {
+      "input": "cad/controller_base.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\controller_base_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\controller_base_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        }
+      ],
+      "render": {
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    },
+    {
+      "input": "cad/controller_lid.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\controller_lid_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\controller_lid_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        }
+      ],
+      "render": {
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    },
+    {
+      "input": "cad/sensor_pair.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\sensor_pair_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\sensor_pair_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        }
+      ],
+      "render": {
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    },
+    {
+      "input": "cad/controller_assembly.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\controller_assembly_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\controller_assembly_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        }
+      ],
+      "render": {
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    },
+    {
+      "input": "cad/kit_review.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\kit_review_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\review\\kit_review_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        }
+      ],
+      "render": {
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    }
+  ]
+}

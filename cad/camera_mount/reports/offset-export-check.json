@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "models": [
+    {
+      "name": "offset_arm",
+      "bounds_mm": [
+        [
+          -64.0,
+          10.5,
+          0.0
+        ],
+        [
+          64.0,
+          64.5,
+          96.14633035873
+        ]
+      ],
+      "solid_count": 1,
+      "valid": true,
+      "source_step_bound_delta_mm": 8.398615136684384e-12,
+      "stl_watertight": true,
+      "stl_winding_consistent": true,
+      "stl_faces": 5032,
+      "stl_bound_delta_mm": 1.428379377443889e-06,
+      "cad_volume_mm3": 73762.06846898912,
+      "stl_volume_mm3": 73763.42185323595
+    },
+    {
+      "name": "offset_carrier",
+      "bounds_mm": [
+        [
+          -55.0,
+          -8.2,
+          0.0
+        ],
+        [
+          55.0,
+          21.0,
+          44.0
+        ]
+      ],
+      "solid_count": 1,
+      "valid": true,
+      "source_step_bound_delta_mm": 1.7763568394002505e-15,
+      "stl_watertight": true,
+      "stl_winding_consistent": true,
+      "stl_faces": 2000,
+      "stl_bound_delta_mm": 1.9073486257070726e-07,
+      "cad_volume_mm3": 38648.52898289953,
+      "stl_volume_mm3": 38645.68352780918
+    },
+    {
+      "name": "offset_assembly",
+      "bounds_mm": [
+        [
+          -64.0,
+          -109.28475809687836,
+          -32.626837654693915
+        ],
+        [
+          64.0,
+          24.000000100000204,
+          65.0000001
+        ]
+      ],
+      "solid_count": 10,
+      "valid": true,
+      "source_step_bound_delta_mm": 5.314859663485549e-12
+    }
+  ]
+}

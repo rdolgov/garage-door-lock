@@ -1,0 +1,660 @@
+{
+  "adapter_to_case": {
+    "ok": true,
+    "mode": "flush",
+    "axis": "z",
+    "offset": 0.0,
+    "moving": {
+      "cadPath": "cad/camera_mount/modular_bay",
+      "stepPath": "cad/camera_mount/modular_bay.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.2.3.f4",
+      "displaySelector": "o1.2.3.f4",
+      "copyText": "#o1.2.3.f4",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "o1.2.3.f4",
+        "bbox": {
+          "min": [
+            -55.0,
+            -22.0,
+            11.0
+          ],
+          "max": [
+            55.0,
+            22.0,
+            11.0
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            110.0,
+            44.0,
+            0.0
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            0.0,
+            11.0
+          ],
+          "diag": 118.4736257569591
+        },
+        "center": [
+          -0.0,
+          0.0,
+          11.0
+        ],
+        "occurrenceId": "o1.2.3",
+        "shapeId": "o1.2.3.s1",
+        "kind": "plane",
+        "area": 4758.223211,
+        "origin": [
+          0.0,
+          0.0,
+          11.0
+        ],
+        "normal": [
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "axisAlignment": {
+          "axis": "z",
+          "sign": 1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "z",
+          "sign": 1,
+          "aligned": true
+        },
+        "axis": "z",
+        "coordinate": 11.0,
+        "planeOffset": 11.0
+      }
+    },
+    "target": {
+      "cadPath": "cad/camera_mount/modular_bay",
+      "stepPath": "cad/camera_mount/modular_bay.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.2.1.f3",
+      "displaySelector": "o1.2.1.f3",
+      "copyText": "#o1.2.1.f3",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "o1.2.1.f3",
+        "bbox": {
+          "min": [
+            -44.0,
+            -25.0,
+            11.0
+          ],
+          "max": [
+            44.0,
+            25.0,
+            11.0
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            88.0,
+            50.0,
+            0.0
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            0.0,
+            11.0
+          ],
+          "diag": 101.21264743103995
+        },
+        "center": [
+          0.0,
+          0.0,
+          11.0
+        ],
+        "occurrenceId": "o1.2.1",
+        "shapeId": "o1.2.1.s1",
+        "kind": "plane",
+        "area": 4140.058047,
+        "origin": [
+          0.0,
+          0.0,
+          11.0
+        ],
+        "normal": [
+          -0.0,
+          -0.0,
+          -1.0
+        ],
+        "axisAlignment": {
+          "axis": "z",
+          "sign": -1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "z",
+          "sign": -1,
+          "aligned": true
+        },
+        "axis": "z",
+        "coordinate": 11.0,
+        "planeOffset": -11.0
+      }
+    },
+    "alignment": {
+      "translationVector": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "transformTranslationDelta": {
+        "3": 0.0,
+        "7": 0.0,
+        "11": 0.0
+      },
+      "vectorRelationship": {
+        "relation": "opposed",
+        "dot": -1.0,
+        "aligned": true
+      },
+      "rotationRequired": false
+    }
+  },
+  "receiver_to_adapter": {
+    "ok": true,
+    "mode": "flush",
+    "axis": "z",
+    "offset": 0.0,
+    "moving": {
+      "cadPath": "cad/camera_mount/modular_bay",
+      "stepPath": "cad/camera_mount/modular_bay.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.2.3.f5",
+      "displaySelector": "o1.2.3.f5",
+      "copyText": "#o1.2.3.f5",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "o1.2.3.f5",
+        "bbox": {
+          "min": [
+            -55.0,
+            -22.0,
+            7.0
+          ],
+          "max": [
+            55.0,
+            22.0,
+            7.0
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            110.0,
+            44.0,
+            0.0
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            0.0,
+            7.0
+          ],
+          "diag": 118.4736257569591
+        },
+        "center": [
+          0.0,
+          -0.0,
+          7.0
+        ],
+        "occurrenceId": "o1.2.3",
+        "shapeId": "o1.2.3.s1",
+        "kind": "plane",
+        "area": 4046.213277,
+        "origin": [
+          0.0,
+          -0.0,
+          7.0
+        ],
+        "normal": [
+          0.0,
+          -0.0,
+          -1.0
+        ],
+        "axisAlignment": {
+          "axis": "z",
+          "sign": -1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "z",
+          "sign": -1,
+          "aligned": true
+        },
+        "axis": "z",
+        "coordinate": 7.0,
+        "planeOffset": -7.0
+      }
+    },
+    "target": {
+      "cadPath": "cad/camera_mount/modular_bay",
+      "stepPath": "cad/camera_mount/modular_bay.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.1.f4",
+      "displaySelector": "o1.1.f4",
+      "copyText": "#o1.1.f4",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "o1.1.f4",
+        "bbox": {
+          "min": [
+            -55.0,
+            -22.0,
+            7.0
+          ],
+          "max": [
+            55.0,
+            22.0,
+            7.0
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            110.0,
+            44.0,
+            0.0
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            0.0,
+            7.0
+          ],
+          "diag": 118.4736257569591
+        },
+        "center": [
+          0.0,
+          0.0,
+          7.0
+        ],
+        "occurrenceId": "o1.1",
+        "shapeId": "o1.1.s1",
+        "kind": "plane",
+        "area": 4065.643255,
+        "origin": [
+          0.0,
+          0.0,
+          7.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "axisAlignment": {
+          "axis": "z",
+          "sign": 1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "z",
+          "sign": 1,
+          "aligned": true
+        },
+        "axis": "z",
+        "coordinate": 7.0,
+        "planeOffset": 7.0
+      }
+    },
+    "alignment": {
+      "translationVector": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "transformTranslationDelta": {
+        "3": 0.0,
+        "7": 0.0,
+        "11": 0.0
+      },
+      "vectorRelationship": {
+        "relation": "opposed",
+        "dot": -1.0,
+        "aligned": true
+      },
+      "rotationRequired": false
+    }
+  },
+  "cover_to_case": {
+    "ok": true,
+    "mode": "flush",
+    "axis": "z",
+    "offset": 0.0,
+    "moving": {
+      "cadPath": "cad/camera_mount/modular_bay",
+      "stepPath": "cad/camera_mount/modular_bay.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.2.2.f4",
+      "displaySelector": "o1.2.2.f4",
+      "copyText": "#o1.2.2.f4",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "o1.2.2.f4",
+        "bbox": {
+          "min": [
+            -44.0,
+            -25.0,
+            47.0
+          ],
+          "max": [
+            44.0,
+            25.0,
+            47.0
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            88.0,
+            50.0,
+            0.0
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            0.0,
+            47.0
+          ],
+          "diag": 101.21264743103995
+        },
+        "center": [
+          -0.0,
+          0.117203,
+          47.0
+        ],
+        "occurrenceId": "o1.2.2",
+        "shapeId": "o1.2.2.s1",
+        "kind": "plane",
+        "area": 3482.393445,
+        "origin": [
+          0.0,
+          0.0,
+          47.0
+        ],
+        "normal": [
+          -0.0,
+          -0.0,
+          -1.0
+        ],
+        "axisAlignment": {
+          "axis": "z",
+          "sign": -1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "z",
+          "sign": -1,
+          "aligned": true
+        },
+        "axis": "z",
+        "coordinate": 47.0,
+        "planeOffset": -47.0
+      }
+    },
+    "target": {
+      "cadPath": "cad/camera_mount/modular_bay",
+      "stepPath": "cad/camera_mount/modular_bay.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.2.1.f4",
+      "displaySelector": "o1.2.1.f4",
+      "copyText": "#o1.2.1.f4",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "o1.2.1.f4",
+        "bbox": {
+          "min": [
+            -44.0,
+            -25.0,
+            47.0
+          ],
+          "max": [
+            44.0,
+            25.0,
+            47.0
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            88.0,
+            50.0,
+            0.0
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            0.0,
+            47.0
+          ],
+          "diag": 101.21264743103995
+        },
+        "center": [
+          -0.0,
+          -0.0,
+          47.0
+        ],
+        "occurrenceId": "o1.2.1",
+        "shapeId": "o1.2.1.s1",
+        "kind": "plane",
+        "area": 977.72973,
+        "origin": [
+          0.0,
+          0.0,
+          47.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "axisAlignment": {
+          "axis": "z",
+          "sign": 1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "z",
+          "sign": 1,
+          "aligned": true
+        },
+        "axis": "z",
+        "coordinate": 47.0,
+        "planeOffset": 47.0
+      }
+    },
+    "alignment": {
+      "translationVector": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "transformTranslationDelta": {
+        "3": 0.0,
+        "7": 0.0,
+        "11": 0.0
+      },
+      "vectorRelationship": {
+        "relation": "opposed",
+        "dot": -1.0,
+        "aligned": true
+      },
+      "rotationRequired": false
+    }
+  },
+  "receiver_plate_thickness": {
+    "ok": true,
+    "axis": "z",
+    "from": {
+      "cadPath": "cad/camera_mount/modular_bay",
+      "stepPath": "cad/camera_mount/modular_bay.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.1.f3",
+      "displaySelector": "o1.1.f3",
+      "copyText": "#o1.1.f3",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "o1.1.f3",
+        "bbox": {
+          "min": [
+            -55.0,
+            -22.0,
+            0.0
+          ],
+          "max": [
+            55.0,
+            22.0,
+            0.0
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            110.0,
+            44.0,
+            0.0
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "diag": 118.4736257569591
+        },
+        "center": [
+          -0.0,
+          -0.0,
+          0.0
+        ],
+        "occurrenceId": "o1.1",
+        "shapeId": "o1.1.s1",
+        "kind": "plane",
+        "area": 4758.223211,
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "normal": [
+          -0.0,
+          -0.0,
+          -1.0
+        ],
+        "axisAlignment": {
+          "axis": "z",
+          "sign": -1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "z",
+          "sign": -1,
+          "aligned": true
+        },
+        "axis": "z",
+        "coordinate": 0.0,
+        "planeOffset": -0.0
+      },
+      "coordinate": 0.0,
+      "coordinateSource": "coordinate"
+    },
+    "to": {
+      "cadPath": "cad/camera_mount/modular_bay",
+      "stepPath": "cad/camera_mount/modular_bay.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.1.f4",
+      "displaySelector": "o1.1.f4",
+      "copyText": "#o1.1.f4",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "o1.1.f4",
+        "bbox": {
+          "min": [
+            -55.0,
+            -22.0,
+            7.0
+          ],
+          "max": [
+            55.0,
+            22.0,
+            7.0
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            110.0,
+            44.0,
+            0.0
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            0.0,
+            7.0
+          ],
+          "diag": 118.4736257569591
+        },
+        "center": [
+          0.0,
+          0.0,
+          7.0
+        ],
+        "occurrenceId": "o1.1",
+        "shapeId": "o1.1.s1",
+        "kind": "plane",
+        "area": 4065.643255,
+        "origin": [
+          0.0,
+          0.0,
+          7.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "axisAlignment": {
+          "axis": "z",
+          "sign": 1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "z",
+          "sign": 1,
+          "aligned": true
+        },
+        "axis": "z",
+        "coordinate": 7.0,
+        "planeOffset": 7.0
+      },
+      "coordinate": 7.0,
+      "coordinateSource": "coordinate"
+    },
+    "measurement": {
+      "signedDistance": 7.0,
+      "absoluteDistance": 7.0,
+      "euclideanDistance": 7.0,
+      "vectorRelationship": {
+        "relation": "opposed",
+        "dot": -1.0,
+        "aligned": true
+      }
+    }
+  }
+}

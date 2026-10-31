@@ -1,0 +1,20 @@
+[
+  {
+    "file": "ai-camera-product-brief.pdf",
+    "source": "https://datasheets.raspberrypi.com/camera/ai-camera-product-brief.pdf",
+    "sha256": "aa1d70c5d6ed7f30c55ec7d959948d6aededb83b44eb3092af2dec4b769e4e9a",
+    "bytes": 972837
+  },
+  {
+    "file": "standard-camera-cable-200mm-reference-drawing.pdf",
+    "source": "https://pip-assets.raspberrypi.com/categories/1044-raspberry-pi-ai-camera/documents/RP-008146-DS-1-standard-camera-cable-200mm-reference-drawing.pdf",
+    "sha256": "eb57535be81b6d63e3cc5cb77ac26c84727f5b52f147819186e56bee0eab117d",
+    "bytes": 53662
+  },
+  {
+    "file": "raspberry-pi-zero-2-w-mechanical-drawing.pdf",
+    "source": "https://datasheets.raspberrypi.com/rpizero2/raspberry-pi-zero-2-w-mechanical-drawing.pdf",
+    "sha256": "58a9cb559ec2747af2581b0e0a95890fabc3d2c627c8192b7b485f612345692d",
+    "bytes": 163618
+  }
+]

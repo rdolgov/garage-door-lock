@@ -1,0 +1,185 @@
+{
+  "units": "mm",
+  "scope": "Independent geometric fit checks; no hardware or optical performance validation.",
+  "source_sha256": {
+    "cad\\mount_parts.py": "41d45bcb2d79682fae3bd0e48a36f99c92b86a77631e1ddebb3d3c98d902fdcf",
+    "cad\\assemblies.py": "7520aae0e1aa08a3ba0c54f5cb75d98053b21fbaa763882babef14aed71e8b44"
+  },
+  "mounts": {
+    "tx": {
+      "all_parts_valid": true,
+      "solid_count": 3,
+      "intersections": [
+        {
+          "pair": "sensor_carrier",
+          "intersection_volume_mm3": 0,
+          "raw_signed_intersection_volume_mm3": 0,
+          "distance_mm": 1.5828352808001792e-05
+        },
+        {
+          "pair": "sensor_wall",
+          "intersection_volume_mm3": 0,
+          "raw_signed_intersection_volume_mm3": 0,
+          "distance_mm": 15.997670119340484
+        },
+        {
+          "pair": "carrier_wall",
+          "intersection_volume_mm3": 0,
+          "raw_signed_intersection_volume_mm3": 0,
+          "distance_mm": 0.0
+        }
+      ],
+      "sleeve_axes": [
+        {
+          "x": -8.000000000000238,
+          "z": 56.599998688581195,
+          "direction": [
+            5.595915300376767e-16,
+            -0.9999999999999696,
+            2.4660846970059293e-07
+          ],
+          "expected_slot_x": -8,
+          "slot_center_z": 53.4,
+          "axis_offset_z": 3.1999986885811964,
+          "within_straight_center_travel_6p3": true,
+          "axis_x_error_mm": 2.3803181647963356e-13
+        },
+        {
+          "x": -8.000000000000599,
+          "z": 31.199998688582,
+          "direction": [
+            5.595915300376767e-16,
+            -0.9999999999999696,
+            2.4660846970059293e-07
+          ],
+          "expected_slot_x": -8,
+          "slot_center_z": 28,
+          "axis_offset_z": 3.1999986885819993,
+          "within_straight_center_travel_6p3": true,
+          "axis_x_error_mm": 5.986322548778844e-13
+        }
+      ],
+      "body_bottom_global_z": 27.9,
+      "beam_front_global": [
+        9.124600000000001,
+        48.7,
+        40.6
+      ],
+      "beam_direction": [
+        1,
+        0,
+        0
+      ],
+      "beam_probe_radius_mm": 3.3,
+      "beam_probe_length_mm": 80,
+      "beam_probe_printed_intersection_mm3": {
+        "carrier": 0,
+        "wall_base": 0
+      },
+      "sensor_including_cable_min_z": 20.997670019340482,
+      "cable_tail_to_foot_distance_mm": 10.997666860257805,
+      "cable_tail_foot_intersection_mm3": 0,
+      "nominal_shelf_top_z": 5,
+      "nominal_carrier_foot_top_z": 10
+    },
+    "rx": {
+      "all_parts_valid": true,
+      "solid_count": 3,
+      "intersections": [
+        {
+          "pair": "sensor_carrier",
+          "intersection_volume_mm3": 3.1040142956674657e-05,
+          "raw_signed_intersection_volume_mm3": 3.1040142956674657e-05,
+          "distance_mm": 0.0
+        },
+        {
+          "pair": "sensor_wall",
+          "intersection_volume_mm3": 0,
+          "raw_signed_intersection_volume_mm3": 0,
+          "distance_mm": 9.597670119340485
+        },
+        {
+          "pair": "carrier_wall",
+          "intersection_volume_mm3": 0,
+          "raw_signed_intersection_volume_mm3": 0,
+          "distance_mm": 0.0
+        }
+      ],
+      "sleeve_axes": [
+        {
+          "x": 8.000000000000238,
+          "z": 50.1999986885812,
+          "direction": [
+            -5.595915300376767e-16,
+            0.9999999999999696,
+            2.4660846970059293e-07
+          ],
+          "expected_slot_x": 8,
+          "slot_center_z": 53.4,
+          "axis_offset_z": -3.200001311418795,
+          "within_straight_center_travel_6p3": true,
+          "axis_x_error_mm": 2.3803181647963356e-13
+        },
+        {
+          "x": 8.000000000000599,
+          "z": 24.799998688582,
+          "direction": [
+            -5.595915300376767e-16,
+            0.9999999999999696,
+            2.4660846970059293e-07
+          ],
+          "expected_slot_x": 8,
+          "slot_center_z": 28,
+          "axis_offset_z": -3.2000013114179993,
+          "within_straight_center_travel_6p3": true,
+          "axis_x_error_mm": 5.986322548778844e-13
+        }
+      ],
+      "body_bottom_global_z": 21.5,
+      "beam_front_global": [
+        -9.124600000000001,
+        48.7,
+        40.6
+      ],
+      "beam_direction": [
+        -1,
+        0,
+        0
+      ],
+      "beam_probe_radius_mm": 3.3,
+      "beam_probe_length_mm": 80,
+      "beam_probe_printed_intersection_mm3": {
+        "carrier": 0,
+        "wall_base": 0
+      },
+      "sensor_including_cable_min_z": 14.597670019340486,
+      "cable_tail_to_foot_distance_mm": 4.597666860257807,
+      "cable_tail_foot_intersection_mm3": 0,
+      "nominal_shelf_top_z": 5,
+      "nominal_carrier_foot_top_z": 10
+    }
+  },
+  "wall_gusset_clearance": [
+    {
+      "x_center": -23,
+      "distance_to_carrier_mm": 3.0413812651491092,
+      "intersection_mm3": 0,
+      "nominal_lateral_gap_mm": 1
+    },
+    {
+      "x_center": 23,
+      "distance_to_carrier_mm": 3.0413812651491092,
+      "intersection_mm3": 0,
+      "nominal_lateral_gap_mm": 1
+    }
+  ],
+  "pass": true,
+  "caveats": [
+    "No screws, washers, connector strain relief, or actual printed tolerances were evaluated.",
+    "Sensor sleeves are M3 threaded per drawing; allowable thread engagement is unknown.",
+    "The added optical path was checked geometrically only; sunlight, crosstalk, response time, and door motion were not tested.",
+    "Final pose balances the transmitter and receiver slot offsets at +3.2mm and -3.2mm; each retains 3.1mm to the nearest straight-section center limit.",
+    "A 6.6mm diameter forward clear-zone probe was checked around each optical axis; actual optical aperture diameter is not specified in the manufacturer drawing.",
+    "Receiver-carrier intersection is a numerical contact artifact of about 3.13e-5mm3 due to vendor orientation precision; intersection tolerance used is 1e-3mm3."
+  ]
+}

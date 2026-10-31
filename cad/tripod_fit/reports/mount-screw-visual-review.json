@@ -1,0 +1,31 @@
+{
+  "reviewed_at_utc": "2026-10-31T19:09:58.419828+00:00",
+  "reviewed_snapshots": [
+    "tripod_mount_b10_iso_20261031T190755Z.png",
+    "tripod_mount_b10_opposite_20261031T190755Z.png",
+    "tripod_mount_b10_front_20261031T190755Z.png",
+    "tripod_attachment_iso_20261031T190755Z.png",
+    "tripod_attachment_opposite_20261031T190755Z.png",
+    "tripod_attachment_front_20261031T190755Z.png",
+    "tripod_attachment_top_20261031T190755Z.png",
+    "tripod_attachment_exploded_iso_20261031T190755Z.png",
+    "tripod_attachment_exploded_opposite_20261031T190755Z.png",
+    "tripod_attachment_exploded_front_20261031T190755Z.png",
+    "tripod_attachment_exploded_top_20261031T190755Z.png",
+    "tripod_spacers_iso_20261031T190604Z.png",
+    "tripod_spacers_opposite_20261031T190604Z.png",
+    "tripod_spacers_top_20261031T190604Z.png"
+  ],
+  "passed": true,
+  "findings": [
+    "Solid shaft and continuous helical thread; two head dimples visible.",
+    "Three open rings have matching one/two/three identifying dimples.",
+    "Spacer sits between screw head and platform underside.",
+    "Thread emerges from the upper central slot; camera belongs above the flat seat.",
+    "Exploded views show separate aligned pieces without collision."
+  ],
+  "limitations": [
+    "Female socket depth/fit and cause of incomplete seating remain unverified.",
+    "Static checks do not establish retention strength or print quality."
+  ]
+}

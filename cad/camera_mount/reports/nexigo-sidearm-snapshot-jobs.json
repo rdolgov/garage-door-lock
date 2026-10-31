@@ -1,0 +1,100 @@
+{
+  "jobs": [
+    {
+      "input": "cad\\camera_mount\\nexigo_arm.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_arm_sidearm_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_arm_sidearm_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_arm_sidearm_top.png",
+          "camera": "top"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_arm_sidearm_front.png",
+          "camera": "front"
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad\\camera_mount\\nexigo_assembly.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_assembly_sidearm_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_assembly_sidearm_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_assembly_sidearm_top.png",
+          "camera": "top"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_assembly_sidearm_front.png",
+          "camera": "front"
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad\\camera_mount\\nexigo_camera_review.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_camera_review_sidearm_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_camera_review_sidearm_opposite.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_camera_review_sidearm_top.png",
+          "camera": "top"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\nexigo_camera_review_sidearm_front.png",
+          "camera": "front"
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    }
+  ]
+}

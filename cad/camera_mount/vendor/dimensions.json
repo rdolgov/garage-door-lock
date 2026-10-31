@@ -1,0 +1,149 @@
+{
+  "units": "mm",
+  "status": "Manufacturer reference dimensions; not a production tolerance specification",
+  "ai_camera": {
+    "source": "https://datasheets.raspberrypi.com/camera/ai-camera-product-brief.pdf",
+    "source_page": 4,
+    "nominal_overall_size": [
+      25,
+      24,
+      11.9
+    ],
+    "drawing_pcb_outline_xy": [
+      25,
+      23.862
+    ],
+    "coordinate_convention": "Lens-facing drawing, origin top-left PCB corner; +X right, +Y down; ribbon edge at large +Y",
+    "mount_hole_diameter": 2.2,
+    "mount_hole_centers_xy": [
+      [
+        2,
+        2
+      ],
+      [
+        23,
+        2
+      ],
+      [
+        2,
+        14.5
+      ],
+      [
+        23,
+        14.5
+      ]
+    ],
+    "mount_hole_pitch_xy": [
+      21,
+      12.5
+    ],
+    "mount_land_outer_diameter_reference": 4.75,
+    "optical_axis_xy": [
+      12.5,
+      14.4
+    ],
+    "front_barrel_outer_diameter_reference": 5.75,
+    "horizontal_fov_deg": 66.3,
+    "vertical_fov_deg": 52.3,
+    "fov_tolerance_deg": 3,
+    "focus_range_m": [
+      0.2,
+      null
+    ],
+    "focus_adjustment": "Manual; retain front access",
+    "cable_length": 200,
+    "cable_connection": "Standard 15-pin at camera; Standard-Mini cable required at Zero 2 W end",
+    "unverified_or_not_fully_dimensioned": [
+      "Complete 3D component keepout, connector/latch swept access and cable bend envelope",
+      "A verified official STEP model",
+      "A cable manufacturer minimum bend radius"
+    ],
+    "pcb_thickness_reference": 1.12,
+    "rear_connector_projection_from_pcb_rear_reference": 2.75,
+    "rear_connector_extent_from_bottom_edge_reference": 5.71,
+    "rear_connector_width_reference": 19.61,
+    "front_profile_reference_dimensions": {
+      "front_layer": 1,
+      "optical_package_depth": 6.98,
+      "housing_depth": 3.875
+    },
+    "front_stackup_interpretation": "For concept clearance reserve approximately 8 mm ahead of main PCB front (6.98+1). This is an interpreted stackup, not a fully specified 3D keepout. Confirm physical hardware."
+  },
+  "pi_zero_2_w": {
+    "source": "https://datasheets.raspberrypi.com/rpizero2/raspberry-pi-zero-2-w-mechanical-drawing.pdf",
+    "coordinate_convention": "Component-side drawing, origin lower-left PCB corner; +X right, +Y up; USB/HDMI edge at Y=0; CSI edge at X=65",
+    "pcb_outline_xy": [
+      65,
+      30
+    ],
+    "mount_hole_centers_xy": [
+      [
+        3.5,
+        3.5
+      ],
+      [
+        61.5,
+        3.5
+      ],
+      [
+        3.5,
+        26.5
+      ],
+      [
+        61.5,
+        26.5
+      ]
+    ],
+    "mount_hole_pitch_xy": [
+      58,
+      23
+    ],
+    "centered_mount_hole_centers_xy": [
+      [
+        -29,
+        -11.5
+      ],
+      [
+        29,
+        -11.5
+      ],
+      [
+        -29,
+        11.5
+      ],
+      [
+        29,
+        11.5
+      ]
+    ],
+    "long_edge_connector_center_x": {
+      "mini_hdmi": 12.4,
+      "usb_otg": 41.4,
+      "micro_usb_power": 54
+    },
+    "camera_connector_edge": "Right short edge, X=65",
+    "camera_connector_contacts": {
+      "pins": 22,
+      "pitch": 0.5,
+      "reference_width": 11.5
+    },
+    "gpio_header": "40-pin footprint is unpopulated on standard Zero 2 W; actual fitted header height must be measured",
+    "unverified_or_not_dimensioned": [
+      "Mounting hole diameter",
+      "PCB thickness",
+      "Component and connector heights, connector overhang and plug/cable swept volumes",
+      "Exact CSI connector center",
+      "A verified official STEP model"
+    ]
+  },
+  "design_clearance_notes": [
+    "AI Camera mounting holes accept M2-class hardware; do not assume M2.5 clearance.",
+    "Keep optical opening clear across field of view, allowing angular tolerance; keep manual focus accessible.",
+    "Keep camera ribbon connector latch and a relaxed cable loop accessible. Do not fold or strain cable.",
+    "Keep Zero 2 W CSI exit at right edge and power connector centered X=54 at the lower long edge unobstructed.",
+    "Do not use the camera module nominal bounding box as a complete component keepout.",
+    "Plug shell length and cable bend space depend on the actual power lead. Confirm on physical hardware.",
+    "Use open nonconductive supports at mounting lands; leave antenna and ventilation unobstructed.",
+    "No physical fit verification or hardware action was performed."
+  ]
+}

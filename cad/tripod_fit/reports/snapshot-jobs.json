@@ -1,0 +1,110 @@
+{
+  "jobs": [
+    {
+      "input": "cad/tripod_fit/tripod_fit_a.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\review\\tripod_fit_a_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\review\\tripod_fit_a_opposite.png",
+          "camera": {
+            "position": [
+              -65,
+              50,
+              32
+            ],
+            "target": [
+              0,
+              0,
+              4
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.1
+      }
+    },
+    {
+      "input": "cad/tripod_fit/tripod_fit_b.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\review\\tripod_fit_b_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\review\\tripod_fit_b_opposite.png",
+          "camera": {
+            "position": [
+              -65,
+              50,
+              32
+            ],
+            "target": [
+              0,
+              0,
+              4
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.1
+      }
+    },
+    {
+      "input": "cad/tripod_fit/tripod_fit_pair.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\review\\tripod_fit_pair_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\review\\tripod_fit_pair_opposite.png",
+          "camera": {
+            "position": [
+              -65,
+              50,
+              32
+            ],
+            "target": [
+              0,
+              0,
+              4
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\review\\tripod_fit_pair_side.png",
+          "camera": "front"
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.1
+      }
+    }
+  ]
+}

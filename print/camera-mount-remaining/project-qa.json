@@ -1,0 +1,218 @@
+{
+  "created_at_utc": "2026-10-31T21:18:43.882867+00:00",
+  "project": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-remaining\\camera-mount-remaining-X2D-PLA.3mf",
+  "project_sha256": "daf1acd4a348da81ace6b527e87a8c9ef326ee7ebf338d3e472aa12090a3ef12",
+  "template": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-fit-b14\\camera-fit-b14-X2D-PLA.3mf",
+  "template_sha256": "7e12fd719b303bdfae5dee3db1582d81d365bb7e09fa0b70743a887d5faa29d7",
+  "native_process_source_chain": [
+    {
+      "path": "C:\\Users\\roman\\AppData\\Roaming\\BambuStudio\\system\\BBL\\process\\fdm_process_common.json",
+      "sha256": "d7981c4b92854f251b8697e1bb621c63fe393f263fb8024ab63c401525d543d7"
+    },
+    {
+      "path": "C:\\Users\\roman\\AppData\\Roaming\\BambuStudio\\system\\BBL\\process\\fdm_process_dual_common.json",
+      "sha256": "743303a5c3c1962f8c8d178d21e23fc409027ea48574017db51230eac72bd063"
+    },
+    {
+      "path": "C:\\Users\\roman\\AppData\\Roaming\\BambuStudio\\system\\BBL\\process\\fdm_process_dual_0.20_nozzle_0.4.json",
+      "sha256": "8015670b40629f69ec2a2bff47d549d778e95ee545350e5fa9f60f8d8cbf2adc"
+    },
+    {
+      "path": "C:\\Users\\roman\\AppData\\Roaming\\BambuStudio\\system\\BBL\\process\\0.20mm Standard @BBL X2D.json",
+      "sha256": "9ad86d36979d9d335fe123d0b20dee4ab1f6fedac34ef529a624323fb07d16db"
+    }
+  ],
+  "parts": [
+    {
+      "source": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_arm.stl",
+      "copied_stl": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-remaining\\nexigo_arm.stl",
+      "name": "nexigo_arm.stl",
+      "quantity": 1,
+      "sha256": "7540168de4e5af6a4d3784c651d24e9db01c436df7e01ee1e58c59811d85e044",
+      "object_id": "2",
+      "mesh_path": "3D/Objects/object_2.model",
+      "source_centre_mm": [
+        44.5,
+        -62.22792053222656,
+        22.5
+      ],
+      "source_translation_mm": [
+        83.5,
+        150.5,
+        0.0
+      ],
+      "native_build_translation_mm": [
+        128.0,
+        88.27207946777344,
+        22.5
+      ],
+      "expected_world_bounds_mm": [
+        [
+          28.5,
+          38.044158935546875,
+          0.0
+        ],
+        [
+          227.5,
+          138.5,
+          45.0
+        ]
+      ],
+      "triangle_count": 4636,
+      "world_bounds_mm": [
+        [
+          28.5,
+          38.044158935546875,
+          0.0
+        ],
+        [
+          227.5,
+          138.5,
+          45.0
+        ]
+      ],
+      "size_mm": [
+        199.0,
+        100.45584106445312,
+        45.0
+      ],
+      "max_world_vertex_delta_mm": 0.0,
+      "checks": {
+        "copy_is_byte_identical": true,
+        "mesh_matches_source_translation_only": true,
+        "triangles_unchanged": true,
+        "watertight_positive": true,
+        "winding_consistent": true,
+        "one_body": true,
+        "bed_z_zero": true,
+        "inside_256mm_bed": true,
+        "height_inside_machine": true
+      },
+      "all_checks_passed": true
+    },
+    {
+      "source": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_clip50.stl",
+      "copied_stl": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-remaining\\nexigo_clip50.stl",
+      "name": "nexigo_clip50.stl",
+      "quantity": 1,
+      "sha256": "dfc124e9bed95291cf0899ec1fb8cfb8da0bf18655cba1490082e6ef2fea6bfb",
+      "object_id": "4",
+      "mesh_path": "3D/Objects/object_1.model",
+      "source_centre_mm": [
+        0.0,
+        5.400000095367432,
+        32.5
+      ],
+      "source_translation_mm": [
+        128.0,
+        194.5,
+        0.0
+      ],
+      "native_build_translation_mm": [
+        128.0,
+        199.90000009536743,
+        32.5
+      ],
+      "expected_world_bounds_mm": [
+        [
+          73.0,
+          181.30000019073486,
+          0.0
+        ],
+        [
+          183.0,
+          218.5,
+          65.0
+        ]
+      ],
+      "triangle_count": 7598,
+      "world_bounds_mm": [
+        [
+          73.0,
+          181.30000019073486,
+          0.0
+        ],
+        [
+          183.0,
+          218.5,
+          65.0
+        ]
+      ],
+      "size_mm": [
+        110.0,
+        37.19999980926514,
+        65.0
+      ],
+      "max_world_vertex_delta_mm": 0.0,
+      "checks": {
+        "copy_is_byte_identical": true,
+        "mesh_matches_source_translation_only": true,
+        "triangles_unchanged": true,
+        "watertight_positive": true,
+        "winding_consistent": true,
+        "one_body": true,
+        "bed_z_zero": true,
+        "inside_256mm_bed": true,
+        "height_inside_machine": true
+      },
+      "all_checks_passed": true
+    }
+  ],
+  "minimum_separate_bbox_distance_mm": 42.80000019073486,
+  "profile": {
+    "printer_model": "Bambu Lab X2D",
+    "printer_settings_id": "Bambu Lab X2D 0.4 nozzle",
+    "print_settings_id": "0.20mm Standard @BBL X2D",
+    "nozzle_diameter": [
+      "0.4",
+      "0.4"
+    ],
+    "filament_settings_id": [
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle"
+    ],
+    "filament_type": [
+      "PLA",
+      "PLA",
+      "PLA",
+      "PLA",
+      "PLA"
+    ],
+    "curr_bed_type": "Textured PEI Plate",
+    "layer_height": "0.2",
+    "initial_layer_print_height": "0.2",
+    "wall_loops": "5",
+    "sparse_infill_density": "40%",
+    "sparse_infill_pattern": "gyroid",
+    "enable_support": "1",
+    "support_type": "tree(auto)",
+    "support_on_build_plate_only": "1",
+    "support_threshold_angle": "30",
+    "support_top_z_distance": "0.2",
+    "brim_type": "auto_brim",
+    "brim_width": "5"
+  },
+  "checks": {
+    "archive_crc_ok": true,
+    "exactly_two_printable_models": true,
+    "native_unprefixed_relationship_names": true,
+    "both_model_checks_pass": true,
+    "separate_bodies_with_brim_room": true,
+    "no_stale_thumbnails": true,
+    "no_embedded_gcode": true,
+    "real_X2D_0p4_PLA_profile": true,
+    "native_0p20_process_5walls_40percent_gyroid": true,
+    "auto_bed_only_supports": true
+  },
+  "all_checks_passed": true,
+  "limitations": [
+    "Editable native project; not yet opened/saved/sliced in Bambu Studio for this revision.",
+    "Support placement, print time/material and physical grip/strength remain to be checked.",
+    "Stale thumbnails intentionally removed; native UI can regenerate them on save."
+  ],
+  "uploaded": false,
+  "print_started": false
+}

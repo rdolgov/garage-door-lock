@@ -1,0 +1,23 @@
+{
+  "jobs": [
+    {
+      "input": "cad/camera_mount/remaining_print_plate.step.py",
+      "mode": "view",
+      "outputs": [
+        {"path": "C:/Users/roman/Documents/dev/hardware/garage-lock/review/camera-mount-remaining/print-layout-iso.png", "camera": "iso"},
+        {"path": "C:/Users/roman/Documents/dev/hardware/garage-lock/review/camera-mount-remaining/print-layout-opposite.png", "camera": {"direction": [-1, 1, -0.8]}},
+        {"path": "C:/Users/roman/Documents/dev/hardware/garage-lock/review/camera-mount-remaining/print-layout-top.png", "camera": "top"},
+        {"path": "C:/Users/roman/Documents/dev/hardware/garage-lock/review/camera-mount-remaining/print-layout-front.png", "camera": "front"}
+      ],
+      "render": {"viewLabels": true, "padding": 0.12, "sizeProfile": "diagnostic"}
+    },
+    {
+      "input": "cad/camera_mount/nexigo_assembly.step.py",
+      "mode": "view",
+      "outputs": [
+        {"path": "C:/Users/roman/Documents/dev/hardware/garage-lock/review/camera-mount-remaining/assembled-mount.png", "camera": "iso"}
+      ],
+      "render": {"viewLabels": true, "padding": 0.12, "sizeProfile": "diagnostic"}
+    }
+  ]
+}

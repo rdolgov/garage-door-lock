@@ -1,0 +1,208 @@
+{
+  "jobs": [
+    {
+      "input": "cad/camera_mount/pushon_clip.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pushon_clip_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pushon_clip_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/pushon_clip_loose.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pushon_clip_loose_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pushon_clip_loose_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/pushon_clip_tight.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pushon_clip_tight_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pushon_clip_tight_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/fit72_loose.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\fit72_loose_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\fit72_loose_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/fit72_standard.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\fit72_standard_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\fit72_standard_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/fit72_tight.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\fit72_tight_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\fit72_tight_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    }
+  ]
+}

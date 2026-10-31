@@ -1,0 +1,805 @@
+{
+  "created_at_utc": "2026-10-31T19:07:51.478994+00:00",
+  "scope": "Static geometry and source/saved STEP correspondence only. No camera socket depth, thread fit, retention, print, hardware motion or load validation.",
+  "source_sha256": {
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\tripod_screw_parts.py": "5297affe23b14dd15e285de6b12280c383bdedbdc0eb7c974a0f86e1fc21beba",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\mount_screw_parts.py": "27b04c85173152cba3e8177a5f074c07c66ba7cdcbcb8dd7f1e9dfe88268c558",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\verify_mount_screw.py": "36d7660d205a950bfd74ffddd5e1a920624361ad4b59a978de8e516a04103350",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\tripod_mount_b10.step.py": "730ebaf62b366b9d5ef9284f211d92379b852331bbf440537f74d0636c7f7f1c",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\tripod_spacers.step.py": "9db9bf8897aac45828e81982dc87f31ea5e27f60098309a770a6fe60a53c4c1e",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\tripod_attachment.step.py": "87444b4b9cd18bd495b1ea4cc7d8c5dc084bc06efd526cb3d7faef8ebe2bfba7",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\tripod_attachment_exploded.step.py": "37e3f8a9a889ce31087e8648130788f17ef21e175e4f36e2749911b195707814",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_parts.py": "b2706fb2cf4d68beffd4261637d4c473543e7ac847ef9b92a0788c345958d93a",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\pushon_parts.py": "1b383dffcc07a29884dd7077933946493f4a962a1133201df9d8d6eb624d8691",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\modular_parts.py": "8e0f39ac1ba8405d706748890a686847d24bfe1e939976a2d2e4967e13dcda45",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\pod_parts.py": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437"
+  },
+  "models": [
+    {
+      "name": "tripod_mount_b10",
+      "source": {
+        "valid": true,
+        "solid_count": 1,
+        "positive_volumes": true,
+        "closed_shells": true,
+        "bounds_mm": [
+          [
+            -6.0000001,
+            -6.0000001,
+            -1e-07
+          ],
+          [
+            6.0000001,
+            6.0000001,
+            14.000000109382661
+          ]
+        ],
+        "size_mm": [
+          12.0000002,
+          12.0000002,
+          14.00000020938266
+        ]
+      },
+      "saved_step": {
+        "valid": true,
+        "solid_count": 1,
+        "positive_volumes": true,
+        "closed_shells": true,
+        "bounds_mm": [
+          [
+            -6.0000001,
+            -6.0000001,
+            -1e-07
+          ],
+          [
+            6.0000001,
+            6.0000001,
+            14.000000109382663
+          ]
+        ],
+        "size_mm": [
+          12.0000002,
+          12.0000002,
+          14.000000209382662
+        ]
+      },
+      "expected_solids": 1,
+      "step_source_bound_delta_mm": 1.7763568394002505e-15
+    },
+    {
+      "name": "tripod_spacers",
+      "source": {
+        "valid": true,
+        "solid_count": 3,
+        "positive_volumes": true,
+        "closed_shells": true,
+        "bounds_mm": [
+          [
+            -24.0,
+            -6.0,
+            0.0
+          ],
+          [
+            24.0,
+            6.0,
+            3.0
+          ]
+        ],
+        "size_mm": [
+          48.0,
+          12.0,
+          3.0
+        ]
+      },
+      "saved_step": {
+        "valid": true,
+        "solid_count": 3,
+        "positive_volumes": true,
+        "closed_shells": true,
+        "bounds_mm": [
+          [
+            -24.0,
+            -6.0,
+            0.0
+          ],
+          [
+            24.0,
+            6.0,
+            3.0
+          ]
+        ],
+        "size_mm": [
+          48.0,
+          12.0,
+          3.0
+        ]
+      },
+      "expected_solids": 3,
+      "step_source_bound_delta_mm": 0.0
+    },
+    {
+      "name": "tripod_attachment",
+      "source": {
+        "valid": true,
+        "solid_count": 3,
+        "positive_volumes": true,
+        "closed_shells": true,
+        "bounds_mm": [
+          [
+            -30.0,
+            -22.0,
+            -27.0
+          ],
+          [
+            30.0,
+            22.0,
+            2.0000001093826616
+          ]
+        ],
+        "size_mm": [
+          60.0,
+          44.0,
+          29.00000010938266
+        ]
+      },
+      "saved_step": {
+        "valid": true,
+        "solid_count": 3,
+        "positive_volumes": true,
+        "closed_shells": true,
+        "bounds_mm": [
+          [
+            -30.0,
+            -22.0,
+            -27.0
+          ],
+          [
+            30.0,
+            22.0,
+            2.0000001093826634
+          ]
+        ],
+        "size_mm": [
+          60.0,
+          44.0,
+          29.000000109382665
+        ]
+      },
+      "expected_solids": 3,
+      "step_source_bound_delta_mm": 1.7763568394002505e-15
+    },
+    {
+      "name": "tripod_attachment_exploded",
+      "source": {
+        "valid": true,
+        "solid_count": 3,
+        "positive_volumes": true,
+        "closed_shells": true,
+        "bounds_mm": [
+          [
+            -30.0,
+            -22.0,
+            -32.0000001
+          ],
+          [
+            30.0,
+            22.0,
+            0.0
+          ]
+        ],
+        "size_mm": [
+          60.0,
+          44.0,
+          32.0000001
+        ]
+      },
+      "saved_step": {
+        "valid": true,
+        "solid_count": 3,
+        "positive_volumes": true,
+        "closed_shells": true,
+        "bounds_mm": [
+          [
+            -30.0,
+            -22.0,
+            -32.0000001
+          ],
+          [
+            30.0,
+            22.0,
+            0.0
+          ]
+        ],
+        "size_mm": [
+          60.0,
+          44.0,
+          32.0000001
+        ]
+      },
+      "expected_solids": 3,
+      "step_source_bound_delta_mm": 0.0
+    }
+  ],
+  "actual_saved_step_thread": {
+    "sections": [
+      {
+        "azimuth_deg": 0,
+        "radius_mm": 2.775,
+        "bands_z_mm": [
+          [
+            5.046277963758344,
+            5.493725923944981
+          ],
+          [
+            6.316287016423905,
+            6.763712168949517
+          ],
+          [
+            7.586282899343095,
+            8.03372207423688
+          ],
+          [
+            8.856254441506369,
+            9.303743866281366
+          ],
+          [
+            10.12631020458313,
+            10.573692408668766
+          ],
+          [
+            11.396283330854846,
+            11.843719111121061
+          ]
+        ],
+        "centres_z_mm": [
+          5.2700019,
+          6.5399996,
+          7.8100025,
+          9.0799992,
+          10.3500013,
+          11.6200012
+        ]
+      },
+      {
+        "azimuth_deg": 90,
+        "radius_mm": 2.775,
+        "bands_z_mm": [
+          [
+            5.363795700860779,
+            5.811205320894752
+          ],
+          [
+            6.633778526366662,
+            7.081225644031068
+          ],
+          [
+            7.903792425065111,
+            8.351207390345174
+          ],
+          [
+            9.173784051332841,
+            9.621220916353042
+          ],
+          [
+            10.443760399966916,
+            10.891238650478684
+          ],
+          [
+            11.713809163653648,
+            12.161192998817596
+          ]
+        ],
+        "centres_z_mm": [
+          5.5875005,
+          6.8575021,
+          8.1274999,
+          9.3975025,
+          10.6674995,
+          11.9375011
+        ]
+      }
+    ],
+    "crest_pitch_mm": [
+      1.2699977000000002,
+      1.2700029000000006,
+      1.2699966999999992,
+      1.270002100000001,
+      1.2699999000000002,
+      1.2700015999999996,
+      1.2699978000000005,
+      1.2700025999999998,
+      1.269997,
+      1.2700016000000005
+    ],
+    "quarter_turn_rise_mm": 0.31749994999999953,
+    "measured_crest_diameter_mm": 6.0500430971140755,
+    "measured_root_diameter_mm": 4.4918759636,
+    "root_section_z_mm": 5.905000749999999,
+    "root_section_intervals_x_mm": [
+      [
+        0.0,
+        2.2459379818
+      ]
+    ]
+  },
+  "solid_shaft_core_point_checks": [
+    {
+      "z_mm": 4.1,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 5.27,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 5.905,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 6.54,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 8,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 10,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 12,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 13.8,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    }
+  ],
+  "head_dimples": [
+    {
+      "axis_mm": [
+        -4.2,
+        0.0,
+        3.4
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "axis_mm": [
+        4.2,
+        0.0,
+        3.4
+      ],
+      "direction": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  ],
+  "spacers": [
+    {
+      "thickness_spec_mm": 1,
+      "geometry": {
+        "valid": true,
+        "solid_count": 1,
+        "positive_volumes": true,
+        "closed_shells": true,
+        "bounds_mm": [
+          [
+            -6.0,
+            -6.0,
+            0.0
+          ],
+          [
+            6.0,
+            6.0,
+            1.0
+          ]
+        ],
+        "size_mm": [
+          12.0,
+          12.0,
+          1.0
+        ]
+      },
+      "actual_od_mm": 12.0,
+      "actual_id_mm": 6.600000000000001,
+      "actual_thickness_mm": 1.0,
+      "nominal_projection_above_platform_mm": 3,
+      "full_profile_length_after_0p65mm_lead_mm": 2.35
+    },
+    {
+      "thickness_spec_mm": 2,
+      "geometry": {
+        "valid": true,
+        "solid_count": 1,
+        "positive_volumes": true,
+        "closed_shells": true,
+        "bounds_mm": [
+          [
+            -6.0,
+            -6.0,
+            0.0
+          ],
+          [
+            6.0,
+            6.0,
+            2.0
+          ]
+        ],
+        "size_mm": [
+          12.0,
+          12.0,
+          2.0
+        ]
+      },
+      "actual_od_mm": 12.0,
+      "actual_id_mm": 6.600000000000001,
+      "actual_thickness_mm": 2.0,
+      "nominal_projection_above_platform_mm": 2,
+      "full_profile_length_after_0p65mm_lead_mm": 1.35
+    },
+    {
+      "thickness_spec_mm": 3,
+      "geometry": {
+        "valid": true,
+        "solid_count": 1,
+        "positive_volumes": true,
+        "closed_shells": true,
+        "bounds_mm": [
+          [
+            -6.0,
+            -6.0,
+            0.0
+          ],
+          [
+            6.0,
+            6.0,
+            3.0
+          ]
+        ],
+        "size_mm": [
+          12.0,
+          12.0,
+          3.0
+        ]
+      },
+      "actual_od_mm": 12.0,
+      "actual_id_mm": 6.600000000000001,
+      "actual_thickness_mm": 3.0,
+      "nominal_projection_above_platform_mm": 1,
+      "full_profile_length_after_0p65mm_lead_mm": 0.35
+    }
+  ],
+  "illustrated_stack": {
+    "platform_top_z_mm": 0.0,
+    "platform_bottom_at_ring_z_mm": -6.0,
+    "ring_bottom_z_mm": -8.0,
+    "ring_top_z_mm": -6.0,
+    "screw_tip_z_mm": 2.0000001093826616,
+    "illustrated_projection_mm": 2.0000001093826616,
+    "spacer_transform_bound_delta_mm": 0.0,
+    "screw_transform_bound_delta_mm": 0.0,
+    "platform_transform_bound_delta_mm": 0.0
+  },
+  "static_clearance_cases": [
+    {
+      "spacer_mm": 1,
+      "pitch_deg": 0,
+      "slot_mm": -5.7,
+      "projection_mm": 3,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 1,
+      "pitch_deg": 0,
+      "slot_mm": 0,
+      "projection_mm": 3,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 1,
+      "pitch_deg": 0,
+      "slot_mm": 5.7,
+      "projection_mm": 3,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 1,
+      "pitch_deg": 30,
+      "slot_mm": -5.7,
+      "projection_mm": 3,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 1,
+      "pitch_deg": 30,
+      "slot_mm": 0,
+      "projection_mm": 3,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 1,
+      "pitch_deg": 30,
+      "slot_mm": 5.7,
+      "projection_mm": 3,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 1,
+      "pitch_deg": 45,
+      "slot_mm": -5.7,
+      "projection_mm": 3,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 1,
+      "pitch_deg": 45,
+      "slot_mm": 0,
+      "projection_mm": 3,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 1,
+      "pitch_deg": 45,
+      "slot_mm": 5.7,
+      "projection_mm": 3,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 1,
+      "pitch_deg": 60,
+      "slot_mm": -5.7,
+      "projection_mm": 3,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 1,
+      "pitch_deg": 60,
+      "slot_mm": 0,
+      "projection_mm": 3,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 1,
+      "pitch_deg": 60,
+      "slot_mm": 5.7,
+      "projection_mm": 3,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 2,
+      "pitch_deg": 0,
+      "slot_mm": -5.7,
+      "projection_mm": 2,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 2,
+      "pitch_deg": 0,
+      "slot_mm": 0,
+      "projection_mm": 2,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 2,
+      "pitch_deg": 0,
+      "slot_mm": 5.7,
+      "projection_mm": 2,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 2,
+      "pitch_deg": 30,
+      "slot_mm": -5.7,
+      "projection_mm": 2,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 2,
+      "pitch_deg": 30,
+      "slot_mm": 0,
+      "projection_mm": 2,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 2,
+      "pitch_deg": 30,
+      "slot_mm": 5.7,
+      "projection_mm": 2,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 2,
+      "pitch_deg": 45,
+      "slot_mm": -5.7,
+      "projection_mm": 2,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 2,
+      "pitch_deg": 45,
+      "slot_mm": 0,
+      "projection_mm": 2,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 2,
+      "pitch_deg": 45,
+      "slot_mm": 5.7,
+      "projection_mm": 2,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 2,
+      "pitch_deg": 60,
+      "slot_mm": -5.7,
+      "projection_mm": 2,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 2,
+      "pitch_deg": 60,
+      "slot_mm": 0,
+      "projection_mm": 2,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 2,
+      "pitch_deg": 60,
+      "slot_mm": 5.7,
+      "projection_mm": 2,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 3,
+      "pitch_deg": 0,
+      "slot_mm": -5.7,
+      "projection_mm": 1,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 3,
+      "pitch_deg": 0,
+      "slot_mm": 0,
+      "projection_mm": 1,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 3,
+      "pitch_deg": 0,
+      "slot_mm": 5.7,
+      "projection_mm": 1,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 3,
+      "pitch_deg": 30,
+      "slot_mm": -5.7,
+      "projection_mm": 1,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 3,
+      "pitch_deg": 30,
+      "slot_mm": 0,
+      "projection_mm": 1,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 3,
+      "pitch_deg": 30,
+      "slot_mm": 5.7,
+      "projection_mm": 1,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 3,
+      "pitch_deg": 45,
+      "slot_mm": -5.7,
+      "projection_mm": 1,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 3,
+      "pitch_deg": 45,
+      "slot_mm": 0,
+      "projection_mm": 1,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 3,
+      "pitch_deg": 45,
+      "slot_mm": 5.7,
+      "projection_mm": 1,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 3,
+      "pitch_deg": 60,
+      "slot_mm": -5.7,
+      "projection_mm": 1,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 3,
+      "pitch_deg": 60,
+      "slot_mm": 0,
+      "projection_mm": 1,
+      "collisions": []
+    },
+    {
+      "spacer_mm": 3,
+      "pitch_deg": 60,
+      "slot_mm": 5.7,
+      "projection_mm": 1,
+      "collisions": []
+    }
+  ],
+  "checks": {
+    "source_and_saved_valid_closed_positive_expected_solids": true,
+    "saved_step_matches_source_bounds": true,
+    "screw_12mm_head_14mm_overall": true,
+    "head_4mm_thick": true,
+    "head_actual_12mm_diameter": true,
+    "ten_mm_stud_above_head_bearing_face": true,
+    "actual_crest_6p05_and_root_diameter": true,
+    "solid_shaft_core_material_present_at_all_sampled_heights": true,
+    "physical_crest_pitch_1p27mm": true,
+    "physical_right_hand_quarter_turn_advance": true,
+    "two_identification_dimples": true,
+    "all_spacers_12od_6p6id_1_2_3thick": true,
+    "screw_and_spacer_pack_flat_bed_z0": true,
+    "illustrated_two_mm_projection_only": true,
+    "illustrated_mating_frames_and_contacts": true,
+    "no_screw_spacer_platform_arm_collisions_at_36_cases": true,
+    "old_B_default_20mm_head_4mm_stud_dimensions_preserved": true,
+    "sources_unchanged_during_review": true
+  },
+  "all_static_geometry_checks_passed": true,
+  "limitations": [
+    "User reports the earlier B gauge stopped with a gap; socket bottoming versus thread binding remains unresolved.",
+    "The 10mm dimension is under-head length; platform and spacer consume it. It does not authorize deeper camera insertion.",
+    "1/2/3mm spacers yield only 3/2/1mm geometric projection. The 3mm spacer is a gentle start probe, not a camera-supporting attachment.",
+    "No spacer or projection is asserted to be safe for the unknown camera socket.",
+    "A metal camera screw remains the intended permanent attachment after fit/depth verification."
+  ]
+}

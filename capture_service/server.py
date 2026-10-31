@@ -1,0 +1,324 @@
+"""LAN dashboard and capture controls. Python stdlib HTTP, no cloud or GPIO."""
+import argparse
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import ipaddress
+import json
+import logging
+from pathlib import Path
+import re
+import secrets
+import shutil
+import signal
+import socket
+import threading
+from urllib.parse import parse_qs, unquote, urlsplit
+from zipfile import ZipFile, ZIP_STORED
+
+from camera import CameraStream
+from collector import CaptureManager, utc
+from audio import SpeakerOutput
+from announcements import StatusAnnouncer
+
+LOG = logging.getLogger(__name__)
+STATIC = Path(__file__).resolve().parent/'static'
+SESSION_ID = re.compile(r'^\d{8}T\d{6}Z_[a-f0-9]{8}$')
+MAX_BODY = 8192
+
+
+class CaptureServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(self, address, camera, manager, speaker=None, announcements=None):
+        self.camera, self.manager = camera, manager
+        self.speaker = speaker if speaker is not None else SpeakerOutput()
+        self.announcements = announcements
+        self.csrf_token = secrets.token_urlsafe(32)
+        self.export_lock = threading.Lock()
+        self.allowed_names = {'localhost', socket.gethostname().lower(),
+                              socket.gethostname().lower()+'.local',
+                              'pi3-robot', 'pi3-robot.local'}
+        super().__init__(address, Handler)
+
+    def status(self):
+        announcements = self.announcements.status() if self.announcements is not None else {
+            'enabled': False, 'available': False, 'busy': False,
+            'last_message': None, 'last_spoken_at': None, 'error': None}
+        return {**self.manager.status(), 'camera': self.camera.status(), 'speaker': self.speaker.status(),
+                'announcements': announcements,
+                'time': utc(), 'csrf_token': self.csrf_token}
+
+
+class Handler(BaseHTTPRequestHandler):
+    # Connection-close HTTP avoids holding the Pi's threads open for idle tabs.
+    protocol_version = 'HTTP/1.0'
+    server_version = 'GarageCapture/1.0'
+    sys_version = ''
+
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(20)
+
+    def log_message(self, fmt, *args):
+        if len(args) > 1 and str(args[1]) in ('200', '304'):
+            return
+        LOG.info('%s %s', self.client_address[0], fmt % args)
+
+    def _headers(self, code, content_type, length=None, download=None):
+        self.send_response(code)
+        self.send_header('Content-Type', content_type)
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('X-Frame-Options', 'DENY')
+        self.send_header('Referrer-Policy', 'no-referrer')
+        self.send_header('Content-Security-Policy',
+                         "default-src 'self'; script-src 'self'; style-src 'self'; "
+                         "img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+        if length is not None:
+            self.send_header('Content-Length', str(length))
+        if download:
+            self.send_header('Content-Disposition', 'attachment; filename="'+download+'"')
+        self.end_headers()
+
+    def _json(self, data, code=200):
+        payload = json.dumps(data, allow_nan=False).encode()
+        self._headers(code, 'application/json; charset=utf-8', len(payload))
+        if self.command != 'HEAD':
+            self.wfile.write(payload)
+
+    def _file(self, path, content_type):
+        with path.open('rb') as stream:
+            self._headers(200, content_type, path.stat().st_size)
+            if self.command != 'HEAD':
+                shutil.copyfileobj(stream, self.wfile, 64*1024)
+
+    def _valid_host(self):
+        try:
+            parsed = urlsplit('http://'+self.headers.get('Host', ''))
+            host = parsed.hostname
+            if not host or parsed.username or parsed.password or parsed.path:
+                return False
+            if host.lower() in self.server.allowed_names:
+                return True
+            address = ipaddress.ip_address(host)
+            return address.is_private and not address.is_unspecified
+        except ValueError:
+            return False
+
+    def _request(self):
+        if not self._valid_host():
+            self._json({'error': 'Use the Pi hostname or its local IP address.'}, 403)
+            return None
+        target = urlsplit(self.path)
+        # All paths are exact static routes or strictly validated image names.
+        return unquote(target.path), parse_qs(target.query, keep_blank_values=True)
+
+    @staticmethod
+    def _session(query):
+        values = query.get('session_id', [])
+        if not values:
+            return None
+        if len(values) != 1 or not SESSION_ID.fullmatch(values[0]):
+            raise ValueError('Invalid session identifier')
+        return values[0]
+
+    @staticmethod
+    def _integer(query, name, default):
+        values = query.get(name, [str(default)])
+        if len(values) != 1 or not re.fullmatch(r'\d{1,8}', values[0]):
+            raise ValueError('Invalid '+name)
+        return int(values[0])
+
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_GET(self):
+        try:
+            request = self._request()
+            if request is None:
+                return
+            path, query = request
+            static = {'/': ('index.html', 'text/html; charset=utf-8'),
+                      '/static/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+                      '/static/style.css': ('style.css', 'text/css; charset=utf-8')}
+            if path in static:
+                name, kind = static[path]
+                self._file(STATIC/name, kind)
+            elif path == '/api/status':
+                self._json(self.server.status())
+            elif path == '/api/frames':
+                self._json(self.server.manager.list_frames(
+                    self._integer(query, 'limit', 48), self._integer(query, 'offset', 0),
+                    self._session(query)))
+            elif path == '/api/sessions':
+                self._json({'items': self.server.manager.list_sessions()})
+            elif path == '/preview.jpg':
+                jpeg, timestamp = self.server.camera.latest()
+                if not jpeg:
+                    self._json({'error': 'Waiting for a fresh camera frame.'}, 503)
+                    return
+                self._headers(200, 'image/jpeg', len(jpeg))
+                if self.command != 'HEAD':
+                    self.wfile.write(jpeg)
+            elif path.startswith('/media/') or path.startswith('/thumbs/'):
+                thumbnail = path.startswith('/thumbs/')
+                filename = path.split('/', 2)[2]
+                image = self.server.manager.resolve_frame(filename, thumbnail=thumbnail)
+                if image is None:
+                    self._json({'error': 'Image not found.'}, 404)
+                else:
+                    self._file(image, 'image/jpeg')
+            elif path == '/api/export.zip':
+                self._export(self._session(query))
+            else:
+                self._json({'error': 'Not found.'}, 404)
+        except (ValueError, TypeError) as exc:
+            self._json({'error': str(exc)}, 400)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            pass
+        except Exception:
+            LOG.exception('GET request failed')
+            self._json({'error': 'Request failed; check service logs.'}, 500)
+
+    def do_POST(self):
+        try:
+            request = self._request()
+            if request is None:
+                return
+            path, query = request
+            # Browsers cannot obtain this token cross-origin. Also reject explicit
+            # cross-site requests and mismatched Origin (including foreign ports).
+            origin = self.headers.get('Origin')
+            expected_origin = 'http://'+self.headers.get('Host', '')
+            if (not secrets.compare_digest(self.headers.get('X-CSRF-Token', ''), self.server.csrf_token)
+                    or self.headers.get('Sec-Fetch-Site') == 'cross-site'
+                    or (origin is not None and origin != expected_origin)):
+                self._json({'error': 'Refresh this page before changing capture controls.'}, 403)
+                return
+            if self.headers.get('Transfer-Encoding'):
+                self._json({'error': 'Unsupported request encoding.'}, 400)
+                return
+            length = int(self.headers.get('Content-Length', '0'))
+            if not 0 <= length <= MAX_BODY:
+                self._json({'error': 'Request is too large.'}, 413)
+                return
+            if length and self.headers.get_content_type() != 'application/json':
+                self._json({'error': 'Controls require JSON.'}, 415)
+                return
+            payload = json.loads(self.rfile.read(length)) if length else {}
+            if not isinstance(payload, dict):
+                raise ValueError('Expected a JSON object')
+            if path == '/api/start':
+                self.server.manager.start(payload)
+            elif path == '/api/stop':
+                if payload:
+                    raise ValueError('Stop takes no settings')
+                self.server.manager.stop()
+            elif path == '/api/settings':
+                self.server.manager.update_settings(payload)
+            elif path == '/api/snapshot':
+                if payload:
+                    raise ValueError('Snapshot takes no settings')
+                item = self.server.manager.snapshot()
+                self._json({'item': item, **self.server.status()})
+                return
+            elif path == '/api/speaker/test':
+                if payload:
+                    raise ValueError('Speaker test takes no settings')
+                self.server.speaker.test()
+            elif path == '/api/audio/settings':
+                if set(payload) != {'enabled'} or type(payload['enabled']) is not bool:
+                    raise ValueError('Spoken status requires only an enabled boolean')
+                announcements = self.server.announcements
+                if announcements is None:
+                    raise RuntimeError('Spoken status is not configured.')
+                if payload['enabled'] and not announcements.status()['available']:
+                    raise RuntimeError('Spoken status is unavailable. Check audio output and the speech tool.')
+                announcements.set_enabled(payload['enabled'])
+            else:
+                self._json({'error': 'Not found.'}, 404)
+                return
+            self._json(self.server.status())
+        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+            self._json({'error': str(exc)}, 400)
+        except RuntimeError as exc:
+            message = str(exc)
+            self._json({'error': message}, 507 if ('Storage limit' in message or 'disk reserve' in message) else 409)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            pass
+        except Exception:
+            LOG.exception('Capture control failed')
+            self._json({'error': 'Capture control failed; check service logs.'}, 500)
+
+    def _export(self, session_id):
+        if not self.server.export_lock.acquire(blocking=False):
+            self._json({'error': 'Another export is in progress. Try again shortly.'}, 409)
+            return
+        try:
+            rows = self.server.manager.export_rows(session_id)
+            filename = 'garage-capture-'+(session_id or datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ'))+'.zip'
+            self._headers(200, 'application/zip', download=filename)
+            if self.command == 'HEAD':
+                return
+            # zipfile supports this unseekable output: JPEGs stream from disk,
+            # without another multi-GB archive on the SD card or in RAM.
+            with ZipFile(self.wfile, 'w', compression=ZIP_STORED, allowZip64=True) as bundle:
+                bundle.writestr('README.txt',
+                    'Captured JPEG images and manifest.jsonl. Times are UTC.\n'
+                    'reason is motion, background, interval, baseline or manual.\n'
+                    'Motion scores are scene change measurements, not obstruction labels.\n')
+                with bundle.open('manifest.jsonl', 'w', force_zip64=True) as manifest:
+                    for row in rows:
+                        manifest.write((json.dumps(row)+'\n').encode())
+                for row in rows:
+                    image = self.server.manager.resolve_frame(row['filename'])
+                    if image is None:
+                        raise FileNotFoundError('An exported capture is missing')
+                    bundle.write(image, 'images/'+row['filename'])
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            pass
+        finally:
+            self.server.export_lock.release()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--host', default='0.0.0.0')
+    parser.add_argument('--port', type=int, default=8080)
+    parser.add_argument('--data-dir', type=Path, default=Path.home()/'garage-capture-data')
+    parser.add_argument('--device', default='/dev/video0')
+    parser.add_argument('--width', type=int, default=1280)
+    parser.add_argument('--height', type=int, default=720)
+    parser.add_argument('--fps', type=float, default=3)
+    parser.add_argument('--audio-device', default='', nargs='?', const='',
+                        help='Fixed ALSA output for test chimes and spoken status; empty disables audio')
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s: %(message)s')
+    camera = CameraStream(args.device, args.width, args.height, args.fps)
+    manager = CaptureManager(camera, args.data_dir)
+    speaker = SpeakerOutput(args.audio_device)
+    announcements = StatusAnnouncer(camera, manager, speaker, args.data_dir)
+    server = CaptureServer((args.host, args.port), camera, manager, speaker, announcements)
+    def shutdown(signum, frame):
+        threading.Thread(target=server.shutdown, daemon=True).start()
+    signal.signal(signal.SIGINT, shutdown)
+    signal.signal(signal.SIGTERM, shutdown)
+    try:
+        camera.start()
+        announcements.start()
+        LOG.info('Capture dashboard listening on port %s; images at %s', args.port, args.data_dir)
+        server.serve_forever(poll_interval=.25)
+    finally:
+        server.server_close()
+        try:
+            announcements.close()
+        finally:
+            try:
+                manager.close()
+            finally:
+                camera.stop()
+
+
+if __name__ == '__main__':
+    main()

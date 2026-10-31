@@ -1,0 +1,30 @@
+{
+  "query": "Raspberry Pi Zero",
+  "total": 1,
+  "items": [
+    {
+      "id": "raspberry_pi_zero_mounting_holes_cutter_reference",
+      "name": "Mounting/cutout reference patterns, raspberry_pi_zero_mounting_holes",
+      "description": "Mounting/cutout reference pattern, raspberry pi zero mounting holes.",
+      "category": "cad-helper",
+      "family": "mounting-reference",
+      "tags": [
+        "bracket"
+      ],
+      "aliases": [
+        "raspberry_pi_zero_mounting_holes_cutter_reference"
+      ],
+      "attributes": {
+        "geometryRepresentation": "analytic simplified",
+        "pattern": "raspberry_pi_zero_mounting_holes"
+      },
+      "stepUrl": "https://media.githubusercontent.com/media/earthtojake/step.parts/c6113328a5695b976a010a203a90fe86191769bf/catalog/step/raspberry_pi_zero_mounting_holes_cutter_reference.step",
+      "glbUrl": "https://8ljrorjug0ps5al0.public.blob.vercel-storage.com/preview/glb/raspberry_pi_zero_mounting_holes_cutter_reference-b42cd019a665ff62647ccc47da7cca79ba303a4c997ee020b29e207d0f4268cc.glb",
+      "pngUrl": "https://8ljrorjug0ps5al0.public.blob.vercel-storage.com/preview/png/raspberry_pi_zero_mounting_holes_cutter_reference-b42cd019a665ff62647ccc47da7cca79ba303a4c997ee020b29e207d0f4268cc.png",
+      "byteSize": 25029,
+      "sha256": "b42cd019a665ff62647ccc47da7cca79ba303a4c997ee020b29e207d0f4268cc",
+      "pageUrl": "https://www.step.parts/parts/raspberry_pi_zero_mounting_holes_cutter_reference",
+      "apiUrl": "https://api.step.parts/v1/parts/raspberry_pi_zero_mounting_holes_cutter_reference"
+    }
+  ]
+}

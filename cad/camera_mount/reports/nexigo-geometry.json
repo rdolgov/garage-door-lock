@@ -1,0 +1,1465 @@
+{
+  "created_at_utc": "2026-10-31T21:15:57.922162+00:00",
+  "scope": "Side mount past the 110mm plate long X axis; static source BRep sections, twelve poses, 9 arbitrary sampled rays per pose, nominal fastener and axial tool envelopes. No physical simulation, FEA, print, load, real field-of-view or socket-depth validation.",
+  "source_sha256": {
+    "nexigo_parts.py": "3abba64a4c1998806a536a3ebfe460014791945e0d60c9aca3119e7d027b911c",
+    "pushon_parts.py": "1b383dffcc07a29884dd7077933946493f4a962a1133201df9d8d6eb624d8691",
+    "modular_parts.py": "8e0f39ac1ba8405d706748890a686847d24bfe1e939976a2d2e4967e13dcda45",
+    "pod_parts.py": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437"
+  },
+  "sources_unchanged": true,
+  "part_checks": {
+    "clip": {
+      "valid": true,
+      "solids": 1,
+      "all_positive": true,
+      "all_shells_closed": true,
+      "bbox_min_mm": [
+        -55.0000001,
+        -13.200000000000001,
+        -1e-07
+      ],
+      "bbox_max_mm": [
+        55.0000001,
+        24.0000001,
+        65.0000001
+      ],
+      "bbox_size_mm": [
+        110.0000002,
+        37.200000100000004,
+        65.00000019999999
+      ]
+    },
+    "arm_installed": {
+      "valid": true,
+      "solids": 1,
+      "all_positive": true,
+      "all_shells_closed": true,
+      "bbox_min_mm": [
+        -55.0,
+        -112.45584412271572,
+        9.5
+      ],
+      "bbox_max_mm": [
+        144.0,
+        -12.0,
+        54.5
+      ],
+      "bbox_size_mm": [
+        199.0,
+        100.45584412271572,
+        45.0
+      ]
+    },
+    "platform_local": {
+      "valid": true,
+      "solids": 1,
+      "all_positive": true,
+      "all_shells_closed": true,
+      "bbox_min_mm": [
+        -30.0,
+        -22.0,
+        -27.0
+      ],
+      "bbox_max_mm": [
+        30.0,
+        22.0,
+        0.0
+      ],
+      "bbox_size_mm": [
+        60.0,
+        44.0,
+        27.0
+      ]
+    },
+    "arm_print": {
+      "valid": true,
+      "solids": 1,
+      "all_positive": true,
+      "all_shells_closed": true,
+      "bbox_min_mm": [
+        -55.0,
+        -112.45584412271572,
+        0.0
+      ],
+      "bbox_max_mm": [
+        144.0,
+        -12.0,
+        45.0
+      ],
+      "bbox_size_mm": [
+        199.0,
+        100.45584412271572,
+        45.0
+      ]
+    },
+    "platform_print": {
+      "valid": true,
+      "solids": 1,
+      "all_positive": true,
+      "all_shells_closed": true,
+      "bbox_min_mm": [
+        -30.0,
+        -22.0,
+        -2.6942229581241772e-15
+      ],
+      "bbox_max_mm": [
+        30.0,
+        22.0,
+        27.0
+      ],
+      "bbox_size_mm": [
+        60.0,
+        44.0,
+        27.000000000000004
+      ]
+    }
+  },
+  "dimensions": {
+    "clip_contact": {
+      "solid_intervals_mm": [
+        [
+          -27.599999999999994,
+          -25.0
+        ],
+        [
+          25.0,
+          27.599999999999994
+        ]
+      ],
+      "clear_gap_mm": 50.0
+    },
+    "clip_hard_cavity": {
+      "solid_intervals_mm": [
+        [
+          -27.599999999999994,
+          -25.200000000000003
+        ],
+        [
+          25.200000000000003,
+          27.599999999999994
+        ]
+      ],
+      "clear_gap_mm": 50.400000000000006
+    },
+    "slot_width": {
+      "solid_intervals_mm": [
+        [
+          -30.0,
+          -24.7
+        ],
+        [
+          -21.3,
+          -3.299999999999997
+        ],
+        [
+          3.299999999999997,
+          21.299999999999997
+        ],
+        [
+          24.700000000000003,
+          30.0
+        ]
+      ],
+      "clear_gap_mm": 6.599999999999994
+    },
+    "slot_overall_length": {
+      "solid_intervals_mm": [
+        [
+          -22.0,
+          -8.999999999999996
+        ],
+        [
+          9.00000000000005,
+          22.0
+        ]
+      ],
+      "clear_gap_mm": 18.000000000000046
+    },
+    "arm_bore_axes": [
+      {
+        "axis_point_mm": [
+          110.0,
+          -100.45584412271572,
+          32.5
+        ],
+        "axis_direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "axis_point_mm": [
+          110.0,
+          -100.45584412271572,
+          32.5
+        ],
+        "axis_direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "platform_bore_axes_local": [
+      {
+        "axis_point_mm": [
+          -18.0,
+          16.0,
+          -18.0
+        ],
+        "axis_direction": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      }
+    ],
+    "fork_inner_gap": {
+      "solid_intervals_mm": [
+        [
+          118.0,
+          122.0
+        ],
+        [
+          138.0,
+          142.0
+        ]
+      ],
+      "clear_gap_mm": 16.0
+    },
+    "lug_width_intervals": [
+      [
+        -7.4,
+        7.399999999999999
+      ]
+    ],
+    "platform_thickness_intervals": [
+      [
+        -6.0,
+        0.0
+      ]
+    ]
+  },
+  "assembly_frame_alignment": {
+    "clip_bound_delta_mm": 0.0,
+    "arm_bound_delta_mm": 0.0,
+    "platform_bound_delta_mm": 0.0,
+    "camera_bound_delta_mm": 0.0
+  },
+  "static_poses": [
+    {
+      "pitch_deg": 0,
+      "slot_offset_mm": -5.7,
+      "pivot_world_mm": [
+        130.0,
+        -100.45584412271572,
+        32.5
+      ],
+      "pivot_error_mm": 0.0,
+      "socket_world_mm": [
+        135.7,
+        -82.45584412271572,
+        50.5
+      ],
+      "socket_outreach_past_long_plate_end_mm": 80.69999999999999,
+      "unmeasured_camera_min_x_mm": 80.69999999999999,
+      "unmeasured_camera_clearance_past_plate_end_mm": 25.69999999999999,
+      "optical_unit_vector": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "lens_world_mm": [
+        135.7,
+        -64.45584412271572,
+        93.5
+      ],
+      "printed_part_intersections": [],
+      "unmeasured_camera_intersections": [],
+      "nominal_hardware_intersections": [],
+      "nominal_tool_corridor_intersections": [],
+      "sampled_optical_rays": [
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        }
+      ],
+      "platform_bore_axes_world": [
+        {
+          "axis_point_mm": [
+            114.0,
+            -100.45584412271572,
+            32.5
+          ],
+          "axis_direction": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "pitch_deg": 0,
+      "slot_offset_mm": 0,
+      "pivot_world_mm": [
+        130.0,
+        -100.45584412271572,
+        32.5
+      ],
+      "pivot_error_mm": 0.0,
+      "socket_world_mm": [
+        130.0,
+        -82.45584412271572,
+        50.5
+      ],
+      "socket_outreach_past_long_plate_end_mm": 75.0,
+      "unmeasured_camera_min_x_mm": 75.0,
+      "unmeasured_camera_clearance_past_plate_end_mm": 20.0,
+      "optical_unit_vector": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "lens_world_mm": [
+        130.0,
+        -64.45584412271572,
+        93.5
+      ],
+      "printed_part_intersections": [],
+      "unmeasured_camera_intersections": [],
+      "nominal_hardware_intersections": [],
+      "nominal_tool_corridor_intersections": [],
+      "sampled_optical_rays": [
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        }
+      ],
+      "platform_bore_axes_world": [
+        {
+          "axis_point_mm": [
+            114.0,
+            -100.45584412271572,
+            32.5
+          ],
+          "axis_direction": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "pitch_deg": 0,
+      "slot_offset_mm": 5.7,
+      "pivot_world_mm": [
+        130.0,
+        -100.45584412271572,
+        32.5
+      ],
+      "pivot_error_mm": 0.0,
+      "socket_world_mm": [
+        124.3,
+        -82.45584412271572,
+        50.5
+      ],
+      "socket_outreach_past_long_plate_end_mm": 69.3,
+      "unmeasured_camera_min_x_mm": 69.30000000000001,
+      "unmeasured_camera_clearance_past_plate_end_mm": 14.300000000000011,
+      "optical_unit_vector": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "lens_world_mm": [
+        124.3,
+        -64.45584412271572,
+        93.5
+      ],
+      "printed_part_intersections": [],
+      "unmeasured_camera_intersections": [],
+      "nominal_hardware_intersections": [],
+      "nominal_tool_corridor_intersections": [],
+      "sampled_optical_rays": [
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        }
+      ],
+      "platform_bore_axes_world": [
+        {
+          "axis_point_mm": [
+            114.0,
+            -100.45584412271572,
+            32.5
+          ],
+          "axis_direction": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "pitch_deg": 30,
+      "slot_offset_mm": -5.7,
+      "pivot_world_mm": [
+        130.0,
+        -100.45584412271572,
+        32.5
+      ],
+      "pivot_error_mm": 0.0,
+      "socket_world_mm": [
+        135.7,
+        -75.86738685459582,
+        39.088457268119896
+      ],
+      "socket_outreach_past_long_plate_end_mm": 80.69999999999999,
+      "unmeasured_camera_min_x_mm": 80.69999999999999,
+      "unmeasured_camera_clearance_past_plate_end_mm": 25.69999999999999,
+      "optical_unit_vector": [
+        0.0,
+        0.8660254037844375,
+        -0.5000000000000021
+      ],
+      "lens_world_mm": [
+        135.7,
+        -38.778929586475925,
+        67.32754963085077
+      ],
+      "printed_part_intersections": [],
+      "unmeasured_camera_intersections": [],
+      "nominal_hardware_intersections": [],
+      "nominal_tool_corridor_intersections": [
+        {
+          "a": "tripod_screw_axial_12mm_tool_corridor",
+          "b": "arm",
+          "intersection_mm3": 751.0838674147035
+        }
+      ],
+      "sampled_optical_rays": [
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        }
+      ],
+      "platform_bore_axes_world": [
+        {
+          "axis_point_mm": [
+            114.0,
+            -100.45584412271572,
+            32.5
+          ],
+          "axis_direction": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "pitch_deg": 30,
+      "slot_offset_mm": 0,
+      "pivot_world_mm": [
+        130.0,
+        -100.45584412271572,
+        32.5
+      ],
+      "pivot_error_mm": 0.0,
+      "socket_world_mm": [
+        130.0,
+        -75.86738685459582,
+        39.088457268119896
+      ],
+      "socket_outreach_past_long_plate_end_mm": 75.0,
+      "unmeasured_camera_min_x_mm": 75.0,
+      "unmeasured_camera_clearance_past_plate_end_mm": 20.0,
+      "optical_unit_vector": [
+        0.0,
+        0.8660254037844375,
+        -0.5000000000000021
+      ],
+      "lens_world_mm": [
+        130.0,
+        -38.778929586475925,
+        67.32754963085077
+      ],
+      "printed_part_intersections": [],
+      "unmeasured_camera_intersections": [],
+      "nominal_hardware_intersections": [],
+      "nominal_tool_corridor_intersections": [
+        {
+          "a": "tripod_screw_axial_12mm_tool_corridor",
+          "b": "arm",
+          "intersection_mm3": 724.4246481924474
+        }
+      ],
+      "sampled_optical_rays": [
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        }
+      ],
+      "platform_bore_axes_world": [
+        {
+          "axis_point_mm": [
+            114.0,
+            -100.45584412271572,
+            32.5
+          ],
+          "axis_direction": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "pitch_deg": 30,
+      "slot_offset_mm": 5.7,
+      "pivot_world_mm": [
+        130.0,
+        -100.45584412271572,
+        32.5
+      ],
+      "pivot_error_mm": 0.0,
+      "socket_world_mm": [
+        124.3,
+        -75.86738685459582,
+        39.088457268119896
+      ],
+      "socket_outreach_past_long_plate_end_mm": 69.3,
+      "unmeasured_camera_min_x_mm": 69.30000000000001,
+      "unmeasured_camera_clearance_past_plate_end_mm": 14.300000000000011,
+      "optical_unit_vector": [
+        0.0,
+        0.8660254037844375,
+        -0.5000000000000021
+      ],
+      "lens_world_mm": [
+        124.3,
+        -38.778929586475925,
+        67.32754963085077
+      ],
+      "printed_part_intersections": [],
+      "unmeasured_camera_intersections": [],
+      "nominal_hardware_intersections": [],
+      "nominal_tool_corridor_intersections": [
+        {
+          "a": "tripod_screw_axial_12mm_tool_corridor",
+          "b": "arm",
+          "intersection_mm3": 754.6520324236249
+        }
+      ],
+      "sampled_optical_rays": [
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        }
+      ],
+      "platform_bore_axes_world": [
+        {
+          "axis_point_mm": [
+            114.0,
+            -100.45584412271572,
+            32.5
+          ],
+          "axis_direction": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "pitch_deg": 45,
+      "slot_offset_mm": -5.7,
+      "pivot_world_mm": [
+        130.0,
+        -100.45584412271572,
+        32.5
+      ],
+      "pivot_error_mm": 0.0,
+      "socket_world_mm": [
+        135.7,
+        -75.0,
+        32.5
+      ],
+      "socket_outreach_past_long_plate_end_mm": 80.69999999999999,
+      "unmeasured_camera_min_x_mm": 80.69999999999999,
+      "unmeasured_camera_clearance_past_plate_end_mm": 25.69999999999999,
+      "optical_unit_vector": [
+        0.0,
+        0.707106781186551,
+        -0.7071067811865439
+      ],
+      "lens_world_mm": [
+        135.7,
+        -31.8664863476206,
+        50.17766952966368
+      ],
+      "printed_part_intersections": [],
+      "unmeasured_camera_intersections": [],
+      "nominal_hardware_intersections": [],
+      "nominal_tool_corridor_intersections": [
+        {
+          "a": "tripod_screw_axial_12mm_tool_corridor",
+          "b": "arm",
+          "intersection_mm3": 1156.858408967504
+        }
+      ],
+      "sampled_optical_rays": [
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        }
+      ],
+      "platform_bore_axes_world": [
+        {
+          "axis_point_mm": [
+            114.0,
+            -100.45584412271572,
+            32.5
+          ],
+          "axis_direction": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "pitch_deg": 45,
+      "slot_offset_mm": 0,
+      "pivot_world_mm": [
+        130.0,
+        -100.45584412271572,
+        32.5
+      ],
+      "pivot_error_mm": 0.0,
+      "socket_world_mm": [
+        130.0,
+        -75.0,
+        32.5
+      ],
+      "socket_outreach_past_long_plate_end_mm": 75.0,
+      "unmeasured_camera_min_x_mm": 75.0,
+      "unmeasured_camera_clearance_past_plate_end_mm": 20.0,
+      "optical_unit_vector": [
+        0.0,
+        0.707106781186551,
+        -0.7071067811865439
+      ],
+      "lens_world_mm": [
+        130.0,
+        -31.8664863476206,
+        50.17766952966368
+      ],
+      "printed_part_intersections": [],
+      "unmeasured_camera_intersections": [],
+      "nominal_hardware_intersections": [],
+      "nominal_tool_corridor_intersections": [
+        {
+          "a": "tripod_screw_axial_12mm_tool_corridor",
+          "b": "arm",
+          "intersection_mm3": 1102.61623519284
+        }
+      ],
+      "sampled_optical_rays": [
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        }
+      ],
+      "platform_bore_axes_world": [
+        {
+          "axis_point_mm": [
+            114.0,
+            -100.45584412271572,
+            32.5
+          ],
+          "axis_direction": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "pitch_deg": 45,
+      "slot_offset_mm": 5.7,
+      "pivot_world_mm": [
+        130.0,
+        -100.45584412271572,
+        32.5
+      ],
+      "pivot_error_mm": 0.0,
+      "socket_world_mm": [
+        124.3,
+        -75.0,
+        32.5
+      ],
+      "socket_outreach_past_long_plate_end_mm": 69.3,
+      "unmeasured_camera_min_x_mm": 69.30000000000001,
+      "unmeasured_camera_clearance_past_plate_end_mm": 14.300000000000011,
+      "optical_unit_vector": [
+        0.0,
+        0.707106781186551,
+        -0.7071067811865439
+      ],
+      "lens_world_mm": [
+        124.3,
+        -31.8664863476206,
+        50.17766952966368
+      ],
+      "printed_part_intersections": [],
+      "unmeasured_camera_intersections": [],
+      "nominal_hardware_intersections": [],
+      "nominal_tool_corridor_intersections": [
+        {
+          "a": "tripod_screw_axial_12mm_tool_corridor",
+          "b": "arm",
+          "intersection_mm3": 1193.5064499502078
+        }
+      ],
+      "sampled_optical_rays": [
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        }
+      ],
+      "platform_bore_axes_world": [
+        {
+          "axis_point_mm": [
+            114.0,
+            -100.45584412271572,
+            32.5
+          ],
+          "axis_direction": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "pitch_deg": 60,
+      "slot_offset_mm": -5.7,
+      "pivot_world_mm": [
+        130.0,
+        -100.45584412271572,
+        32.5
+      ],
+      "pivot_error_mm": 0.0,
+      "socket_world_mm": [
+        135.7,
+        -75.86738685459582,
+        25.911542731880107
+      ],
+      "socket_outreach_past_long_plate_end_mm": 80.69999999999999,
+      "unmeasured_camera_min_x_mm": 80.69999999999999,
+      "unmeasured_camera_clearance_past_plate_end_mm": 25.69999999999999,
+      "optical_unit_vector": [
+        0.0,
+        0.5000000000000006,
+        -0.8660254037844384
+      ],
+      "lens_world_mm": [
+        135.7,
+        -29.628294491864963,
+        31.823085463760215
+      ],
+      "printed_part_intersections": [],
+      "unmeasured_camera_intersections": [],
+      "nominal_hardware_intersections": [],
+      "nominal_tool_corridor_intersections": [
+        {
+          "a": "tripod_screw_axial_12mm_tool_corridor",
+          "b": "arm",
+          "intersection_mm3": 1646.8114216968609
+        }
+      ],
+      "sampled_optical_rays": [
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        }
+      ],
+      "platform_bore_axes_world": [
+        {
+          "axis_point_mm": [
+            114.0,
+            -100.45584412271572,
+            32.5
+          ],
+          "axis_direction": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "pitch_deg": 60,
+      "slot_offset_mm": 0,
+      "pivot_world_mm": [
+        130.0,
+        -100.45584412271572,
+        32.5
+      ],
+      "pivot_error_mm": 0.0,
+      "socket_world_mm": [
+        130.0,
+        -75.86738685459582,
+        25.911542731880107
+      ],
+      "socket_outreach_past_long_plate_end_mm": 75.0,
+      "unmeasured_camera_min_x_mm": 75.0,
+      "unmeasured_camera_clearance_past_plate_end_mm": 20.0,
+      "optical_unit_vector": [
+        0.0,
+        0.5000000000000006,
+        -0.8660254037844384
+      ],
+      "lens_world_mm": [
+        130.0,
+        -29.628294491864963,
+        31.823085463760215
+      ],
+      "printed_part_intersections": [],
+      "unmeasured_camera_intersections": [],
+      "nominal_hardware_intersections": [],
+      "nominal_tool_corridor_intersections": [
+        {
+          "a": "tripod_screw_axial_12mm_tool_corridor",
+          "b": "arm",
+          "intersection_mm3": 1592.4986854026527
+        }
+      ],
+      "sampled_optical_rays": [
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        }
+      ],
+      "platform_bore_axes_world": [
+        {
+          "axis_point_mm": [
+            114.0,
+            -100.45584412271572,
+            32.5
+          ],
+          "axis_direction": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "pitch_deg": 60,
+      "slot_offset_mm": 5.7,
+      "pivot_world_mm": [
+        130.0,
+        -100.45584412271572,
+        32.5
+      ],
+      "pivot_error_mm": 0.0,
+      "socket_world_mm": [
+        124.3,
+        -75.86738685459582,
+        25.911542731880107
+      ],
+      "socket_outreach_past_long_plate_end_mm": 69.3,
+      "unmeasured_camera_min_x_mm": 69.30000000000001,
+      "unmeasured_camera_clearance_past_plate_end_mm": 14.300000000000011,
+      "optical_unit_vector": [
+        0.0,
+        0.5000000000000006,
+        -0.8660254037844384
+      ],
+      "lens_world_mm": [
+        124.3,
+        -29.628294491864963,
+        31.823085463760215
+      ],
+      "printed_part_intersections": [],
+      "unmeasured_camera_intersections": [],
+      "nominal_hardware_intersections": [],
+      "nominal_tool_corridor_intersections": [
+        {
+          "a": "tripod_screw_axial_12mm_tool_corridor",
+          "b": "arm",
+          "intersection_mm3": 1735.874086516895
+        }
+      ],
+      "sampled_optical_rays": [
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": -25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 0,
+          "vertical_sample_deg": 25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": -25,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_sample_deg": 25,
+          "vertical_sample_deg": 25,
+          "hits": []
+        }
+      ],
+      "platform_bore_axes_world": [
+        {
+          "axis_point_mm": [
+            114.0,
+            -100.45584412271572,
+            32.5
+          ],
+          "axis_direction": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "all_printed_valid_closed_single_positive_solids": true,
+    "50mm_contact_opening": true,
+    "50p4mm_hard_cavity": true,
+    "6p6_by18mm_slot": true,
+    "16mm_fork_gap": true,
+    "14p8mm_lug_width": true,
+    "6mm_platform_thickness": true,
+    "actual_pivot_bores_coaxial": true,
+    "assembly_relationships_match_expected_source_frames": true,
+    "print_bottoms_z0": true,
+    "no_printed_collisions_at_sampled_poses": true,
+    "no_nominal_hardware_collisions": true,
+    "nominal_service_tool_corridors_clear": true,
+    "fixed_pitch_pivot": true,
+    "socket_75mm_beyond_long_X_plate_end_plusminus_slot": true,
+    "camera_looks_perpendicular_to_long_X_axis": true,
+    "camera_aims_in_positive_Y_and_down": true,
+    "entire_unmeasured_camera_beyond_plate_end": true,
+    "no_sampled_view_ray_intersections": true,
+    "sources_unchanged": true
+  },
+  "geometry_checks_passed": true,
+  "unmeasured_camera_proxy_clear_at_samples": true,
+  "hardware_assumptions": {
+    "root": "2xM4x12,1mm OD9 washers,7mmAFx3.2 nuts; underheadY\u221217 tipY\u22125",
+    "pivot": "X-directed M5x35,1mm outsideOD10 washers,8mmAFx5nyloc;0.5mm inner shims each side leave0.2mm axial clearance",
+    "camera": "1/4-20x10mm underhead plus1mm OD12washer gives3mm nominal engagement through6mm platform; socket depth unknown; headOD<=12mm",
+    "tools": "Only straight axial cylindrical tool corridors, not full hand/wrench swing clearance; tripod driver required clear at0degree service pose only"
+  },
+  "service": {
+    "camera_driver_service_pitch_deg": 0,
+    "preferred_order": "Attach camera to detached platform, then install M5 pivot pin, then aim camera.",
+    "in_place_service": "Return to0degree pitch to insert an axial camera-screw driver. At steeper viewing angles the lower fork/pedestal can block this driver corridor; report records those hits separately.",
+    "repair_notes": "Camera moved beyond the +X end of the long 110mm back plate; world yaw90 makes its optical axis perpendicular to X, toward +Y/down. The M5 pivot and all nominal hinge hardware now run along X. Source arm uses two diagonal lower beams; the platform print geometry is unchanged."
+  },
+  "limitations": [
+    "Camera dimensions and socket location are unmeasured proxy assumptions, reported separately.",
+    "Camera/head hinge and full real lens field of view are not verified.",
+    "Purchased hardware tolerances, clamping friction, track retention and printed strength remain unverified.",
+    "Socket depth must be measured; camera screw must not bottom out."
+  ]
+}

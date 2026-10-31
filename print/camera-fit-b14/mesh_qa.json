@@ -1,0 +1,109 @@
+{
+  "created_at_utc": "2026-10-31T19:16:55.350238+00:00",
+  "scope": "Read-only pre-slicing check of the exact requested two STL files against saved STEP and existing source/export validation. No generator, slicer, upload, printer action or geometry edit.",
+  "models": [
+    {
+      "name": "tripod_mount_b14",
+      "stl": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\tripod_mount_b14.stl",
+      "step": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\tripod_mount_b14.step",
+      "stl_sha256": "0562430fb23adbe36b292a162cb668b9889bf4384dd21660ce8c1b7fa3b56e6f",
+      "step_sha256": "9ca628acb40e41cf37d6e5c4878e456ea4f4e328f08fb13994752bfbcdec0f44",
+      "bounds_mm": [
+        [
+          -6.0,
+          -6.0,
+          0.0
+        ],
+        [
+          6.0,
+          6.0,
+          18.0
+        ]
+      ],
+      "size_mm": [
+        12.0,
+        12.0,
+        18.0
+      ],
+      "triangle_count": 24094,
+      "mesh_volume_mm3": 735.8349756081274,
+      "connected_components": 1,
+      "stl_STEP_bound_delta_mm": 1.1180642545127739e-07,
+      "existing_evidence": {
+        "report": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\reports\\mount-screw-b14-qa.json",
+        "recorded_pass": true,
+        "source_hashes_match": true
+      },
+      "orientation": "Flat knob bottom on Z0; threaded shaft points upward (+Z).",
+      "support_observation": "Use fine layers for the thread; do not fill the external thread with support. No separate broad unsupported feature is apparent from the modeled orientation.",
+      "checks": {
+        "existing_source_export_QA_passed": true,
+        "source_hashes_match_existing_QA": true,
+        "saved_STEP_one_valid_positive_solid": true,
+        "mesh_one_connected_body": true,
+        "mesh_watertight": true,
+        "mesh_winding_consistent": true,
+        "mesh_positive_volume": true,
+        "expected_mesh_size_mm": true,
+        "mesh_bottom_z_zero": true,
+        "mesh_matches_saved_STEP_bounds": true
+      },
+      "passed": true
+    },
+    {
+      "name": "nexigo_platform",
+      "stl": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_platform.stl",
+      "step": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_platform.step",
+      "stl_sha256": "ab93108ece99ac9b5eddc5a3dfab726e311e5392e48ec8cc52d7969367948063",
+      "step_sha256": "906ee66b06de01c39b1c6aadcb5cd5eb3650d6cab9f3f3d7e77bb8ed3bd6cd96",
+      "bounds_mm": [
+        [
+          -30.0,
+          -22.0,
+          -2.6942229168686917e-15
+        ],
+        [
+          30.0,
+          22.0,
+          27.0
+        ]
+      ],
+      "size_mm": [
+        60.0,
+        44.0,
+        27.000000000000004
+      ],
+      "triangle_count": 1472,
+      "mesh_volume_mm3": 19683.773470878794,
+      "connected_components": 1,
+      "stl_STEP_bound_delta_mm": 4.1254708506101336e-23,
+      "existing_evidence": {
+        "report": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\reports\\nexigo-exports.json",
+        "recorded_pass": true,
+        "source_hashes_match": true
+      },
+      "orientation": "Broad camera seating face on Z0, plate Z0..6; hinge lug rises upward to Z27.",
+      "support_observation": "The 5.5mm pivot bore is horizontal through the raised lug, with its axis at Z18. Inspect its small roof/bridge in the slicer; slight bore cleanup may be needed. Avoid unnecessary support trapped inside this bore. No support simulation or slicing was run.",
+      "checks": {
+        "existing_source_export_QA_passed": true,
+        "source_hashes_match_existing_QA": true,
+        "saved_STEP_one_valid_positive_solid": true,
+        "mesh_one_connected_body": true,
+        "mesh_watertight": true,
+        "mesh_winding_consistent": true,
+        "mesh_positive_volume": true,
+        "expected_mesh_size_mm": true,
+        "mesh_bottom_z_zero": true,
+        "mesh_matches_saved_STEP_bounds": true
+      },
+      "passed": true
+    }
+  ],
+  "all_checks_passed": true,
+  "limitations": [
+    "STL dimensions are interpreted in millimetres at100% scale.",
+    "Printed thread fit, socket depth, retention, machine profile and support strategy remain unverified.",
+    "B14 is14mm under-head length,18mm overall, and is not the original4mm B fit gauge.",
+    "nexigo_platform.stl contains only the adjustable socket platform; it is not the rail clip, arm, or assembled mount."
+  ]
+}

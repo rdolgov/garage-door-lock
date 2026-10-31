@@ -1,0 +1,47 @@
+{
+  "recorded_at_utc": "2026-10-31T05:45:39.659333+00:00",
+  "reviewed_images": [
+    "nexigo_arm_sidearm_iso_20261031T054448Z.png",
+    "nexigo_arm_sidearm_opposite_20261031T054448Z.png",
+    "nexigo_arm_sidearm_top_20261031T054448Z.png",
+    "nexigo_arm_sidearm_front_20261031T054448Z.png",
+    "nexigo_assembly_sidearm_iso_20261031T054448Z.png",
+    "nexigo_assembly_sidearm_opposite_20261031T054448Z.png",
+    "nexigo_assembly_sidearm_top_20261031T054448Z.png",
+    "nexigo_assembly_sidearm_front_20261031T054448Z.png",
+    "nexigo_camera_review_sidearm_iso_20261031T054448Z.png",
+    "nexigo_camera_review_sidearm_opposite_20261031T054448Z.png",
+    "nexigo_camera_review_sidearm_top_20261031T054448Z.png",
+    "nexigo_camera_review_sidearm_front_20261031T054448Z.png",
+    "nexigo_clip50_iso_20261031T052520Z.png",
+    "nexigo_clip50_opposite_20261031T052520Z.png",
+    "nexigo_platform_iso_20261031T052520Z.png",
+    "nexigo_platform_opposite_20261031T052520Z.png"
+  ],
+  "primary_models": [
+    "nexigo_clip50",
+    "nexigo_arm",
+    "nexigo_platform",
+    "nexigo_assembly",
+    "nexigo_camera_review"
+  ],
+  "visual_review_passed": true,
+  "findings": [
+    "Clip jaws and keyed receiver continuous; matching 50mm contact gap measured separately.",
+    "Side arm beams, lower backing and fork form one solid without floating features.",
+    "Platform has visible tripod slot, tie slots and a through-bored pitch lug.",
+    "Socket centre is 75 mm beyond the long plate end; camera looks perpendicular to that long axis/down.",
+    "Opposed views show seated dock and the carrier lug between fork ears.",
+    "Broad beam undersides share the bed plane; horizontal bores require slicer support/cleanup review."
+  ],
+  "unchanged_parts_reused_snapshots": [
+    "nexigo_clip50_iso_20261031T052520Z.png",
+    "nexigo_clip50_opposite_20261031T052520Z.png",
+    "nexigo_platform_iso_20261031T052520Z.png",
+    "nexigo_platform_opposite_20261031T052520Z.png"
+  ],
+  "limitations": [
+    "Camera shape is an unmeasured illustration.",
+    "Static CAD checks do not establish track grip, socket depth, print strength or friction lock."
+  ]
+}

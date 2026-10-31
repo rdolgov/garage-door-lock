@@ -1,0 +1,55 @@
+{
+  "units": "mm",
+  "parts": ["FBM-RE-00-0A", "FBM-RR-0P-0A"],
+  "drawing_date": "2025-11-11",
+  "source_drawings": [
+    "https://cdn.automationdirect.com/static/drawings/2d/FBM-RE-00-0A.pdf",
+    "https://cdn.automationdirect.com/static/drawings/2d/FBM-RR-0P-0A.pdf"
+  ],
+  "drawing_dimensions": {
+    "body_depth": 20.0,
+    "body_width": 11.0,
+    "body_height": 32.4,
+    "mounting_features": "Two M3 threaded sleeves. Thread engagement depth is not specified.",
+    "mounting_pitch_vertical": 25.4,
+    "mounting_axis_from_rear": 2.9,
+    "lower_mounting_axis_from_body_bottom": 3.3,
+    "transmitter_optical_axis_from_body_bottom": 12.7,
+    "receiver_optical_axis_from_body_bottom": 19.1,
+    "receiver_body_offset_below_transmitter_for_level_beam": 6.4,
+    "cable_diameter": 2.8,
+    "cable_exit": "Bottom front corner, angled forward and downward."
+  },
+  "native_step_coordinate_interpretation": {
+    "width_axis": "X",
+    "vertical_up": "-Y",
+    "optical_forward": "+Z",
+    "main_body_top_y": -16.4,
+    "main_body_bottom_y": 16.0,
+    "rear_plane_z": 1.74982986153958,
+    "front_outer_plane_z": 21.7744298615397,
+    "mounting_axes": [
+      {"direction": [1, 0, 0], "y": -12.7, "z": 4.6498298615396},
+      {"direction": [1, 0, 0], "y": 12.7, "z": 4.6498298615396}
+    ],
+    "step_mounting_bore_radius": 1.55,
+    "mounting_bore_note": "Vendor STEP simplifies bores and does not model threads. Manufacturer drawing specifies M3 threaded sleeves.",
+    "bbox_including_leds_and_cable_min": [-5.700022945242679, -17.33000142729153, 1.7498298615394041],
+    "bbox_including_leds_and_cable_max": [5.69998450504599, 22.902329980659516, 32.98392097394685],
+    "envelope_note": "Main body is nominally 11 mm wide. Sleeve collars protrude to about 11.4 mm overall. LEDs extend above the 32.4 mm main body. Cable is included in the supplied STEP."
+  },
+  "verification": {
+    "manufacturer_drawing_pages_visually_inspected": 2,
+    "each_sensor_step_solids": 1,
+    "each_sensor_step_build123d_is_valid": true,
+    "relay_step_solids": 1,
+    "relay_step_build123d_is_valid": true,
+    "viewer_handoff": "Explicit downloaded STEP paths handed to parent agent for the shared CAD Viewer session."
+  },
+  "limits": [
+    "Manufacturer warns that dimensions can differ slightly due to manufacturing variance.",
+    "M3 thread engagement and screw length must be checked on purchased sensors before tightening.",
+    "Drawings show no angular adjustment mechanism; bracket should provide alignment adjustment.",
+    "No printer connection or hardware motion was performed."
+  ]
+}

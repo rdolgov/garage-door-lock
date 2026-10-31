@@ -1,0 +1,209 @@
+{
+  "created_at_utc": "2026-10-31T19:07:28.400426+00:00",
+  "scope": "Static CAD, saved STEP physical sections and STL inspection; no slicing or physical fit/load test.",
+  "source_sha256": {
+    "mount_screw_parts.py": "27b04c85173152cba3e8177a5f074c07c66ba7cdcbcb8dd7f1e9dfe88268c558",
+    "review_gauges.py": "dda7a3e8b0c3d1f203dcda8dd31fa5d54c4b4165b1a25c67d51a81d2564e619b",
+    "review_mount_screw.py": "d1f83e4867e8289c17b82f767cd6ea001ac227b2769955f05d5ebe81ca36bc94",
+    "tripod_attachment.step.py": "87444b4b9cd18bd495b1ea4cc7d8c5dc084bc06efd526cb3d7faef8ebe2bfba7",
+    "tripod_attachment_exploded.step.py": "37e3f8a9a889ce31087e8648130788f17ef21e175e4f36e2749911b195707814",
+    "tripod_fit_a.step.py": "882c56942f26ddc6de8e4f6afff8ac054a8e28b86846bcdca2b545a0fab34f84",
+    "tripod_fit_b.step.py": "f483cbf800fa12a4593993850cc6abd61aeac68fc9c446dfd69b3229d8b97c96",
+    "tripod_fit_pair.step.py": "7fb8171b0867f0182308a864ff883f25a49a113640d097907ade307576e6b057",
+    "tripod_mount_b10.step.py": "730ebaf62b366b9d5ef9284f211d92379b852331bbf440537f74d0636c7f7f1c",
+    "tripod_screw_parts.py": "5297affe23b14dd15e285de6b12280c383bdedbdc0eb7c974a0f86e1fc21beba",
+    "tripod_spacers.step.py": "9db9bf8897aac45828e81982dc87f31ea5e27f60098309a770a6fe60a53c4c1e",
+    "verify_gauges.py": "4362ecb4e2fa612c8a64c46a1c99522c73c3aa4c86500d57c06058ea85b9d39d",
+    "verify_mount_screw.py": "36d7660d205a950bfd74ffddd5e1a920624361ad4b59a978de8e516a04103350"
+  },
+  "models": [
+    {
+      "step": "tripod_fit_a.step",
+      "bbox_size_mm": [
+        20.000000200000002,
+        20.000000200000002,
+        8.000000200000024
+      ],
+      "step_volume_mm3": 1296.492175640824,
+      "stl_triangles": 10544,
+      "adaptive_source_volume_mm3": 1296.4922306326573,
+      "step_source_volume_delta_mm3": -5.499183339452429e-05,
+      "adaptive_integration_error_estimates": [
+        4.902974008589598e-11,
+        4.9821028240622376e-11
+      ],
+      "step_to_stl_bound_delta_mm": 1.0000002464695114e-07,
+      "actual_thread_sections": {
+        "x": {
+          "angle_degrees": 0,
+          "radius_mm": 2.85,
+          "bands_z_mm": [
+            [
+              5.046307618612782,
+              5.493692174527566
+            ],
+            [
+              6.316289972081084,
+              6.763711261179887
+            ]
+          ],
+          "centres_z_mm": [
+            5.2699999,
+            6.5400006
+          ]
+        },
+        "y": {
+          "angle_degrees": 90,
+          "radius_mm": 2.85,
+          "bands_z_mm": [
+            [
+              5.363788761536124,
+              5.8112109362839455
+            ],
+            [
+              6.633804849290396,
+              7.0811957177244595
+            ]
+          ],
+          "centres_z_mm": [
+            5.5874998,
+            6.8575003
+          ]
+        },
+        "crest_spacings_mm": [
+          1.2700006999999998,
+          1.2700005
+        ],
+        "quarter_turn_rise_mm": 0.3174997999999998,
+        "crest_major_diameter_mm": 6.1999235513613575,
+        "root_diameter_mm": 4.6418759636
+      },
+      "checks": {
+        "valid_expected_solids": true,
+        "all_shells_closed": true,
+        "positive_solid_volumes": true,
+        "specified_overall_bounds": true,
+        "flat_bed_z_zero": true,
+        "saved_step_matches_authored_bounds_and_volume": true,
+        "stl_watertight_positive_consistent": true,
+        "stl_bounds_match_step": true,
+        "stl_volume_within_half_percent": true,
+        "physical_crest_pitch_1_27": true,
+        "physical_right_hand_quarter_turn_rise": true,
+        "actual_crest_major_diameter": true,
+        "actual_root_diameter": true,
+        "four_mm_stud_above_bearing_face": true
+      },
+      "passed": true
+    },
+    {
+      "step": "tripod_fit_b.step",
+      "bbox_size_mm": [
+        20.000000200000002,
+        20.000000200000002,
+        8.000004492957727
+      ],
+      "step_volume_mm3": 1290.596792957279,
+      "stl_triangles": 11186,
+      "adaptive_source_volume_mm3": 1290.5967939641619,
+      "step_source_volume_delta_mm3": -1.0068829396914225e-06,
+      "adaptive_integration_error_estimates": [
+        3.0816904025516886e-11,
+        3.0949202017810554e-11
+      ],
+      "step_to_stl_bound_delta_mm": 4.392957702492595e-06,
+      "actual_thread_sections": {
+        "x": {
+          "angle_degrees": 0,
+          "radius_mm": 2.775,
+          "bands_z_mm": [
+            [
+              5.046307084607992,
+              5.4936927083932225
+            ],
+            [
+              6.316289921456357,
+              6.7637113117620995
+            ]
+          ],
+          "centres_z_mm": [
+            5.2699999,
+            6.5400006
+          ]
+        },
+        "y": {
+          "angle_degrees": 90,
+          "radius_mm": 2.775,
+          "bands_z_mm": [
+            [
+              5.363788722559608,
+              5.811210975189622
+            ],
+            [
+              6.63380439830643,
+              7.081196168497016
+            ]
+          ],
+          "centres_z_mm": [
+            5.5874998,
+            6.8575003
+          ]
+        },
+        "crest_spacings_mm": [
+          1.2700006999999998,
+          1.2700005
+        ],
+        "quarter_turn_rise_mm": 0.3174997999999998,
+        "crest_major_diameter_mm": 6.049925400944328,
+        "root_diameter_mm": 4.4918759636
+      },
+      "checks": {
+        "valid_expected_solids": true,
+        "all_shells_closed": true,
+        "positive_solid_volumes": true,
+        "specified_overall_bounds": true,
+        "flat_bed_z_zero": true,
+        "saved_step_matches_authored_bounds_and_volume": true,
+        "stl_watertight_positive_consistent": true,
+        "stl_bounds_match_step": true,
+        "stl_volume_within_half_percent": true,
+        "physical_crest_pitch_1_27": true,
+        "physical_right_hand_quarter_turn_rise": true,
+        "actual_crest_major_diameter": true,
+        "actual_root_diameter": true,
+        "four_mm_stud_above_bearing_face": true
+      },
+      "passed": true
+    },
+    {
+      "step": "tripod_fit_pair.step",
+      "bbox_size_mm": [
+        48.0000002,
+        20.000000200000002,
+        8.000004492957727
+      ],
+      "step_volume_mm3": 2587.088968598104,
+      "stl_triangles": 21730,
+      "adaptive_source_volume_mm3": 2587.08902459682,
+      "step_source_volume_delta_mm3": -5.599871565209469e-05,
+      "adaptive_integration_error_estimates": [
+        4.000511752540531e-11,
+        4.0406615661384864e-11
+      ],
+      "step_to_stl_bound_delta_mm": 4.392957702492595e-06,
+      "checks": {
+        "valid_expected_solids": true,
+        "all_shells_closed": true,
+        "positive_solid_volumes": true,
+        "specified_overall_bounds": true,
+        "flat_bed_z_zero": true,
+        "saved_step_matches_authored_bounds_and_volume": true,
+        "stl_watertight_positive_consistent": true,
+        "stl_bounds_match_step": true,
+        "stl_volume_within_half_percent": true
+      },
+      "passed": true
+    }
+  ],
+  "all_checks_passed": true
+}

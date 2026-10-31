@@ -1,0 +1,48 @@
+{
+  "retrievedDate": "2026-10-30",
+  "catalogSearches": {
+    "perfboard": 0,
+    "FBM-RR-0P-0A": 0,
+    "G6K-2P-Y": "relay_dpdt_omron_g6k_2p_y",
+    "FBM": 0,
+    "FBM-RE-00-0A": 0
+  },
+  "notes": [
+    "Manufacturer sensor STEP files preferred after step.parts exact sensor searches returned no matches.",
+    "Relay checksum verified against canonical step.parts record https://api.step.parts/v1/parts/relay_dpdt_omron_g6k_2p_y.",
+    "Manufacturer drawing note: actual dimensions may differ slightly due to manufacturing variance.",
+    "Downloaded unchanged source artifacts; no generated CAD geometry."
+  ],
+  "files": [
+    {
+      "file": "FBM-RE-00-0A.step",
+      "source": "https://cdn.automationdirect.com/static/drawings/3d/step/FBM-RE-00-0A.STEP",
+      "sha256": "58f77b6b0c956c404c5e1fe8556838f18fd6886c8899aa5b5c0d5bc72132feae",
+      "bytes": 395939
+    },
+    {
+      "file": "FBM-RR-0P-0A.step",
+      "source": "https://cdn.automationdirect.com/static/drawings/3d/step/FBM-RR-0P-0A.STEP",
+      "sha256": "34e03f28f128dbcd2321d960378a648f276b7e52acc8922ba9337af7c1aa531c",
+      "bytes": 395930
+    },
+    {
+      "file": "G6K-2P-Y.step",
+      "source": "https://media.githubusercontent.com/media/earthtojake/step.parts/c6113328a5695b976a010a203a90fe86191769bf/catalog/step/relay_dpdt_omron_g6k_2p_y.step",
+      "sha256": "4b563723be6eda1963a586326aaa0481e50f62c5abab451139c319571acdcab6",
+      "bytes": 117720
+    },
+    {
+      "file": "FBM-RE-00-0A.pdf",
+      "source": "https://cdn.automationdirect.com/static/drawings/2d/FBM-RE-00-0A.pdf",
+      "sha256": "e73ee41da88df0930102baf48a76c89e52f76239d11af0e5da81106a949fcbe0",
+      "bytes": 58443
+    },
+    {
+      "file": "FBM-RR-0P-0A.pdf",
+      "source": "https://cdn.automationdirect.com/static/drawings/2d/FBM-RR-0P-0A.pdf",
+      "sha256": "49b3fd5477424690a46ff7e45556c67b4a254548cc4efdaa416f2bbd6fe77527",
+      "bytes": 58456
+    }
+  ]
+}

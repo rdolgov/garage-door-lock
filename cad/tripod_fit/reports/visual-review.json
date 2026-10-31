@@ -1,0 +1,26 @@
+{
+  "scope": "Human-readable visual assessment of actual CAD snapshot output, together with static measurements; no physical fit test.",
+  "reviewed_snapshot_packet": "snapshots.json",
+  "reviewed_views": [
+    "tripod_fit_a_iso_20261031T011600Z.png",
+    "tripod_fit_a_opposite_20261031T011600Z.png",
+    "tripod_fit_b_iso_20261031T011600Z.png",
+    "tripod_fit_b_opposite_20261031T011600Z.png",
+    "tripod_fit_pair_iso_20261031T011600Z.png",
+    "tripod_fit_pair_opposite_20261031T011600Z.png",
+    "tripod_fit_pair_side_20261031T011600Z.png"
+  ],
+  "findings": [
+    "Both gauges have continuous helical ridges connected to the core and thumbhead.",
+    "One-dimple A and two-dimple B identification is visible.",
+    "Heads have flat bed faces, chamfered edges and continuous grip scallops.",
+    "Side view shows the short stud and tapered entry; no disconnected pieces observed.",
+    "The pair has independent separated parts with no connecting raft."
+  ],
+  "corroborating_measurements": "verified-dimensions.json",
+  "limitations": [
+    "Visual review is not a print, force, retention or socket-depth test.",
+    "Fine thread print quality depends on the printer and filament."
+  ],
+  "visual_review_passed": true
+}

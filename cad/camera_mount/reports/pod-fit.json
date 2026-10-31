@@ -1,0 +1,1000 @@
+{
+  "status": "PASS_WITH_EXPLICIT_ENVELOPE_LIMITATIONS",
+  "source_file": "cad/camera_mount/pod_parts.py",
+  "source_sha256": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437",
+  "units": "mm",
+  "intersection_volume_tolerance_mm3": 1e-06,
+  "checks": {
+    "printed_solids": {
+      "pass": true,
+      "parts": {
+        "pod_base": {
+          "label": "pod_base_ventilated",
+          "valid": true,
+          "solid_count": 1,
+          "closed_shells": [
+            true
+          ],
+          "solid_volumes_mm3": [
+            42014.49424009958
+          ],
+          "bbox_min": [
+            -44.0,
+            -25.0,
+            0.0
+          ],
+          "bbox_max": [
+            44.0,
+            25.0,
+            36.0
+          ],
+          "bbox_size": [
+            88.0,
+            50.0,
+            36.0
+          ]
+        },
+        "pod_lid_in_place": {
+          "label": "pod_lid_camera_carrier",
+          "valid": true,
+          "solid_count": 1,
+          "closed_shells": [
+            true
+          ],
+          "solid_volumes_mm3": [
+            12166.304423173366
+          ],
+          "bbox_min": [
+            -44.0,
+            -24.999999999999996,
+            31.999999999999996
+          ],
+          "bbox_max": [
+            44.0,
+            25.000000000000004,
+            39.00000000000001
+          ],
+          "bbox_size": [
+            88.0,
+            50.0,
+            7.000000000000011
+          ]
+        },
+        "rear_hinge": {
+          "label": "rear_pitch_hinge",
+          "valid": true,
+          "solid_count": 1,
+          "closed_shells": [
+            true
+          ],
+          "solid_volumes_mm3": [
+            15534.477970035925
+          ],
+          "bbox_min": [
+            -20.0,
+            -21.0,
+            0.0
+          ],
+          "bbox_max": [
+            20.0,
+            21.0,
+            41.0
+          ],
+          "bbox_size": [
+            40.0,
+            42.0,
+            41.0
+          ]
+        },
+        "pan_tilt_fork": {
+          "label": "pan_tilt_fork",
+          "valid": true,
+          "solid_count": 1,
+          "closed_shells": [
+            true
+          ],
+          "solid_volumes_mm3": [
+            11031.277057815658
+          ],
+          "bbox_min": [
+            -18.0,
+            -18.0,
+            0.0
+          ],
+          "bbox_max": [
+            18.0,
+            18.0,
+            41.0
+          ],
+          "bbox_size": [
+            36.0,
+            36.0,
+            41.0
+          ]
+        },
+        "pan_arm": {
+          "label": "gusseted_pan_arm",
+          "valid": true,
+          "solid_count": 1,
+          "closed_shells": [
+            true
+          ],
+          "solid_volumes_mm3": [
+            16372.968277438655
+          ],
+          "bbox_min": [
+            -18.0,
+            -17.0,
+            0.0
+          ],
+          "bbox_max": [
+            18.0,
+            29.0,
+            46.0
+          ],
+          "bbox_size": [
+            36.0,
+            46.0,
+            46.0
+          ]
+        },
+        "front_track_jaw": {
+          "label": "front_track_jaw_65mm",
+          "valid": true,
+          "solid_count": 1,
+          "closed_shells": [
+            true
+          ],
+          "solid_volumes_mm3": [
+            23922.622462068484
+          ],
+          "bbox_min": [
+            -24.0,
+            -32.5,
+            0.0
+          ],
+          "bbox_max": [
+            41.0,
+            32.5,
+            6.0
+          ],
+          "bbox_size": [
+            65.0,
+            65.0,
+            6.0
+          ]
+        },
+        "rear_track_jaw": {
+          "label": "rear_track_jaw_65mm",
+          "valid": true,
+          "solid_count": 1,
+          "closed_shells": [
+            true
+          ],
+          "solid_volumes_mm3": [
+            24113.474215774073
+          ],
+          "bbox_min": [
+            -24.0,
+            -32.5,
+            0.0
+          ],
+          "bbox_max": [
+            41.0,
+            32.5,
+            6.0
+          ],
+          "bbox_size": [
+            65.0,
+            65.0,
+            6.0
+          ]
+        }
+      }
+    },
+    "base_lid": {
+      "intersection_mm3": 0.0,
+      "seating_z": 36.0,
+      "lid_panel_z_range": [
+        36.0,
+        39.0
+      ]
+    },
+    "registration_lip": {
+      "lip_base_intersection_mm3": 0.0,
+      "minimum_gap_mm": 0.29999999999999716,
+      "nominal_per_side_mm": 0.3,
+      "lip_wall_mm": 1.5,
+      "depth_mm": 2.0,
+      "boss_relief_radial_gap_mm": 1.0
+    },
+    "board_and_assumed_keepout_intersections": [
+      {
+        "label": "reference_zero2w_pcb_envelope",
+        "base_intersection_mm3": 0.0,
+        "lid_intersection_mm3": 0.0,
+        "base_distance_mm": 0.0,
+        "lid_distance_mm": 22.4
+      },
+      {
+        "label": "reference_imx500_camera_envelope",
+        "base_intersection_mm3": 0.0,
+        "lid_intersection_mm3": 0.0,
+        "base_distance_mm": 10.068999999999999,
+        "lid_distance_mm": 0.0
+      },
+      {
+        "label": "assumed_pi_component_keepout",
+        "base_intersection_mm3": 0.0,
+        "lid_intersection_mm3": 0.0,
+        "base_distance_mm": 1.5999999999999996,
+        "lid_distance_mm": 18.4
+      },
+      {
+        "label": "assumed_gpio_header_keepout",
+        "base_intersection_mm3": 0.0,
+        "lid_intersection_mm3": 0.0,
+        "base_distance_mm": 1.6763054614240207,
+        "lid_distance_mm": 13.899999999999995
+      }
+    ],
+    "camera_mount_axes": {
+      "holes": [
+        {
+          "xy": [
+            -10.5,
+            9.931
+          ],
+          "official_pcb_hole_diameter_mm": 2.2,
+          "printed_clearance_diameter_mm": 2.4,
+          "probe_diameter_mm": 2.39,
+          "lid_probe_intersection_mm3": 0.0,
+          "pcb_probe_intersection_mm3": 0.0,
+          "post_pcb_contact_z_mm": 32.0
+        },
+        {
+          "xy": [
+            -10.5,
+            -2.569000000000001
+          ],
+          "official_pcb_hole_diameter_mm": 2.2,
+          "printed_clearance_diameter_mm": 2.4,
+          "probe_diameter_mm": 2.39,
+          "lid_probe_intersection_mm3": 0.0,
+          "pcb_probe_intersection_mm3": 0.0,
+          "post_pcb_contact_z_mm": 32.0
+        },
+        {
+          "xy": [
+            10.5,
+            9.931
+          ],
+          "official_pcb_hole_diameter_mm": 2.2,
+          "printed_clearance_diameter_mm": 2.4,
+          "probe_diameter_mm": 2.39,
+          "lid_probe_intersection_mm3": 0.0,
+          "pcb_probe_intersection_mm3": 0.0,
+          "post_pcb_contact_z_mm": 32.0
+        },
+        {
+          "xy": [
+            10.5,
+            -2.569000000000001
+          ],
+          "official_pcb_hole_diameter_mm": 2.2,
+          "printed_clearance_diameter_mm": 2.4,
+          "probe_diameter_mm": 2.39,
+          "lid_probe_intersection_mm3": 0.0,
+          "pcb_probe_intersection_mm3": 0.0,
+          "post_pcb_contact_z_mm": 32.0
+        }
+      ],
+      "pitch_mm": [
+        21,
+        12.5
+      ],
+      "optical_axis_xy_mm": [
+        0,
+        -2.469000000000001
+      ],
+      "optical_axis_offset_above_lower_hole_row_mm": 0.1,
+      "official_mount_match": true,
+      "observed_circular_edges": [
+        {
+          "center_xyz_mm": [
+            -10.5,
+            -2.5689999999999977,
+            32.0
+          ],
+          "diameter_mm": 2.4
+        },
+        {
+          "center_xyz_mm": [
+            10.5,
+            -2.5689999999999977,
+            32.0
+          ],
+          "diameter_mm": 2.4
+        },
+        {
+          "center_xyz_mm": [
+            -10.5,
+            9.931000000000001,
+            31.999999999999996
+          ],
+          "diameter_mm": 2.4
+        },
+        {
+          "center_xyz_mm": [
+            10.5,
+            9.931000000000001,
+            31.999999999999996
+          ],
+          "diameter_mm": 2.4
+        },
+        {
+          "center_xyz_mm": [
+            -10.5,
+            -2.5689999999999964,
+            37.2
+          ],
+          "diameter_mm": 2.4
+        },
+        {
+          "center_xyz_mm": [
+            10.5,
+            -2.5689999999999964,
+            37.2
+          ],
+          "diameter_mm": 2.4
+        },
+        {
+          "center_xyz_mm": [
+            -10.5,
+            9.931000000000003,
+            37.2
+          ],
+          "diameter_mm": 2.4
+        },
+        {
+          "center_xyz_mm": [
+            10.5,
+            9.931000000000003,
+            37.2
+          ],
+          "diameter_mm": 2.4
+        }
+      ]
+    },
+    "camera_window": {
+      "opening_xy_mm": [
+        15.2,
+        21.0
+      ],
+      "opening_center_y_mm": -2.181,
+      "housing_xy_mm": [
+        12.8,
+        19.5
+      ],
+      "housing_lid_intersection_mm3": 0.0,
+      "housing_minimum_lid_gap_mm": 0.7499999999999947,
+      "nominal_x_clearance_each_side_mm": 1.1999999999999993,
+      "nominal_y_clearance_each_side_mm": 0.75,
+      "lens_lid_intersection_mm3": 0.0,
+      "lens_tip_z_mm": 39.98,
+      "lid_outer_z_mm": 39,
+      "lens_protrusion_mm": 0.98,
+      "smallest_post_to_window_x_gap_mm": 0.40000000000000036
+    },
+    "pi_mount_axes": {
+      "holes": [
+        {
+          "xy": [
+            -29.0,
+            -11.5
+          ],
+          "probe_diameter_mm": 2.89,
+          "base_probe_intersection_mm3": 0.0,
+          "support_top_z_mm": 8.0,
+          "pcb_underside_z_mm": 8.0
+        },
+        {
+          "xy": [
+            -29.0,
+            11.5
+          ],
+          "probe_diameter_mm": 2.89,
+          "base_probe_intersection_mm3": 0.0,
+          "support_top_z_mm": 8.0,
+          "pcb_underside_z_mm": 8.0
+        },
+        {
+          "xy": [
+            29.0,
+            -11.5
+          ],
+          "probe_diameter_mm": 2.89,
+          "base_probe_intersection_mm3": 0.0,
+          "support_top_z_mm": 8.0,
+          "pcb_underside_z_mm": 8.0
+        },
+        {
+          "xy": [
+            29.0,
+            11.5
+          ],
+          "probe_diameter_mm": 2.89,
+          "base_probe_intersection_mm3": 0.0,
+          "support_top_z_mm": 8.0,
+          "pcb_underside_z_mm": 8.0
+        }
+      ],
+      "pitch_mm": [
+        58,
+        23
+      ],
+      "printed_clearance_diameter_mm": 2.9,
+      "pcb_hole_diameter_assumed_mm": 2.75,
+      "post_to_nearest_lid_boss_surface_gap_mm": 3.130145812734648,
+      "minimum_pi_pcb_to_lid_boss_mm": 1.2008771254956883
+    },
+    "ports": {
+      "board_coordinate_transform": "official lower-left drawing x minus 32.5; connector edge at local Y=-15",
+      "hdmi_center_x_mm": -20.1,
+      "hdmi_opening_center_x_mm": -20.1,
+      "hdmi_center_matches": true,
+      "usb_otg_center_x_mm": 8.899999999999999,
+      "power_center_x_mm": 21.5,
+      "shared_usb_opening_x_range_mm": [
+        4,
+        32
+      ],
+      "both_usb_centers_inside_opening": true,
+      "connector_edge_to_inner_case_wall_mm": 7.0,
+      "csi_exit": "PCB right short edge +X; ribbon remains internal",
+      "micro_sd_access": "Left short side opening provided; card and finger clearances unverified",
+      "plug_shell_clearance": "Actual plugs not modeled; physical test required",
+      "pi_pcb_z_range_mm": [
+        8.0,
+        9.6
+      ],
+      "usb_opening_z_range_mm": [
+        5.5,
+        18.5
+      ],
+      "hdmi_opening_z_range_mm": [
+        5.5,
+        16.5
+      ]
+    },
+    "rear_hinge_expected_placement": {
+      "transform": "RotX(180 deg), foot mating face on pod outer floor Z=0; no translation",
+      "base_hinge_intersection_mm3": 0.0,
+      "base_hinge_distance_mm": 1.83697019872103e-15,
+      "hinge_pivot_xyz_mm": [
+        0,
+        0,
+        -32.0
+      ],
+      "fork_translation_xyz_mm": [
+        0,
+        0,
+        -63.0
+      ],
+      "fork_pivot_xyz_mm": [
+        0,
+        0,
+        -32.0
+      ],
+      "hinge_fork_intersection_mm3": 0.0,
+      "hinge_fork_minimum_gap_mm": 0.5999999999999996,
+      "fork_base_intersection_mm3": 0.0,
+      "fork_base_distance_mm": 22.0,
+      "hinge_hole_centers_xy_mm": [
+        [
+          -15.0,
+          -15.0
+        ],
+        [
+          -15.0,
+          15.0
+        ],
+        [
+          15.0,
+          -15.0
+        ],
+        [
+          15.0,
+          15.0
+        ]
+      ],
+      "floor_hole_axes_match": true,
+      "radial_pivot_clearance_mm": 0.25,
+      "scope": "Derived nominal placement; complete assembly and alternate tilt poses are checked separately by parent",
+      "floor_hole_axis_probes": [
+        {
+          "xy": [
+            -15.0,
+            -15.0
+          ],
+          "probe_diameter_mm": 3.39,
+          "base_intersection_mm3": 0.0,
+          "rear_hinge_intersection_mm3": 0.0
+        },
+        {
+          "xy": [
+            -15.0,
+            15.0
+          ],
+          "probe_diameter_mm": 3.39,
+          "base_intersection_mm3": 0.0,
+          "rear_hinge_intersection_mm3": 0.0
+        },
+        {
+          "xy": [
+            15.0,
+            -15.0
+          ],
+          "probe_diameter_mm": 3.39,
+          "base_intersection_mm3": 0.0,
+          "rear_hinge_intersection_mm3": 0.0
+        },
+        {
+          "xy": [
+            15.0,
+            15.0
+          ],
+          "probe_diameter_mm": 3.39,
+          "base_intersection_mm3": 0.0,
+          "rear_hinge_intersection_mm3": 0.0
+        }
+      ],
+      "hinge_fork_distance_mm": 0.5999999999999996
+    },
+    "full_mount_assembly": {
+      "status": "PASS",
+      "pose_degrees": {
+        "yaw": 0,
+        "pitch": 0
+      },
+      "assembly_facts": {
+        "label": "garage_track_ai_camera_prototype",
+        "valid": true,
+        "solid_count": 14,
+        "closed_shells": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "solid_volumes_mm3": [
+          23922.622462068484,
+          24113.474215774073,
+          16372.968277438655,
+          11031.27705781566,
+          42014.494240099564,
+          12166.304423173377,
+          15534.477970035923,
+          3081.9867288915643,
+          2256.4603186870245,
+          4968.0,
+          2167.5,
+          4320.0,
+          1248.0,
+          1248.0
+        ],
+        "bbox_min": [
+          -24.0,
+          -9.0,
+          -45.0
+        ],
+        "bbox_max": [
+          73.00000000000001,
+          105.98,
+          46.4
+        ],
+        "bbox_size": [
+          97.00000000000001,
+          114.98,
+          91.4
+        ]
+      },
+      "leaf_count": 14,
+      "pair_count_checked": 91,
+      "unexpected_solid_collisions": [],
+      "overlap_of_abstract_keepout_envelopes": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "intersection_mm3": 510.0
+        }
+      ],
+      "fork_pivot_world_xyz_mm": [
+        29.0,
+        34.0,
+        21.4
+      ],
+      "hinge_pivot_world_xyz_mm": [
+        29.0,
+        34.0,
+        21.400000000000002
+      ],
+      "pitch_axis_center_error_mm": 3.552713678800501e-15,
+      "optical_direction_world_xyz": [
+        2.4492935982947064e-16,
+        1.0,
+        0.0
+      ],
+      "lens_tip_world_xyz_mm": [
+        29.000000000000018,
+        105.98,
+        23.869
+      ],
+      "standing_vertical": "World Z is vertical; neutral optical direction is +Y",
+      "world_leaf_bounds": {
+        "front_track_jaw": {
+          "min": [
+            -24.0,
+            0.0,
+            -32.5
+          ],
+          "max": [
+            41.0,
+            6.0,
+            32.5
+          ]
+        },
+        "rear_track_jaw": {
+          "min": [
+            -24.0,
+            -9.0,
+            -32.5
+          ],
+          "max": [
+            41.0,
+            -3.0,
+            32.5
+          ]
+        },
+        "pan_arm": {
+          "min": [
+            11.0,
+            6.0,
+            -29.0
+          ],
+          "max": [
+            47.0,
+            52.0,
+            17.0
+          ]
+        },
+        "yaw_fork": {
+          "min": [
+            11.0,
+            16.0,
+            -9.6
+          ],
+          "max": [
+            47.0,
+            52.0,
+            31.4
+          ]
+        },
+        "pod_base": {
+          "min": [
+            -14.999999999999993,
+            65.99999999999999,
+            -3.6000000000000014
+          ],
+          "max": [
+            73.00000000000001,
+            102.00000000000001,
+            46.4
+          ]
+        },
+        "camera_lid": {
+          "min": [
+            -14.999999999999986,
+            98.0,
+            -3.600000000000006
+          ],
+          "max": [
+            73.00000000000001,
+            105.00000000000001,
+            46.39999999999999
+          ]
+        },
+        "rear_pitch_hinge": {
+          "min": [
+            9.000000000000005,
+            24.999999999999993,
+            0.3999999999999986
+          ],
+          "max": [
+            49.00000000000001,
+            66.0,
+            42.4
+          ]
+        },
+        "reference_zero2w_pcb_envelope": {
+          "min": [
+            -3.4999999999999893,
+            74.0,
+            6.399999999999999
+          ],
+          "max": [
+            61.500000000000014,
+            75.60000000000001,
+            36.4
+          ]
+        },
+        "reference_imx500_camera_envelope": {
+          "min": [
+            16.500000000000014,
+            94.13,
+            9.468999999999998
+          ],
+          "max": [
+            41.500000000000014,
+            105.98,
+            33.331
+          ]
+        },
+        "assumed_pi_component_keepout": {
+          "min": [
+            2.0000000000000107,
+            75.59999999999998,
+            9.899999999999999
+          ],
+          "max": [
+            56.000000000000014,
+            79.6,
+            32.9
+          ]
+        },
+        "assumed_gpio_header_keepout": {
+          "min": [
+            3.5000000000000107,
+            75.59999999999998,
+            7.399999999999999
+          ],
+          "max": [
+            54.500000000000014,
+            84.1,
+            12.399999999999999
+          ]
+        },
+        "illustrative_flat_lip_not_measured_track": {
+          "min": [
+            -24.0,
+            -2.5,
+            -45.0
+          ],
+          "max": [
+            0.0,
+            -0.5,
+            45.0
+          ]
+        },
+        "contact_padding_0": {
+          "min": [
+            -24.0,
+            -0.5,
+            -26.0
+          ],
+          "max": [
+            0.0,
+            0.5,
+            26.0
+          ]
+        },
+        "contact_padding_rear3": {
+          "min": [
+            -24.0,
+            -3.5,
+            -26.0
+          ],
+          "max": [
+            0.0,
+            -2.5,
+            26.0
+          ]
+        }
+      },
+      "m4_arm_attachment": {
+        "axis_world_x_mm": 29.0,
+        "axis_world_z_mm": [
+          -21.0,
+          9.0
+        ],
+        "matching_front_jaw_native_y_mm": [
+          21.0,
+          -9.0
+        ],
+        "shaft_axis_probes": [
+          {
+            "world_z_mm": -21.0,
+            "front_jaw_probe_intersection_mm3": 0.0,
+            "arm_probe_intersection_mm3": 0.0
+          },
+          {
+            "world_z_mm": 9.0,
+            "front_jaw_probe_intersection_mm3": 0.0,
+            "arm_probe_intersection_mm3": 0.0
+          }
+        ],
+        "head_and_driver_probes": [
+          {
+            "kind": "assumed_M4_head",
+            "center_xyz_mm": [
+              29.0,
+              11.0,
+              -21.0
+            ],
+            "diameter_mm": 8,
+            "length_mm": 4,
+            "intersections_mm3": {
+              "front_track_jaw": 0.0,
+              "rear_track_jaw": 0.0,
+              "pan_arm": 0.0,
+              "yaw_fork": 0.0,
+              "pod_base": 0.0,
+              "camera_lid": 0.0,
+              "rear_pitch_hinge": 0.0
+            }
+          },
+          {
+            "kind": "straight_driver_local_access",
+            "center_xyz_mm": [
+              29.0,
+              11.0,
+              -21.0
+            ],
+            "diameter_mm": 6,
+            "length_mm": 25,
+            "intersections_mm3": {
+              "front_track_jaw": 0.0,
+              "rear_track_jaw": 0.0,
+              "pan_arm": 0.0,
+              "yaw_fork": 0.0,
+              "pod_base": 0.0,
+              "camera_lid": 0.0,
+              "rear_pitch_hinge": 0.0
+            }
+          },
+          {
+            "kind": "assumed_M4_head",
+            "center_xyz_mm": [
+              29.0,
+              11.0,
+              9.0
+            ],
+            "diameter_mm": 8,
+            "length_mm": 4,
+            "intersections_mm3": {
+              "front_track_jaw": 0.0,
+              "rear_track_jaw": 0.0,
+              "pan_arm": 0.0,
+              "yaw_fork": 0.0,
+              "pod_base": 0.0,
+              "camera_lid": 0.0,
+              "rear_pitch_hinge": 0.0
+            }
+          },
+          {
+            "kind": "straight_driver_local_access",
+            "center_xyz_mm": [
+              29.0,
+              11.0,
+              9.0
+            ],
+            "diameter_mm": 6,
+            "length_mm": 25,
+            "intersections_mm3": {
+              "front_track_jaw": 0.0,
+              "rear_track_jaw": 0.0,
+              "pan_arm": 0.0,
+              "yaw_fork": 0.0,
+              "pod_base": 0.0,
+              "camera_lid": 0.0,
+              "rear_pitch_hinge": 0.0
+            }
+          }
+        ],
+        "head_dimensions_are_assumptions": true,
+        "access_scope": "Local 25 mm straight-driver approach checked; not a claim for every tool or post-assembly service path. Install attachment hardware before obstructing parts if necessary."
+      },
+      "m4_clamp_access": {
+        "bolt_axis_x_mm": 6.0,
+        "arm_left_edge_x_mm": 11.0,
+        "axis_to_arm_edge_mm": 5.0,
+        "envelope_tests": [
+          {
+            "kind": "assumed_M4_clamp_head",
+            "world_z_mm": -24,
+            "diameter_mm": 8,
+            "length_mm": 4,
+            "arm_overlap_mm3": 0.0
+          },
+          {
+            "kind": "assumed_washer",
+            "world_z_mm": -24,
+            "diameter_mm": 9,
+            "length_mm": 1,
+            "arm_overlap_mm3": 0.0
+          },
+          {
+            "kind": "short_local_driver_access",
+            "world_z_mm": -24,
+            "diameter_mm": 8,
+            "length_mm": 25,
+            "arm_overlap_mm3": 0.0
+          },
+          {
+            "kind": "assumed_M4_clamp_head",
+            "world_z_mm": 24,
+            "diameter_mm": 8,
+            "length_mm": 4,
+            "arm_overlap_mm3": 0.0
+          },
+          {
+            "kind": "assumed_washer",
+            "world_z_mm": 24,
+            "diameter_mm": 9,
+            "length_mm": 1,
+            "arm_overlap_mm3": 0.0
+          },
+          {
+            "kind": "short_local_driver_access",
+            "world_z_mm": 24,
+            "diameter_mm": 8,
+            "length_mm": 25,
+            "arm_overlap_mm3": 0.0
+          }
+        ],
+        "washer_to_arm_edge_nominal_mm": 0.5
+      },
+      "track_fit_limits": {
+        "jaw_overall_width_mm": 65.0,
+        "nominal_sheet_mm": 2,
+        "jaw_thickness_mm": 6.0,
+        "nominal_pad_thickness_each_mm": 1,
+        "pad_recess_each_mm": 0.5,
+        "rear_projection_behind_sheet_mm": 6.5,
+        "practical_rear_jaw_allowance_mm": 7,
+        "bolt_tip_and_tool_allowance_additional": true,
+        "real_track_profile_not_verified": true,
+        "user_65_mm_dimension_still_needs_clarification": true
+      },
+      "m4_probe_max_overlap_mm3": 0.0,
+      "hinge_pivot_parameter_mm": 32.0
+    }
+  },
+  "limitations": [
+    "Camera and Pi board shapes are dimension-based reference envelopes, not vendor STEP.",
+    "Pi PCB thickness 1.6 mm, PCB hole diameter 2.75 mm, component keepout and fitted GPIO header envelope are assumptions.",
+    "Camera front/rear component envelopes interpret the approximate manufacturer drawing; physical fit is unverified.",
+    "Screw heads, nuts, washers, connector plugs and ribbon loop are not modeled; this is not a clearance claim for purchased hardware.",
+    "No physical hardware, slicing, printing, training or thermal/strength testing was performed.",
+    "No primary STEP geometry was created or updated by this check, so no new snapshot/viewer handoff applies; parent owns generated model review.",
+    "Complete assembly neutral static pose checked. No moving sweep or alternate-pose result is included here; parent owns other static pose checks.",
+    "M4 head/washer/driver dimensions are explicit test envelopes, not verified purchased hardware. Required rear track clearance and bolt-end projection remain physical-fit conditions."
+  ],
+  "validation_method": "Direct build123d/OCC BRep construction, topology/closed-shell/signed-volume checks, Boolean intersections, minimum distances, circular-edge observations and axial clearance probes. Full CAD CLI and visual snapshots owned by parent.",
+  "source_hashes": {
+    "cad/camera_mount/pod_parts.py": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437",
+    "cad/camera_mount/track_parts.py": "9a6e59e3532172ba2064bb1ba48d8263cd93d93ea2052c893af8da511898781e",
+    "cad/camera_mount/camera_assemblies.py": "1bd21797bcb747ced86950919e59c37b5a4ccba845177e41227cca40182ffe4d",
+    "cad/camera_mount/mount_assembly.step.py": "5a0ab65e30f9031990e42258f6e0be59f5b51420dbc81420396d65e94417d011"
+  }
+}

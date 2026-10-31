@@ -1,0 +1,92 @@
+{
+  "generated_at_utc": "2026-10-31T00:43:14.284359+00:00",
+  "scope": "Read-only static BRep dimensions and saved STEP/STL comparison of the single 50 mm coupon; no slicing, printing, physical force or fit prediction.",
+  "source_sha256": {
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\fit50_50_0.step.py": "cead2b85d08ca40f8cf06d1a8c7f9914c808a15f7527632125946b723481a269",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\pushon_parts.py": "1b383dffcc07a29884dd7077933946493f4a962a1133201df9d8d6eb624d8691",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\modular_parts.py": "8e0f39ac1ba8405d706748890a686847d24bfe1e939976a2d2e4967e13dcda45",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\pod_parts.py": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437"
+  },
+  "geometry": {
+    "valid": true,
+    "solid_count": 1,
+    "solid_volumes_mm3": [
+      5088.92157456608
+    ],
+    "all_shells_closed": true,
+    "bbox_min_mm": [
+      -30.099999999999998,
+      -5.1,
+      0.0
+    ],
+    "bbox_max_mm": [
+      30.099999999999998,
+      24.0,
+      12.0
+    ],
+    "bbox_size_mm": [
+      60.199999999999996,
+      29.1,
+      12.0
+    ]
+  },
+  "exports": {
+    "saved_step_valid": true,
+    "step_source_max_bound_delta_mm": 3.552713678800501e-15,
+    "stl_source_max_bound_delta_mm": 3.814697286941282e-07,
+    "stl_watertight": true,
+    "stl_winding_consistent": true,
+    "stl_volume_mm3": 5088.308174321345,
+    "stl_triangle_count": 1076
+  },
+  "contact_rib_section": {
+    "y_mm": 16.5,
+    "z_mm": 6,
+    "solid_intervals_x_mm": [
+      [
+        -27.599999999999994,
+        -25.0
+      ],
+      [
+        25.0,
+        27.599999999999994
+      ]
+    ],
+    "clear_span_mm": 50.0,
+    "left_section_thickness_mm": 2.5999999999999943,
+    "right_section_thickness_mm": 2.5999999999999943
+  },
+  "straight_wall_section": {
+    "y_mm": 10,
+    "z_mm": 6,
+    "solid_intervals_x_mm": [
+      [
+        -27.599999999999994,
+        -25.200000000000003
+      ],
+      [
+        25.200000000000003,
+        27.599999999999994
+      ]
+    ],
+    "clear_span_mm": 50.400000000000006,
+    "left_section_thickness_mm": 2.3999999999999915,
+    "right_section_thickness_mm": 2.3999999999999915
+  },
+  "checks": {
+    "single_valid_closed_positive_solid": true,
+    "actual_contact_opening_50_mm": true,
+    "actual_hard_opening_50_4_mm": true,
+    "actual_straight_arm_wall_2_4_mm": true,
+    "overall_60_2_by_29_1_by_12_mm": true,
+    "bed_min_z_zero": true,
+    "sources_unchanged_during_review": true,
+    "saved_step_valid_and_source_bounds_match": true,
+    "watertight_positive_stl_and_bounds_match": true
+  },
+  "all_checks_passed": true,
+  "limitations": [
+    "50 mm is the unflexed contact opening, not the overall part width.",
+    "Physical printed tolerance, track profile and retention force remain unverified."
+  ]
+}

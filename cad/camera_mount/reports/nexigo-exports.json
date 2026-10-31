@@ -1,0 +1,279 @@
+{
+  "generated_at_utc": "2026-10-31T21:16:05.162306+00:00",
+  "scope": "Static source/STEP/STL export checks; no physical fit, load test or slicing.",
+  "source_sha256": {
+    "nexigo_clip50.step.py": "4bba4d3af55299baa9e0c488923689f52705123d51377888be11723b2adcfe8b",
+    "nexigo_arm.step.py": "66df80271d80bc56ec42cc1a5cd9924d94f6e8a54274a7b64334d203a1aa082b",
+    "nexigo_platform.step.py": "35a330c0c717c9dd36f7580d1a113c3f5c2ed570470c86f9c2ebcf2eba3169c7",
+    "nexigo_assembly.step.py": "194094d2ef7d7eb39999d26dea887fa3c1869b87b303e0a2e0f88abe161502ea",
+    "nexigo_camera_review.step.py": "77e0459e1b75a5c1ed700ac6d7365905a654f541860d69332874a65c701a9bd2",
+    "nexigo_parts.py": "3abba64a4c1998806a536a3ebfe460014791945e0d60c9aca3119e7d027b911c",
+    "pushon_parts.py": "1b383dffcc07a29884dd7077933946493f4a962a1133201df9d8d6eb624d8691",
+    "modular_parts.py": "8e0f39ac1ba8405d706748890a686847d24bfe1e939976a2d2e4967e13dcda45",
+    "pod_parts.py": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437",
+    "verify_nexigo_exports.py": "cc1685bd2c1ba674d2a554045143780b96c7b133210527718d26902085d32431"
+  },
+  "sources_unchanged_during_review": true,
+  "models": [
+    {
+      "name": "nexigo_clip50",
+      "source_bounds_mm": [
+        [
+          -55.0000001,
+          -13.200000000000001,
+          -1e-07
+        ],
+        [
+          55.0000001,
+          24.0000001,
+          65.0000001
+        ]
+      ],
+      "saved_step_bounds_mm": [
+        [
+          -55.0000001,
+          -13.2,
+          -1e-07
+        ],
+        [
+          55.0000001,
+          24.000000100000204,
+          65.0000001
+        ]
+      ],
+      "source_solid_count": 1,
+      "saved_step_solid_count": 1,
+      "saved_step_source_bound_delta_mm": 2.0250467969162855e-13,
+      "stl_bounds_mm": [
+        [
+          -55.0,
+          -13.199999809265137,
+          0.0
+        ],
+        [
+          55.0,
+          24.0,
+          65.0
+        ]
+      ],
+      "stl_step_bound_delta_mm": 1.9073486257070726e-07,
+      "stl_volume_mm3": 73807.59627181849,
+      "stl_triangles": 7598,
+      "saved_step_volume_mm3": 73811.87776409792,
+      "print_min_z_mm": -1e-07,
+      "checks": {
+        "source_and_saved_step_valid": true,
+        "source_and_saved_closed_shells": true,
+        "expected_source_and_saved_solid_count": true,
+        "source_and_saved_positive_solids": true,
+        "saved_step_source_bounds_match_1e_minus5_mm": true,
+        "source_and_step_print_min_z_zero": true,
+        "stl_watertight": true,
+        "stl_winding_consistent": true,
+        "stl_positive_volume": true,
+        "stl_step_bounds_match_0p04_mm": true,
+        "stl_print_min_z_zero": true
+      },
+      "ok": true
+    },
+    {
+      "name": "nexigo_arm",
+      "source_bounds_mm": [
+        [
+          -55.0,
+          -112.45584412271572,
+          0.0
+        ],
+        [
+          144.0,
+          -12.0,
+          45.0
+        ]
+      ],
+      "saved_step_bounds_mm": [
+        [
+          -55.0,
+          -112.4558441227,
+          0.0
+        ],
+        [
+          144.0,
+          -12.0,
+          45.0
+        ]
+      ],
+      "source_solid_count": 1,
+      "saved_step_solid_count": 1,
+      "saved_step_source_bound_delta_mm": 1.5717205315013416e-11,
+      "stl_bounds_mm": [
+        [
+          -55.0,
+          -112.45584106445312,
+          0.0
+        ],
+        [
+          144.0,
+          -12.0,
+          45.0
+        ]
+      ],
+      "stl_step_bound_delta_mm": 3.0582468752982095e-06,
+      "stl_volume_mm3": 95644.79966632758,
+      "stl_triangles": 4636,
+      "saved_step_volume_mm3": 95644.77907979545,
+      "print_min_z_mm": 0.0,
+      "checks": {
+        "source_and_saved_step_valid": true,
+        "source_and_saved_closed_shells": true,
+        "expected_source_and_saved_solid_count": true,
+        "source_and_saved_positive_solids": true,
+        "saved_step_source_bounds_match_1e_minus5_mm": true,
+        "source_and_step_print_min_z_zero": true,
+        "stl_watertight": true,
+        "stl_winding_consistent": true,
+        "stl_positive_volume": true,
+        "stl_step_bounds_match_0p04_mm": true,
+        "stl_print_min_z_zero": true
+      },
+      "ok": true
+    },
+    {
+      "name": "nexigo_platform",
+      "source_bounds_mm": [
+        [
+          -30.0,
+          -22.0,
+          -2.6942229581241772e-15
+        ],
+        [
+          30.0,
+          22.0,
+          27.0
+        ]
+      ],
+      "saved_step_bounds_mm": [
+        [
+          -30.0,
+          -22.0,
+          -2.6942229581234e-15
+        ],
+        [
+          30.0,
+          22.0,
+          27.0
+        ]
+      ],
+      "source_solid_count": 1,
+      "saved_step_solid_count": 1,
+      "saved_step_source_bound_delta_mm": 7.770279916426966e-28,
+      "stl_bounds_mm": [
+        [
+          -30.0,
+          -22.0,
+          -2.6942229168686917e-15
+        ],
+        [
+          30.0,
+          22.0,
+          27.0
+        ]
+      ],
+      "stl_step_bound_delta_mm": 4.1254708506101336e-23,
+      "stl_volume_mm3": 19683.773470878794,
+      "stl_triangles": 1472,
+      "saved_step_volume_mm3": 19686.17947357225,
+      "print_min_z_mm": -2.6942229581234e-15,
+      "checks": {
+        "source_and_saved_step_valid": true,
+        "source_and_saved_closed_shells": true,
+        "expected_source_and_saved_solid_count": true,
+        "source_and_saved_positive_solids": true,
+        "saved_step_source_bounds_match_1e_minus5_mm": true,
+        "source_and_step_print_min_z_zero": true,
+        "stl_watertight": true,
+        "stl_winding_consistent": true,
+        "stl_positive_volume": true,
+        "stl_step_bounds_match_0p04_mm": true,
+        "stl_print_min_z_zero": true
+      },
+      "ok": true
+    },
+    {
+      "name": "nexigo_assembly",
+      "source_bounds_mm": [
+        [
+          -55.0000001,
+          -112.45584412271572,
+          -1e-07
+        ],
+        [
+          152.0,
+          24.0000001,
+          65.0000001
+        ]
+      ],
+      "saved_step_bounds_mm": [
+        [
+          -55.0000001,
+          -112.4558441227,
+          -1e-07
+        ],
+        [
+          152.0,
+          24.000000100000204,
+          65.0000001
+        ]
+      ],
+      "source_solid_count": 3,
+      "saved_step_solid_count": 3,
+      "saved_step_source_bound_delta_mm": 1.5717205315013416e-11,
+      "checks": {
+        "source_and_saved_step_valid": true,
+        "source_and_saved_closed_shells": true,
+        "expected_source_and_saved_solid_count": true,
+        "source_and_saved_positive_solids": true,
+        "saved_step_source_bounds_match_1e_minus5_mm": true
+      },
+      "ok": true
+    },
+    {
+      "name": "nexigo_camera_review",
+      "source_bounds_mm": [
+        [
+          -55.0000001,
+          -112.45584412271572,
+          -1e-07
+        ],
+        [
+          185.0,
+          24.0000001,
+          85.53300858899107
+        ]
+      ],
+      "saved_step_bounds_mm": [
+        [
+          -55.0000001,
+          -112.4558441227,
+          -1e-07
+        ],
+        [
+          185.0,
+          24.000000100000204,
+          85.53300858899107
+        ]
+      ],
+      "source_solid_count": 5,
+      "saved_step_solid_count": 5,
+      "saved_step_source_bound_delta_mm": 1.5717205315013416e-11,
+      "checks": {
+        "source_and_saved_step_valid": true,
+        "source_and_saved_closed_shells": true,
+        "expected_source_and_saved_solid_count": true,
+        "source_and_saved_positive_solids": true,
+        "saved_step_source_bounds_match_1e_minus5_mm": true
+      },
+      "ok": true
+    }
+  ],
+  "ok": true
+}

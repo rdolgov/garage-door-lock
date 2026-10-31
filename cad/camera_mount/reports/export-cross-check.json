@@ -1,0 +1,291 @@
+{
+  "ok": true,
+  "models": [
+    {
+      "name": "front_jaw",
+      "source_step_bounds_match_0p00001mm": true,
+      "inspector_bounds_match_0p04mm": true,
+      "bounds_mm": [
+        [
+          -24.0,
+          -32.5,
+          0.0
+        ],
+        [
+          41.0,
+          32.5,
+          6.0
+        ]
+      ],
+      "step_valid": true,
+      "bed_z_mm": 0.0,
+      "stl_watertight": true,
+      "stl_winding_consistent": true,
+      "step_volume_mm3": 23922.622462068543,
+      "stl_volume_mm3": 23923.084467658715,
+      "stl_faces": 1612
+    },
+    {
+      "name": "rear_jaw",
+      "source_step_bounds_match_0p00001mm": true,
+      "inspector_bounds_match_0p04mm": true,
+      "bounds_mm": [
+        [
+          -24.0,
+          -32.5,
+          0.0
+        ],
+        [
+          41.0,
+          32.5,
+          6.0
+        ]
+      ],
+      "step_valid": true,
+      "bed_z_mm": 0.0,
+      "stl_watertight": true,
+      "stl_winding_consistent": true,
+      "step_volume_mm3": 24113.474215774106,
+      "stl_volume_mm3": 24113.619985409332,
+      "stl_faces": 1100
+    },
+    {
+      "name": "lip_fit_gauge",
+      "source_step_bounds_match_0p00001mm": true,
+      "inspector_bounds_match_0p04mm": true,
+      "bounds_mm": [
+        [
+          0.0,
+          -9.0,
+          0.0
+        ],
+        [
+          15.0,
+          9.0,
+          65.0
+        ]
+      ],
+      "step_valid": true,
+      "bed_z_mm": 0.0,
+      "stl_watertight": true,
+      "stl_winding_consistent": true,
+      "step_volume_mm3": 15876.0,
+      "stl_volume_mm3": 15876.0,
+      "stl_faces": 28
+    },
+    {
+      "name": "pan_arm",
+      "source_step_bounds_match_0p00001mm": true,
+      "inspector_bounds_match_0p04mm": true,
+      "bounds_mm": [
+        [
+          -18.0,
+          -17.0,
+          0.0
+        ],
+        [
+          18.0,
+          29.0,
+          46.0
+        ]
+      ],
+      "step_valid": true,
+      "bed_z_mm": 0.0,
+      "stl_watertight": true,
+      "stl_winding_consistent": true,
+      "step_volume_mm3": 16372.96827743886,
+      "stl_volume_mm3": 16366.992309660118,
+      "stl_faces": 1248
+    },
+    {
+      "name": "pan_tilt_fork",
+      "source_step_bounds_match_0p00001mm": true,
+      "inspector_bounds_match_0p04mm": true,
+      "bounds_mm": [
+        [
+          -18.0,
+          -18.0,
+          0.0
+        ],
+        [
+          18.0,
+          18.0,
+          41.0
+        ]
+      ],
+      "step_valid": true,
+      "bed_z_mm": 0.0,
+      "stl_watertight": true,
+      "stl_winding_consistent": true,
+      "step_volume_mm3": 11031.277057815985,
+      "stl_volume_mm3": 11019.69118836069,
+      "stl_faces": 1296
+    },
+    {
+      "name": "rear_hinge",
+      "source_step_bounds_match_0p00001mm": true,
+      "inspector_bounds_match_0p04mm": true,
+      "bounds_mm": [
+        [
+          -20.0,
+          -21.0,
+          0.0
+        ],
+        [
+          20.0,
+          21.0,
+          41.0
+        ]
+      ],
+      "step_valid": true,
+      "bed_z_mm": 0.0,
+      "stl_watertight": true,
+      "stl_winding_consistent": true,
+      "step_volume_mm3": 15534.47797003616,
+      "stl_volume_mm3": 15532.09622287379,
+      "stl_faces": 1688
+    },
+    {
+      "name": "pod_base",
+      "source_step_bounds_match_0p00001mm": true,
+      "inspector_bounds_match_0p04mm": true,
+      "bounds_mm": [
+        [
+          -44.0,
+          -25.0,
+          0.0
+        ],
+        [
+          44.0,
+          25.0,
+          36.0
+        ]
+      ],
+      "step_valid": true,
+      "bed_z_mm": 0.0,
+      "stl_watertight": true,
+      "stl_winding_consistent": true,
+      "step_volume_mm3": 42014.4942401045,
+      "stl_volume_mm3": 42005.36595316864,
+      "stl_faces": 5272
+    },
+    {
+      "name": "pod_lid",
+      "source_step_bounds_match_0p00001mm": true,
+      "inspector_bounds_match_0p04mm": true,
+      "bounds_mm": [
+        [
+          -44.0,
+          -25.000000000000004,
+          -2.5717582782086997e-15
+        ],
+        [
+          44.0,
+          24.999999999999996,
+          7.0
+        ]
+      ],
+      "step_valid": true,
+      "bed_z_mm": -3.1086244689504383e-15,
+      "stl_watertight": true,
+      "stl_winding_consistent": true,
+      "step_volume_mm3": 12166.30442317376,
+      "stl_volume_mm3": 12166.089161882672,
+      "stl_faces": 5208
+    },
+    {
+      "name": "mount_assembly",
+      "source_step_bounds_match_0p00001mm": true,
+      "inspector_bounds_match_0p04mm": true,
+      "bounds_mm": [
+        [
+          -24.0,
+          -9.0,
+          -45.0
+        ],
+        [
+          73.00000000000001,
+          105.97999999999999,
+          46.4
+        ]
+      ],
+      "step_valid": true
+    },
+    {
+      "name": "pod_assembly",
+      "source_step_bounds_match_0p00001mm": true,
+      "inspector_bounds_match_0p04mm": true,
+      "bounds_mm": [
+        [
+          -44.0,
+          -25.0,
+          -41.0
+        ],
+        [
+          44.0,
+          25.000000000000007,
+          39.98
+        ]
+      ],
+      "step_valid": true
+    },
+    {
+      "name": "parts_review",
+      "source_step_bounds_match_0p00001mm": true,
+      "inspector_bounds_match_0p04mm": true,
+      "bounds_mm": [
+        [
+          -139.0,
+          -104.0,
+          -2.5717582782086997e-15
+        ],
+        [
+          114.0,
+          101.0,
+          65.0
+        ]
+      ],
+      "step_valid": true
+    }
+  ],
+  "sha256": {
+    "camera_assemblies.py": "1bd21797bcb747ced86950919e59c37b5a4ccba845177e41227cca40182ffe4d",
+    "check_exports.py": "fdb6b75eede1ba62d3db5d5d72407ba7a43e5dbaaa4f27467f7295e5324d91e5",
+    "front_jaw.step": "a781f33647dfbab095447b58b12647773c8daca9cde60570cb865679d055d432",
+    "front_jaw.step.py": "e1cd8dae44f89c550259e26a831f0c616e0e63305913b881e071d714de553023",
+    "front_jaw.stl": "0fdda42c5fd487a81c5655c5031a63e2649eda219002c3079b9fd351acc56df0",
+    "lip_fit_gauge.step": "37597caed5afc3a6eb04425066423ccd148a796b7e347908fc5943f0829da04f",
+    "lip_fit_gauge.step.py": "d42a7b7f0712a93a442b49e2e3d23482eb8f5b44f5cc11337cf947bc87e901b2",
+    "lip_fit_gauge.stl": "4da5934f75c65e34904b331bc3aefabaa63cc1cd54c18e714c7fb37ef2dae10e",
+    "mount_assembly.step": "a44422ebbb702e1373cbd2e2330abce3c769da5cdad30c298db4954a7b232a42",
+    "mount_assembly.step.py": "5a0ab65e30f9031990e42258f6e0be59f5b51420dbc81420396d65e94417d011",
+    "mount_assembly.stl": "cd970240ae2ead20532b55723853d9b825346eb3866565ce7039813e0d9d7ae0",
+    "pan_arm.step": "52db6463c3517fa8bc933eab16c8e7db34c8122020f434a5aff9d5738472c65c",
+    "pan_arm.step.py": "27cc07f12eba610aa8c7ef9c9d39eb3cfaa1c8acf072f476f2aac10889956fe9",
+    "pan_arm.stl": "ad787e0a717d8c43487ebbb9ee4d047eb8d027f7da1918ca23344f254922d51a",
+    "pan_tilt_fork.step": "59070158d0f263a89e394fc4f6e66419bdbff9317a5b2a1ad4ae37788c4f1835",
+    "pan_tilt_fork.step.py": "c1aeeac8bbcaa4e59090182ef8eb16ba5250ccbcc65866b264a17ba0c7eb0f50",
+    "pan_tilt_fork.stl": "cb02c31c414a5c961f56c03ee9f99a596492a13ffd81131a8e9954276fed595e",
+    "parts_review.step": "df06544f42d8a3ea12302c905d51a78d28e18d3a7a9943595913156e86146878",
+    "parts_review.step.py": "adc81df29ec808e61dd207524f83118335407342c808b950973f729b8add4e61",
+    "parts_review.stl": "dbb1b289796a652ab9d8d771dbfb23f1212ebd7d4f780887f589c64bda3a9fb4",
+    "pod_assembly.step": "bb2c5aadf74f4e684dbe5a020e4c4ae45de7b179abb315e837eb6fd1f590214e",
+    "pod_assembly.step.py": "c0b45e7923f6db18fd0bfcc396aeb017d9e201ee7bf7be5e84920132913f4789",
+    "pod_assembly.stl": "b971a68ece6ef00624fd618ec5f0750eebee0cd1deb000f3d1cc92e5716e7ad2",
+    "pod_base.step": "9df8a91538320aa8986b9dd12f8c92edabf28593c6097a70a7e9b983ba0e9479",
+    "pod_base.step.py": "8f96d6a356f4494982c0ad17e3922212e967f48668885b6beccbd91d58380fa8",
+    "pod_base.stl": "0ee89bc270bb5e72cd0cdc85bf79a6391fa4ab6cfe6ec2cb36145838ff2fcf9b",
+    "pod_lid.step": "4cf6230969f707c2ab0c31d84e5fb967f05645b501df348f1e75d0f14334f0e0",
+    "pod_lid.step.py": "56496b20996b9cd2a3476630a64e34b3588652a216cecb6b96fdfde4ba75de83",
+    "pod_lid.stl": "e2944ffd6f53d3422da83b94ded68f45e170b81268d51cd1e0f07d080f5ab34d",
+    "pod_parts.py": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437",
+    "rear_hinge.step": "cf175bc9abb1e4aea9938b80ae130a9c3fa4e4eb668b248418492e566ecf8e04",
+    "rear_hinge.step.py": "15a500b44a05f597537d382bc62711f9217a16e6034edb41a85fdd45ab7451ed",
+    "rear_hinge.stl": "6b0fdf4e66408d0810106ee4fd20342d3e0c6c188b0203f929f723c97f7dee1f",
+    "rear_jaw.step": "d8aa8eb20e544f3149e83d680e138dae0fd8dd1e989a81ebc1127d7cb5fb4306",
+    "rear_jaw.step.py": "17f558d3a360f9d74f0aadeea005a2e59f95d3404d2235014696e6da3e124e6f",
+    "rear_jaw.stl": "81e4f5809eaf46d0e2e2380e11452575707299932223d929d9e6a6d211e030c4",
+    "review_models.py": "6ea103b0e7dfc5e40a5fe4a30e2cbf5dd3c66fb785042bcde6d310f2d2056e84",
+    "track_parts.py": "9a6e59e3532172ba2064bb1ba48d8263cd93d93ea2052c893af8da511898781e"
+  }
+}

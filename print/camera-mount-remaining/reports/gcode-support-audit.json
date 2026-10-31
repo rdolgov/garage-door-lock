@@ -1,0 +1,803 @@
+{
+  "gcode": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-remaining\\slice-check-v2\\plate_1.gcode",
+  "sha256": "8aa3663fc9c3b8bbe103f38639c464c9b99a975ea6f9ecbe453b2eb0a128d5b9",
+  "native_slice_return_code": 0,
+  "native_warning_message": "",
+  "gcode_header": {
+    "time": "model printing time: 4h 14m 39s; total estimated time: 4h 19m 48s",
+    "layers": 325,
+    "weight_g": 147.94
+  },
+  "actual_native_machine_bounds": {
+    "x": [
+      0,
+      256
+    ],
+    "y": [
+      0,
+      256
+    ],
+    "z": [
+      0,
+      261.0
+    ]
+  },
+  "main_print_extrusion_bounds_mm": [
+    [
+      28.71,
+      38.254,
+      0.2
+    ],
+    [
+      227.29,
+      218.29,
+      65.0
+    ]
+  ],
+  "all_absolute_G0_G1_G2_G3_sampled_path_bounds_mm": [
+    [
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      227.488,
+      220.333,
+      112.5
+    ]
+  ],
+  "feature_extrusion_move_counts": {
+    "Support": 22069,
+    "Inner wall": 59557,
+    "Outer wall": 28694,
+    "Gap infill": 5386,
+    "Bottom surface": 1236,
+    "Internal solid infill": 10534,
+    "Sparse infill": 448256,
+    "Floating vertical shell": 2472,
+    "Top surface": 2185,
+    "Overhang wall": 269,
+    "Bridge": 2981,
+    "Support interface": 976
+  },
+  "support_extrusion_bounds_mm": [
+    [
+      29.6376,
+      116.9842,
+      0.2
+    ],
+    [
+      193.8266,
+      200.8733,
+      62.2
+    ]
+  ],
+  "requested_clip_ledge_zone": {
+    "x": [
+      77,
+      179
+    ],
+    "y": [
+      182.5,
+      189.4
+    ],
+    "z": [
+      0,
+      10.5
+    ]
+  },
+  "support_extrusion_in_requested_zone": {
+    "confirmed": true,
+    "bounds_mm": [
+      [
+        77.0,
+        182.5,
+        0.2
+      ],
+      [
+        179.0,
+        188.95,
+        10.4
+      ]
+    ],
+    "interface_bounds_mm": [
+      [
+        77.0,
+        182.5,
+        10.0
+      ],
+      [
+        179.0,
+        188.928,
+        10.4
+      ]
+    ],
+    "layers_with_positive_extrusion": 52,
+    "xy_path_length_mm": 16670.01,
+    "filament_e_mm": 521.08,
+    "by_z": [
+      {
+        "z": 0.2,
+        "moves": 341,
+        "xy_length_mm": 1356.1,
+        "filament_e_mm": 50.508,
+        "example_lines": [
+          1127,
+          1128
+        ]
+      },
+      {
+        "z": 0.4,
+        "moves": 46,
+        "xy_length_mm": 207.34,
+        "filament_e_mm": 6.371,
+        "example_lines": [
+          3722,
+          3735
+        ]
+      },
+      {
+        "z": 0.6,
+        "moves": 46,
+        "xy_length_mm": 213.32,
+        "filament_e_mm": 6.555,
+        "example_lines": [
+          5452,
+          5453
+        ]
+      },
+      {
+        "z": 0.8,
+        "moves": 52,
+        "xy_length_mm": 216.93,
+        "filament_e_mm": 6.666,
+        "example_lines": [
+          7955,
+          7968
+        ]
+      },
+      {
+        "z": 1.0,
+        "moves": 53,
+        "xy_length_mm": 225.5,
+        "filament_e_mm": 6.93,
+        "example_lines": [
+          12362,
+          12363
+        ]
+      },
+      {
+        "z": 1.2,
+        "moves": 54,
+        "xy_length_mm": 241.37,
+        "filament_e_mm": 7.417,
+        "example_lines": [
+          18017,
+          18019
+        ]
+      },
+      {
+        "z": 1.4,
+        "moves": 58,
+        "xy_length_mm": 235.98,
+        "filament_e_mm": 7.252,
+        "example_lines": [
+          22706,
+          22707
+        ]
+      },
+      {
+        "z": 1.6,
+        "moves": 59,
+        "xy_length_mm": 228.74,
+        "filament_e_mm": 7.029,
+        "example_lines": [
+          26379,
+          26380
+        ]
+      },
+      {
+        "z": 1.8,
+        "moves": 56,
+        "xy_length_mm": 218.4,
+        "filament_e_mm": 6.712,
+        "example_lines": [
+          32027,
+          32039
+        ]
+      },
+      {
+        "z": 2.0,
+        "moves": 57,
+        "xy_length_mm": 208.05,
+        "filament_e_mm": 6.393,
+        "example_lines": [
+          36412,
+          36413
+        ]
+      },
+      {
+        "z": 2.2,
+        "moves": 58,
+        "xy_length_mm": 197.39,
+        "filament_e_mm": 6.066,
+        "example_lines": [
+          39898,
+          39899
+        ]
+      },
+      {
+        "z": 2.4,
+        "moves": 58,
+        "xy_length_mm": 187.45,
+        "filament_e_mm": 5.76,
+        "example_lines": [
+          44383,
+          44384
+        ]
+      },
+      {
+        "z": 2.6,
+        "moves": 60,
+        "xy_length_mm": 177.6,
+        "filament_e_mm": 5.457,
+        "example_lines": [
+          49122,
+          49123
+        ]
+      },
+      {
+        "z": 2.8,
+        "moves": 76,
+        "xy_length_mm": 170.73,
+        "filament_e_mm": 5.246,
+        "example_lines": [
+          52841,
+          52842
+        ]
+      },
+      {
+        "z": 3.0,
+        "moves": 82,
+        "xy_length_mm": 167.6,
+        "filament_e_mm": 5.15,
+        "example_lines": [
+          57622,
+          57623
+        ]
+      },
+      {
+        "z": 3.2,
+        "moves": 94,
+        "xy_length_mm": 167.79,
+        "filament_e_mm": 5.156,
+        "example_lines": [
+          63304,
+          63305
+        ]
+      },
+      {
+        "z": 3.4,
+        "moves": 105,
+        "xy_length_mm": 169.89,
+        "filament_e_mm": 5.221,
+        "example_lines": [
+          66872,
+          66873
+        ]
+      },
+      {
+        "z": 3.6,
+        "moves": 119,
+        "xy_length_mm": 174.29,
+        "filament_e_mm": 5.356,
+        "example_lines": [
+          71444,
+          71445
+        ]
+      },
+      {
+        "z": 3.8,
+        "moves": 115,
+        "xy_length_mm": 179.18,
+        "filament_e_mm": 5.506,
+        "example_lines": [
+          79117,
+          79118
+        ]
+      },
+      {
+        "z": 4.0,
+        "moves": 121,
+        "xy_length_mm": 186.23,
+        "filament_e_mm": 5.723,
+        "example_lines": [
+          83821,
+          83822
+        ]
+      },
+      {
+        "z": 4.2,
+        "moves": 130,
+        "xy_length_mm": 192.08,
+        "filament_e_mm": 5.903,
+        "example_lines": [
+          87600,
+          87601
+        ]
+      },
+      {
+        "z": 4.4,
+        "moves": 131,
+        "xy_length_mm": 198.0,
+        "filament_e_mm": 6.084,
+        "example_lines": [
+          93289,
+          93290
+        ]
+      },
+      {
+        "z": 4.6,
+        "moves": 137,
+        "xy_length_mm": 205.11,
+        "filament_e_mm": 6.303,
+        "example_lines": [
+          97749,
+          97750
+        ]
+      },
+      {
+        "z": 4.8,
+        "moves": 142,
+        "xy_length_mm": 209.57,
+        "filament_e_mm": 6.44,
+        "example_lines": [
+          101306,
+          101307
+        ]
+      },
+      {
+        "z": 5.0,
+        "moves": 143,
+        "xy_length_mm": 214.58,
+        "filament_e_mm": 6.594,
+        "example_lines": [
+          105979,
+          105980
+        ]
+      },
+      {
+        "z": 5.2,
+        "moves": 164,
+        "xy_length_mm": 221.52,
+        "filament_e_mm": 6.806,
+        "example_lines": [
+          111852,
+          111853
+        ]
+      },
+      {
+        "z": 5.4,
+        "moves": 165,
+        "xy_length_mm": 228.64,
+        "filament_e_mm": 7.025,
+        "example_lines": [
+          115761,
+          115762
+        ]
+      },
+      {
+        "z": 5.6,
+        "moves": 179,
+        "xy_length_mm": 238.53,
+        "filament_e_mm": 7.329,
+        "example_lines": [
+          120682,
+          120683
+        ]
+      },
+      {
+        "z": 5.8,
+        "moves": 185,
+        "xy_length_mm": 247.4,
+        "filament_e_mm": 7.602,
+        "example_lines": [
+          126558,
+          126559
+        ]
+      },
+      {
+        "z": 6.0,
+        "moves": 202,
+        "xy_length_mm": 260.23,
+        "filament_e_mm": 7.996,
+        "example_lines": [
+          131230,
+          131231
+        ]
+      },
+      {
+        "z": 6.2,
+        "moves": 221,
+        "xy_length_mm": 272.85,
+        "filament_e_mm": 8.384,
+        "example_lines": [
+          135930,
+          135931
+        ]
+      },
+      {
+        "z": 6.4,
+        "moves": 208,
+        "xy_length_mm": 275.56,
+        "filament_e_mm": 8.467,
+        "example_lines": [
+          141898,
+          141899
+        ]
+      },
+      {
+        "z": 6.6,
+        "moves": 219,
+        "xy_length_mm": 287.48,
+        "filament_e_mm": 8.834,
+        "example_lines": [
+          146867,
+          146868
+        ]
+      },
+      {
+        "z": 6.8,
+        "moves": 244,
+        "xy_length_mm": 306.57,
+        "filament_e_mm": 9.421,
+        "example_lines": [
+          150916,
+          150931
+        ]
+      },
+      {
+        "z": 7.0,
+        "moves": 260,
+        "xy_length_mm": 320.59,
+        "filament_e_mm": 9.851,
+        "example_lines": [
+          156815,
+          156816
+        ]
+      },
+      {
+        "z": 7.2,
+        "moves": 263,
+        "xy_length_mm": 335.22,
+        "filament_e_mm": 10.3,
+        "example_lines": [
+          161745,
+          161746
+        ]
+      },
+      {
+        "z": 7.4,
+        "moves": 279,
+        "xy_length_mm": 346.6,
+        "filament_e_mm": 10.65,
+        "example_lines": [
+          165619,
+          165639
+        ]
+      },
+      {
+        "z": 7.6,
+        "moves": 300,
+        "xy_length_mm": 362.32,
+        "filament_e_mm": 11.133,
+        "example_lines": [
+          170309,
+          170310
+        ]
+      },
+      {
+        "z": 7.8,
+        "moves": 310,
+        "xy_length_mm": 372.49,
+        "filament_e_mm": 11.446,
+        "example_lines": [
+          176192,
+          176193
+        ]
+      },
+      {
+        "z": 8.0,
+        "moves": 337,
+        "xy_length_mm": 382.49,
+        "filament_e_mm": 11.753,
+        "example_lines": [
+          180442,
+          180443
+        ]
+      },
+      {
+        "z": 8.2,
+        "moves": 367,
+        "xy_length_mm": 398.18,
+        "filament_e_mm": 12.236,
+        "example_lines": [
+          186139,
+          186140
+        ]
+      },
+      {
+        "z": 8.4,
+        "moves": 389,
+        "xy_length_mm": 412.51,
+        "filament_e_mm": 12.676,
+        "example_lines": [
+          192224,
+          192225
+        ]
+      },
+      {
+        "z": 8.6,
+        "moves": 422,
+        "xy_length_mm": 434.77,
+        "filament_e_mm": 13.36,
+        "example_lines": [
+          197190,
+          197191
+        ]
+      },
+      {
+        "z": 8.8,
+        "moves": 424,
+        "xy_length_mm": 451.67,
+        "filament_e_mm": 13.879,
+        "example_lines": [
+          201395,
+          201396
+        ]
+      },
+      {
+        "z": 9.0,
+        "moves": 429,
+        "xy_length_mm": 464.8,
+        "filament_e_mm": 14.283,
+        "example_lines": [
+          207463,
+          207464
+        ]
+      },
+      {
+        "z": 9.2,
+        "moves": 463,
+        "xy_length_mm": 477.44,
+        "filament_e_mm": 14.671,
+        "example_lines": [
+          212744,
+          212745
+        ]
+      },
+      {
+        "z": 9.4,
+        "moves": 558,
+        "xy_length_mm": 491.8,
+        "filament_e_mm": 15.113,
+        "example_lines": [
+          217294,
+          217295
+        ]
+      },
+      {
+        "z": 9.6,
+        "moves": 625,
+        "xy_length_mm": 507.35,
+        "filament_e_mm": 15.59,
+        "example_lines": [
+          222852,
+          222853
+        ]
+      },
+      {
+        "z": 9.8,
+        "moves": 696,
+        "xy_length_mm": 543.24,
+        "filament_e_mm": 16.693,
+        "example_lines": [
+          228319,
+          228320
+        ]
+      },
+      {
+        "z": 10.0,
+        "moves": 318,
+        "xy_length_mm": 305.09,
+        "filament_e_mm": 9.375,
+        "example_lines": [
+          233483,
+          233484
+        ]
+      },
+      {
+        "z": 10.2,
+        "moves": 172,
+        "xy_length_mm": 788.03,
+        "filament_e_mm": 24.213,
+        "example_lines": [
+          238542,
+          238546
+        ]
+      },
+      {
+        "z": 10.4,
+        "moves": 168,
+        "xy_length_mm": 787.45,
+        "filament_e_mm": 24.195,
+        "example_lines": [
+          243969,
+          243970
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "line": 1127,
+        "feature": "Support",
+        "z": 0.2,
+        "start": [
+          181.806,
+          188.95,
+          0.2
+        ],
+        "end": [
+          178.729,
+          188.927,
+          0.2
+        ],
+        "positive_e_mm": 0.11461000000000077,
+        "length_inside_requested_zone_mm": 0.271
+      },
+      {
+        "line": 1128,
+        "feature": "Support",
+        "z": 0.2,
+        "start": [
+          178.729,
+          188.927,
+          0.2
+        ],
+        "end": [
+          177.171,
+          187.916,
+          0.2
+        ],
+        "positive_e_mm": 0.06933000000000078,
+        "length_inside_requested_zone_mm": 1.8618
+      },
+      {
+        "line": 1129,
+        "feature": "Support",
+        "z": 0.2,
+        "start": [
+          177.171,
+          187.916,
+          0.2
+        ],
+        "end": [
+          176.293,
+          188.95,
+          0.2
+        ],
+        "positive_e_mm": 0.05080000000000062,
+        "length_inside_requested_zone_mm": 1.3638
+      },
+      {
+        "line": 1130,
+        "feature": "Support",
+        "z": 0.2,
+        "start": [
+          176.293,
+          188.95,
+          0.2
+        ],
+        "end": [
+          155.528,
+          188.95,
+          0.2
+        ],
+        "positive_e_mm": 0.7734000000000005,
+        "length_inside_requested_zone_mm": 20.765
+      },
+      {
+        "line": 1131,
+        "feature": "Support",
+        "z": 0.2,
+        "start": [
+          155.528,
+          188.95,
+          0.2
+        ],
+        "end": [
+          154.887,
+          188.117,
+          0.2
+        ],
+        "positive_e_mm": 0.03935000000000066,
+        "length_inside_requested_zone_mm": 1.0567
+      },
+      {
+        "line": 1132,
+        "feature": "Support",
+        "z": 0.2,
+        "start": [
+          154.887,
+          188.117,
+          0.2
+        ],
+        "end": [
+          154.242,
+          188.95,
+          0.2
+        ],
+        "positive_e_mm": 0.03945000000000043,
+        "length_inside_requested_zone_mm": 1.0591
+      },
+      {
+        "line": 1133,
+        "feature": "Support",
+        "z": 0.2,
+        "start": [
+          154.242,
+          188.95,
+          0.2
+        ],
+        "end": [
+          139.31,
+          188.95,
+          0.2
+        ],
+        "positive_e_mm": 0.5561799999999995,
+        "length_inside_requested_zone_mm": 14.932
+      },
+      {
+        "line": 1134,
+        "feature": "Support",
+        "z": 0.2,
+        "start": [
+          139.31,
+          188.95,
+          0.2
+        ],
+        "end": [
+          139.133,
+          188.748,
+          0.2
+        ],
+        "positive_e_mm": 0.010009999999999408,
+        "length_inside_requested_zone_mm": 0.2686
+      }
+    ]
+  },
+  "nominal_model_layer_count": 325,
+  "model_layer_min_max_mm": [
+    0.2,
+    65.0
+  ],
+  "temperature_command_count": 22,
+  "temperature_values_c": [
+    0.0,
+    55.0,
+    140.0,
+    180.0,
+    220.0
+  ],
+  "generic_validator": {
+    "exit_code": 2,
+    "result_file": "print\\camera-mount-remaining\\reports\\generic-validator-result.json",
+    "limitation": "CLI wrapper loader supports Orca/Prusa/Cura only and rejects the actual Bambu backend; no substitute backend was invented."
+  },
+  "limitations": [
+    "Independent command-subset audit, not firmware or extrusion-physics simulation.",
+    "G2/G3 XY arcs were sampled with <=2-degree/0.5mm steps for support-zone intersections and bounds; native maintenance commands outside G0-G3 are not interpreted.",
+    "Positive support paths beneath the ledge confirm generated material, not contact strength, interface removal or complete surface coverage."
+  ],
+  "main_print_extrusion_inside_native_printable_bounds": true
+}

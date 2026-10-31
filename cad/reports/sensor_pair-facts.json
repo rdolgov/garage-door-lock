@@ -1,0 +1,331 @@
+{
+  "ok": true,
+  "exitCode": 0,
+  "result": {
+    "ok": true,
+    "tokens": [
+      {
+        "line": 1,
+        "token": "cad/sensor_pair#",
+        "cadPath": "cad/sensor_pair",
+        "stepPath": "cad/sensor_pair.step",
+        "stepHash": "4461bc0ccfdb59cad4ec4a1205defe20a8d6e43198f222560fa14553d256c3ac",
+        "summary": {
+          "kind": "assembly",
+          "occurrenceCount": 9,
+          "leafOccurrenceCount": 6,
+          "shapeCount": 6,
+          "faceCount": 482,
+          "edgeCount": 1334,
+          "vertexCount": 0,
+          "bounds": {
+            "min": [
+              -117.0,
+              -5.0,
+              0.0
+            ],
+            "max": [
+              117.0,
+              65.0,
+              70.0
+            ]
+          }
+        },
+        "selections": [],
+        "warnings": [],
+        "entryFacts": {
+          "size": [
+            234.0,
+            70.0,
+            70.0
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            30.0,
+            35.0
+          ],
+          "diag": 254.07872795651352,
+          "kind": "assembly"
+        },
+        "planes": [
+          {
+            "axis": "z",
+            "coordinate": 5.0,
+            "normalSign": 1,
+            "faceCount": 8,
+            "totalArea": 16626.93352,
+            "bbox": {
+              "min": [
+                -117.0,
+                -0.0,
+                5.0
+              ],
+              "max": [
+                117.0,
+                65.0,
+                5.0
+              ]
+            },
+            "selectors": [
+              "o1.1.1.f9",
+              "o1.1.2.f4",
+              "o1.2.1.f9",
+              "o1.2.2.f4"
+            ]
+          },
+          {
+            "axis": "y",
+            "coordinate": -4.999999999999999,
+            "normalSign": -1,
+            "faceCount": 4,
+            "totalArea": 14709.265016000001,
+            "bbox": {
+              "min": [
+                -117.0,
+                -5.0,
+                0.0
+              ],
+              "max": [
+                117.0,
+                -5.0,
+                70.0
+              ]
+            },
+            "selectors": [
+              "o1.1.1.f5",
+              "o1.2.1.f5"
+            ]
+          },
+          {
+            "axis": "z",
+            "coordinate": 0.0,
+            "normalSign": -1,
+            "faceCount": 4,
+            "totalArea": 13764.446224000001,
+            "bbox": {
+              "min": [
+                -117.0,
+                -5.0,
+                0.0
+              ],
+              "max": [
+                117.0,
+                65.0,
+                0.0
+              ]
+            },
+            "selectors": [
+              "o1.1.1.f7",
+              "o1.2.1.f7"
+            ]
+          },
+          {
+            "axis": "y",
+            "coordinate": 0.0,
+            "normalSign": 1,
+            "faceCount": 4,
+            "totalArea": 12080.365406,
+            "bbox": {
+              "min": [
+                -117.0,
+                -0.0,
+                0.427697
+              ],
+              "max": [
+                117.0,
+                0.0,
+                70.0
+              ]
+            },
+            "selectors": [
+              "o1.1.1.f4",
+              "o1.2.1.f4"
+            ]
+          },
+          {
+            "axis": "y",
+            "coordinate": 43.0,
+            "normalSign": 1,
+            "faceCount": 12,
+            "totalArea": 6754.8936140000005,
+            "bbox": {
+              "min": [
+                -106.0,
+                42.999977,
+                10.0
+              ],
+              "max": [
+                106.0,
+                43.000023000000006,
+                69.0
+              ]
+            },
+            "selectors": [
+              "o1.1.2.f14",
+              "o1.1.3.f91",
+              "o1.1.3.f98",
+              "o1.2.2.f14",
+              "o1.2.3.f92",
+              "o1.2.3.f99"
+            ]
+          }
+        ],
+        "entryPositioning": {
+          "kind": "assembly",
+          "bbox": {
+            "min": [
+              -117.0,
+              -5.0,
+              0.0
+            ],
+            "max": [
+              117.0,
+              65.0,
+              70.0
+            ]
+          },
+          "bboxFacts": {
+            "size": [
+              234.0,
+              70.0,
+              70.0
+            ],
+            "extentAxis": "x",
+            "center": [
+              0.0,
+              30.0,
+              35.0
+            ],
+            "diag": 254.07872795651352
+          },
+          "majorPlanes": [
+            {
+              "axis": "z",
+              "coordinate": 5.0,
+              "normalSign": 1,
+              "faceCount": 8,
+              "totalArea": 16626.93352,
+              "bbox": {
+                "min": [
+                  -117.0,
+                  -0.0,
+                  5.0
+                ],
+                "max": [
+                  117.0,
+                  65.0,
+                  5.0
+                ]
+              },
+              "selectors": [
+                "o1.1.1.f9",
+                "o1.1.2.f4",
+                "o1.2.1.f9",
+                "o1.2.2.f4"
+              ]
+            },
+            {
+              "axis": "y",
+              "coordinate": -4.999999999999999,
+              "normalSign": -1,
+              "faceCount": 4,
+              "totalArea": 14709.265016000001,
+              "bbox": {
+                "min": [
+                  -117.0,
+                  -5.0,
+                  0.0
+                ],
+                "max": [
+                  117.0,
+                  -5.0,
+                  70.0
+                ]
+              },
+              "selectors": [
+                "o1.1.1.f5",
+                "o1.2.1.f5"
+              ]
+            },
+            {
+              "axis": "z",
+              "coordinate": 0.0,
+              "normalSign": -1,
+              "faceCount": 4,
+              "totalArea": 13764.446224000001,
+              "bbox": {
+                "min": [
+                  -117.0,
+                  -5.0,
+                  0.0
+                ],
+                "max": [
+                  117.0,
+                  65.0,
+                  0.0
+                ]
+              },
+              "selectors": [
+                "o1.1.1.f7",
+                "o1.2.1.f7"
+              ]
+            },
+            {
+              "axis": "y",
+              "coordinate": 0.0,
+              "normalSign": 1,
+              "faceCount": 4,
+              "totalArea": 12080.365406,
+              "bbox": {
+                "min": [
+                  -117.0,
+                  -0.0,
+                  0.427697
+                ],
+                "max": [
+                  117.0,
+                  0.0,
+                  70.0
+                ]
+              },
+              "selectors": [
+                "o1.1.1.f4",
+                "o1.2.1.f4"
+              ]
+            },
+            {
+              "axis": "y",
+              "coordinate": 43.0,
+              "normalSign": 1,
+              "faceCount": 12,
+              "totalArea": 6754.8936140000005,
+              "bbox": {
+                "min": [
+                  -106.0,
+                  42.999977,
+                  10.0
+                ],
+                "max": [
+                  106.0,
+                  43.000023000000006,
+                  69.0
+                ]
+              },
+              "selectors": [
+                "o1.1.2.f14",
+                "o1.1.3.f91",
+                "o1.1.3.f98",
+                "o1.2.2.f14",
+                "o1.2.3.f92",
+                "o1.2.3.f99"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "errors": []
+  },
+  "id": "sensor_pair:facts"
+}

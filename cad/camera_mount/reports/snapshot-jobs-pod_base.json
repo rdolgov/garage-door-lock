@@ -1,0 +1,208 @@
+{
+  "jobs": [
+    {
+      "input": "cad/camera_mount/pod_base.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pod_base_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pod_base_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/pod_lid.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pod_lid_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pod_lid_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/rear_hinge.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\rear_hinge_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\rear_hinge_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/pan_tilt_fork.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pan_tilt_fork_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pan_tilt_fork_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/pan_arm.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pan_arm_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pan_arm_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/pod_assembly.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pod_assembly_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\pod_assembly_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    }
+  ]
+}

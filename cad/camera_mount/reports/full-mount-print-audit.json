@@ -1,0 +1,205 @@
+{
+  "created_at_utc": "2026-10-31T21:10:18.811159+00:00",
+  "scope": "Independent read-only full accepted75mm side-mount audit. Source sections and exact savedSTEP/STLs; reused hash-current mating/12-pose/view-ray/B14 reports. No model change, slicing, print-start, physical fit or load claim.",
+  "parts": [
+    {
+      "part": "nexigo_clip50",
+      "qty": 1,
+      "role": "rail clip with integrated receiver",
+      "prepared_status": "remaining",
+      "stl": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_clip50.stl",
+      "sha256": "dfc124e9bed95291cf0899ec1fb8cfb8da0bf18655cba1490082e6ef2fea6bfb",
+      "size_mm": [
+        110.0,
+        37.19999980926514,
+        65.0
+      ],
+      "bodies": 1,
+      "watertight": true,
+      "positive_volume": true,
+      "winding_consistent": true,
+      "zmin_mm": 0.0,
+      "saved_STEP_valid_single_solid": true,
+      "stl_STEP_bound_delta_mm": 1.9073486257070726e-07
+    },
+    {
+      "part": "nexigo_arm",
+      "qty": 1,
+      "role": "side arm with integrated root adapter and M5 fork",
+      "prepared_status": "remaining",
+      "stl": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_arm.stl",
+      "sha256": "e4a6e62bdc17258f5590bde7d2cff4a1e1b4bf8e9974ab72a3cf6f643e2256e2",
+      "size_mm": [
+        199.0,
+        100.45584106445312,
+        45.0
+      ],
+      "bodies": 1,
+      "watertight": true,
+      "positive_volume": true,
+      "winding_consistent": true,
+      "zmin_mm": 0.0,
+      "saved_STEP_valid_single_solid": true,
+      "stl_STEP_bound_delta_mm": 3.0582468752982095e-06
+    },
+    {
+      "part": "nexigo_platform",
+      "qty": 1,
+      "role": "adjustable camera platform",
+      "prepared_status": "already in prepared camera-fit-b14 project",
+      "stl": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_platform.stl",
+      "sha256": "ab93108ece99ac9b5eddc5a3dfab726e311e5392e48ec8cc52d7969367948063",
+      "size_mm": [
+        60.0,
+        44.0,
+        27.000000000000004
+      ],
+      "bodies": 1,
+      "watertight": true,
+      "positive_volume": true,
+      "winding_consistent": true,
+      "zmin_mm": -2.6942229168686917e-15,
+      "saved_STEP_valid_single_solid": true,
+      "stl_STEP_bound_delta_mm": 4.1254708506101336e-23
+    },
+    {
+      "part": "tripod_mount_b14",
+      "qty": 1,
+      "role": "latest two-dot printed camera screw prototype",
+      "prepared_status": "already in prepared camera-fit-b14 project",
+      "stl": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\tripod_mount_b14.stl",
+      "sha256": "0562430fb23adbe36b292a162cb668b9889bf4384dd21660ce8c1b7fa3b56e6f",
+      "size_mm": [
+        12.0,
+        12.0,
+        18.0
+      ],
+      "bodies": 1,
+      "watertight": true,
+      "positive_volume": true,
+      "winding_consistent": true,
+      "zmin_mm": 0.0,
+      "saved_STEP_valid_single_solid": true,
+      "stl_STEP_bound_delta_mm": 1.1180642545127739e-07
+    }
+  ],
+  "actual_dimensions": {
+    "clip_contact_gap_mm": 50.0,
+    "clip_hard_cavity_mm": 50.400000000000006,
+    "backplate_long_width_mm": 110,
+    "arm_camera_axis_outreach_beyond_end_mm": 75.0,
+    "platform_thickness_mm": 6,
+    "platform_slot_mm": [
+      6.6,
+      18
+    ],
+    "fork_gap_mm": 16,
+    "carrier_lug_mm": 14.8,
+    "pitch_bore_mm": 5.5,
+    "B14_underhead_mm": 14,
+    "B14_bare_projection_above_platform_mm": 8
+  },
+  "dock_key_measurements": {
+    "male_width_mm": 30.0,
+    "female_width_mm": 30.400000000000002,
+    "male_height_mm": 20.0,
+    "female_height_mm": 20.400000000000002,
+    "male_tip_y_mm": -13.200000000000003,
+    "female_floor_y_mm": -13.5,
+    "bottom_clearance_mm": 0.29999999999999716,
+    "side_clearance_mm": 0.20000000000000107,
+    "height_clearance_mm": 0.20000000000000107,
+    "root_assembled_positive_overlap_mm3": 0
+  },
+  "receiver_underside_support_observations": [
+    {
+      "area_mm2": 703.8000000000001,
+      "bounds_mm": [
+        [
+          -51.0,
+          -12.0,
+          10.5
+        ],
+        [
+          51.00000000000001,
+          -5.1,
+          10.5
+        ]
+      ]
+    }
+  ],
+  "hardware": [
+    {
+      "qty": 2,
+      "item": "M4x12 screws"
+    },
+    {
+      "qty": 2,
+      "item": "M4 nuts,7mm AF,about3.2mm thick"
+    },
+    {
+      "qty": 2,
+      "item": "M4 washers,1mm thick,OD<=9mm"
+    },
+    {
+      "qty": 1,
+      "item": "M5x35 bolt"
+    },
+    {
+      "qty": 1,
+      "item": "M5 nyloc nut"
+    },
+    {
+      "qty": 2,
+      "item": "M5 outside washers,1mm thick,OD10mm"
+    },
+    {
+      "qty": 2,
+      "item": "M5 inside shim washers,0.5mm thick,OD10mm"
+    },
+    {
+      "qty": 1,
+      "item": "Metal1/4-20 tripod screw with measured safe projection for permanent installation; printedB14 is the requested fit prototype"
+    }
+  ],
+  "not_extra_prints": [
+    "Receiver is already fused into nexigo_clip50.",
+    "Root housing adapter and M5 fork are already fused into nexigo_arm.",
+    "The pitch lug is already fused into nexigo_platform.",
+    "No separate M3 hardware is needed for the unused legacy adapter holes.",
+    "Do not print the black webcam proxy, complete assembly as one piece, AI camera enclosure, old52mm clips or old72mm clips."
+  ],
+  "optional": [
+    "Existing1/2/3mm spacer rings are alternatives for reach adjustment, not mandatory full-kit parts. WithB14 they leave7/6/5mm free projection, unlike the olderB10 table. Socket depth is still unknown.",
+    "Cable ties for USB strain relief and a tether cord can use existing holes/slots."
+  ],
+  "print_observations": [
+    "The upright clip has an integrated receiver underside ledge atZ10.5 projecting6.9mm beyond the spine; support/slicer review is needed. Do not inherit supports-off from the simpler fit pair without checking it.",
+    "Arm broad undersides and platform camera-seat face are their supplied bed faces; B14 knob is on the bed.",
+    "Small horizontal bores/nut-pocket roofs need slicer bridge/support review and may need cleanup; this is not a DfAM simulation."
+  ],
+  "checks": {
+    "accepted_actual_75mm_outreach_not_new_80mm_dimension": true,
+    "50mm_contact_gap_not_old52or72": true,
+    "50p4mm_hard_cavity": true,
+    "matched_dock_key_and_pocket_clearances": true,
+    "no_root_dock_positive_overlap": true,
+    "existing_mount_geometry_source_hashes_current": true,
+    "existing_B14_source_hashes_current": true,
+    "existing_mount_geometry_checks_pass": true,
+    "existing_B14_and_access_checks_pass": true,
+    "four_exact_individual_print_meshes_valid": true
+  },
+  "all_static_audit_checks_passed": true,
+  "evidence_report_paths": [
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\reports\\nexigo-geometry.json",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\reports\\nexigo-exports.json",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\reports\\mount-screw-b14-qa.json",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\reports\\attachment-b14-access-qa.json"
+  ],
+  "limitations": [
+    "Camera socket depth, B14 binding versus bottoming, physical grip, print strength and retention remain unverified.",
+    "Prepared in a project is not evidence the fit parts have already been physically printed.",
+    "All parts are fit prototypes; no garage wiring/control or printer action is performed by this audit."
+  ]
+}

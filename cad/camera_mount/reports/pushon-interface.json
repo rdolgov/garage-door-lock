@@ -1,0 +1,555 @@
+{
+  "status": "PASS",
+  "source_hashes": {
+    "cad/camera_mount/pushon_parts.py": "20834de40ae5165edc70fe5e329ffbab51e1e1fb83e4f06e8dfd801fae2305bb",
+    "cad/camera_mount/modular_parts.py": "8e0f39ac1ba8405d706748890a686847d24bfe1e939976a2d2e4967e13dcda45",
+    "cad/camera_mount/pod_parts.py": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437"
+  },
+  "method": "Direct source-level build123d/OCC BRep checks; composed assembly locations, exact Boolean intersections, distance checks and discrete static nut insertion placements.",
+  "units": "mm",
+  "volume_tolerance_mm3": 1e-06,
+  "printed_parts": {
+    "track_clip_integrated_receiver": {
+      "valid": true,
+      "solid_count": 1,
+      "closed_shells": [
+        true
+      ],
+      "signed_volumes_mm3": [
+        73861.35783253753
+      ],
+      "bbox_min": [
+        -55.0000001,
+        -13.200000000000001,
+        -1e-07
+      ],
+      "bbox_max": [
+        55.0000001,
+        24.0000001,
+        65.0000001
+      ]
+    },
+    "electronics_base": {
+      "valid": true,
+      "solid_count": 1,
+      "closed_shells": [
+        true
+      ],
+      "signed_volumes_mm3": [
+        42014.49424009962
+      ],
+      "bbox_min": [
+        -44.0,
+        -52.0,
+        7.5
+      ],
+      "bbox_max": [
+        44.0,
+        -16.0,
+        57.5
+      ]
+    },
+    "camera_cover": {
+      "valid": true,
+      "solid_count": 1,
+      "closed_shells": [
+        true
+      ],
+      "signed_volumes_mm3": [
+        12166.304423173367
+      ],
+      "bbox_min": [
+        -44.0,
+        -55.00000000000001,
+        7.5
+      ],
+      "bbox_max": [
+        44.0,
+        -48.0,
+        57.5
+      ]
+    },
+    "housing_adapter": {
+      "valid": true,
+      "solid_count": 1,
+      "closed_shells": [
+        true
+      ],
+      "signed_volumes_mm3": [
+        17915.721263314957
+      ],
+      "bbox_min": [
+        -55.0,
+        -16.000000000000004,
+        10.5
+      ],
+      "bbox_max": [
+        55.0,
+        -11.999999999999996,
+        54.5
+      ]
+    }
+  },
+  "assembly_pair_count_checked": 28,
+  "unexpected_assembly_collisions": [],
+  "abstract_keepout_overlap": [
+    {
+      "a": "assumed_pi_component_keepout",
+      "b": "assumed_gpio_header_keepout",
+      "volume_mm3": 510.0
+    }
+  ],
+  "M4_axes": [
+    {
+      "x_mm": -49.0,
+      "clip_axis_point": [
+        -49.0,
+        -5.0,
+        32.5
+      ],
+      "adapter_axis_point": [
+        -49.0,
+        -16.0,
+        32.5
+      ],
+      "transverse_axis_delta_xz_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "x_mm": 49.0,
+      "clip_axis_point": [
+        49.0,
+        -5.0,
+        32.5
+      ],
+      "adapter_axis_point": [
+        49.0,
+        -16.0,
+        32.5
+      ],
+      "transverse_axis_delta_xz_mm": [
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "M4_hardware": [
+    {
+      "x_mm": -49.0,
+      "axis_world_direction": [
+        0,
+        -1,
+        0
+      ],
+      "underhead_world_xyz_mm": [
+        -49.0,
+        -17.0,
+        32.5
+      ],
+      "tip_world_xyz_mm": [
+        -49.0,
+        -5.0,
+        32.5
+      ],
+      "shaft_length_mm": 12,
+      "washer_thickness_mm": 1,
+      "printed_overlap_mm3": {
+        "shaft": {
+          "track_clip_integrated_receiver": 0.0,
+          "electronics_base": 0.0,
+          "camera_cover": 0.0,
+          "housing_adapter": 0.0
+        },
+        "washer": {
+          "track_clip_integrated_receiver": 0.0,
+          "electronics_base": 0.0,
+          "camera_cover": 0.0,
+          "housing_adapter": 0.0
+        },
+        "head": {
+          "track_clip_integrated_receiver": 0.0,
+          "electronics_base": 0.0,
+          "camera_cover": 0.0,
+          "housing_adapter": 0.0
+        },
+        "driver": {
+          "track_clip_integrated_receiver": 0.0,
+          "electronics_base": 0.0,
+          "camera_cover": 0.0,
+          "housing_adapter": 0.0
+        }
+      },
+      "housing_clearance_mm": {
+        "washer": 0.5,
+        "head": 1.0,
+        "driver": 2.0
+      }
+    },
+    {
+      "x_mm": 49.0,
+      "axis_world_direction": [
+        0,
+        -1,
+        0
+      ],
+      "underhead_world_xyz_mm": [
+        49.0,
+        -17.0,
+        32.5
+      ],
+      "tip_world_xyz_mm": [
+        49.0,
+        -5.0,
+        32.5
+      ],
+      "shaft_length_mm": 12,
+      "washer_thickness_mm": 1,
+      "printed_overlap_mm3": {
+        "shaft": {
+          "track_clip_integrated_receiver": 0.0,
+          "electronics_base": 0.0,
+          "camera_cover": 0.0,
+          "housing_adapter": 0.0
+        },
+        "washer": {
+          "track_clip_integrated_receiver": 0.0,
+          "electronics_base": 0.0,
+          "camera_cover": 0.0,
+          "housing_adapter": 0.0
+        },
+        "head": {
+          "track_clip_integrated_receiver": 0.0,
+          "electronics_base": 0.0,
+          "camera_cover": 0.0,
+          "housing_adapter": 0.0
+        },
+        "driver": {
+          "track_clip_integrated_receiver": 0.0,
+          "electronics_base": 0.0,
+          "camera_cover": 0.0,
+          "housing_adapter": 0.0
+        }
+      },
+      "housing_clearance_mm": {
+        "washer": 0.5,
+        "head": 1.0,
+        "driver": 2.0
+      }
+    }
+  ],
+  "M3_housing_hardware": [
+    {
+      "axis_module_xy_mm": [
+        -15.0,
+        15.0
+      ],
+      "shaft_tip_world_xyz_mm": [
+        -15.0,
+        -22.0,
+        47.5
+      ],
+      "pi_underside_world_xyz_reference": [
+        -15.0,
+        -24.0,
+        47.5
+      ],
+      "tip_to_pcb_plane_mm": 2.0,
+      "shaft_pcb_distance_mm": 2.0,
+      "head_to_integrated_receiver_distance_mm": 0.1999999999999993,
+      "head_printed_overlap_mm3": {
+        "track_clip_integrated_receiver": 0.0,
+        "electronics_base": 0.0,
+        "camera_cover": 0.0,
+        "housing_adapter": 0.0
+      },
+      "shaft_printed_overlap_mm3": {
+        "track_clip_integrated_receiver": 0.0,
+        "electronics_base": 0.0,
+        "camera_cover": 0.0,
+        "housing_adapter": 0.0
+      }
+    },
+    {
+      "axis_module_xy_mm": [
+        -15.0,
+        -15.0
+      ],
+      "shaft_tip_world_xyz_mm": [
+        -15.0,
+        -22.0,
+        17.5
+      ],
+      "pi_underside_world_xyz_reference": [
+        -15.0,
+        -24.0,
+        17.5
+      ],
+      "tip_to_pcb_plane_mm": 2.0,
+      "shaft_pcb_distance_mm": 2.0,
+      "head_to_integrated_receiver_distance_mm": 0.1999999999999993,
+      "head_printed_overlap_mm3": {
+        "track_clip_integrated_receiver": 0.0,
+        "electronics_base": 0.0,
+        "camera_cover": 0.0,
+        "housing_adapter": 0.0
+      },
+      "shaft_printed_overlap_mm3": {
+        "track_clip_integrated_receiver": 0.0,
+        "electronics_base": 0.0,
+        "camera_cover": 0.0,
+        "housing_adapter": 0.0
+      }
+    },
+    {
+      "axis_module_xy_mm": [
+        15.0,
+        15.0
+      ],
+      "shaft_tip_world_xyz_mm": [
+        15.0,
+        -22.0,
+        47.5
+      ],
+      "pi_underside_world_xyz_reference": [
+        15.0,
+        -24.0,
+        47.5
+      ],
+      "tip_to_pcb_plane_mm": 2.0,
+      "shaft_pcb_distance_mm": 2.0,
+      "head_to_integrated_receiver_distance_mm": 0.1999999999999993,
+      "head_printed_overlap_mm3": {
+        "track_clip_integrated_receiver": 0.0,
+        "electronics_base": 0.0,
+        "camera_cover": 0.0,
+        "housing_adapter": 0.0
+      },
+      "shaft_printed_overlap_mm3": {
+        "track_clip_integrated_receiver": 0.0,
+        "electronics_base": 0.0,
+        "camera_cover": 0.0,
+        "housing_adapter": 0.0
+      }
+    },
+    {
+      "axis_module_xy_mm": [
+        15.0,
+        -15.0
+      ],
+      "shaft_tip_world_xyz_mm": [
+        15.0,
+        -22.0,
+        17.5
+      ],
+      "pi_underside_world_xyz_reference": [
+        15.0,
+        -24.0,
+        17.5
+      ],
+      "tip_to_pcb_plane_mm": 2.0,
+      "shaft_pcb_distance_mm": 2.0,
+      "head_to_integrated_receiver_distance_mm": 0.1999999999999993,
+      "head_printed_overlap_mm3": {
+        "track_clip_integrated_receiver": 0.0,
+        "electronics_base": 0.0,
+        "camera_cover": 0.0,
+        "housing_adapter": 0.0
+      },
+      "shaft_printed_overlap_mm3": {
+        "track_clip_integrated_receiver": 0.0,
+        "electronics_base": 0.0,
+        "camera_cover": 0.0,
+        "housing_adapter": 0.0
+      }
+    }
+  ],
+  "nut_insertion_static_poses": [
+    {
+      "side": -1,
+      "offset_from_seat_mm": 0,
+      "native_center_x_mm": -49.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": -1,
+      "offset_from_seat_mm": 2,
+      "native_center_x_mm": -51.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": -1,
+      "offset_from_seat_mm": 4,
+      "native_center_x_mm": -53.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": -1,
+      "offset_from_seat_mm": 6,
+      "native_center_x_mm": -55.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": -1,
+      "offset_from_seat_mm": 8,
+      "native_center_x_mm": -57.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": -1,
+      "offset_from_seat_mm": 10,
+      "native_center_x_mm": -59.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": -1,
+      "offset_from_seat_mm": 12,
+      "native_center_x_mm": -61.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": -1,
+      "offset_from_seat_mm": 14,
+      "native_center_x_mm": -63.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": -1,
+      "state": "seated_against_nut_roof",
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": 1,
+      "offset_from_seat_mm": 0,
+      "native_center_x_mm": 49.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": 1,
+      "offset_from_seat_mm": 2,
+      "native_center_x_mm": 51.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": 1,
+      "offset_from_seat_mm": 4,
+      "native_center_x_mm": 53.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": 1,
+      "offset_from_seat_mm": 6,
+      "native_center_x_mm": 55.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": 1,
+      "offset_from_seat_mm": 8,
+      "native_center_x_mm": 57.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": 1,
+      "offset_from_seat_mm": 10,
+      "native_center_x_mm": 59.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": 1,
+      "offset_from_seat_mm": 12,
+      "native_center_x_mm": 61.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": 1,
+      "offset_from_seat_mm": 14,
+      "native_center_x_mm": 63.0,
+      "intersection_clip_mm3": 0.0
+    },
+    {
+      "side": 1,
+      "state": "seated_against_nut_roof",
+      "intersection_clip_mm3": 0.0
+    }
+  ],
+  "blind_tip_wells": [
+    {
+      "x_mm": -49.0,
+      "tip_y_mm": -5,
+      "well_end_y_mm": -2,
+      "nominal_tip_reserve_mm": 3,
+      "remaining_wall_to_front_y0_mm": 2,
+      "reserve_intersection_mm3": 0.0,
+      "stop_wall_probe_volume_mm3": 33.20481222470503,
+      "stop_wall_probe_intersection_mm3": 33.20481222470503
+    },
+    {
+      "x_mm": 49.0,
+      "tip_y_mm": -5,
+      "well_end_y_mm": -2,
+      "nominal_tip_reserve_mm": 3,
+      "remaining_wall_to_front_y0_mm": 2,
+      "reserve_intersection_mm3": 0.0,
+      "stop_wall_probe_volume_mm3": 33.20481222470502,
+      "stop_wall_probe_intersection_mm3": 33.20481222470502
+    }
+  ],
+  "key_and_mating": {
+    "min_key_to_adapter_gap_mm": 0.19999999999999468,
+    "key_adapter_overlap_mm3": 0.0,
+    "nominal_side_gap_mm": 0.2,
+    "nominal_depth_gap_mm": 0.3,
+    "receiver_mating_origin_world": [
+      0.0,
+      -12.0,
+      32.5
+    ],
+    "adapter_mating_origin_world": [
+      0.0,
+      -12.0,
+      32.5
+    ]
+  },
+  "summary": {
+    "max_hardware_printed_overlap_mm3": 0.0,
+    "max_nut_clip_overlap_mm3": 0.0,
+    "max_transverse_m4_axis_delta_mm": 0.0,
+    "mating_origin_error_mm": 0.0,
+    "housing_back_world_xyz_mm": [
+      0.0,
+      -16.0,
+      32.5
+    ]
+  },
+  "scope_limits": [
+    "72mm is measured outside width only;24mm engagement depth and outside profile remain assumptions.",
+    "71.6mm standard contact span intentionally requires elastic deflection against a nominal72mm track. No deformation or retention analysis performed.",
+    "No actual track volume, door/roller sweep, physical hardware or slicer behavior was verified.",
+    "Discrete nut-loading placements are geometric clearance checks, not physical motion or dynamics.",
+    "M3/M4 hardware uses specified dimensional envelopes; manufactured tolerances and printed fit remain unverified.",
+    "Housing component envelopes retain documented assumptions.",
+    "Upper ramp is source geometry; no claim of support-free printing or validated layer adhesion."
+  ],
+  "nut_channel_source_clearance": {
+    "receiver_transform": "(x,y,z) -> (x,-5-z,32.5+y)",
+    "channel_world_y_mm": [
+      -10,
+      -6.5
+    ],
+    "spine_world_y_mm": [
+      -5.1,
+      0
+    ],
+    "channel_to_spine_min_y_separation_mm": 1.4,
+    "channel_outer_x_extent_mm": [
+      -56,
+      56
+    ],
+    "receiver_outer_x_extent_mm": [
+      -55,
+      55
+    ],
+    "discrete_static_nut_placements_tested": 18
+  }
+}

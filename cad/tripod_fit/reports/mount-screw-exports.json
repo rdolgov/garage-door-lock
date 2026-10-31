@@ -1,0 +1,29 @@
+{
+  "models": [
+    {
+      "name": "tripod_mount_b10",
+      "stl_watertight": true,
+      "winding_consistent": true,
+      "stl_volume_mm3": 648.6345901912372,
+      "step_volume_mm3": 648.7396429823614,
+      "body_count": 1,
+      "expected_bodies": 1,
+      "bounds_delta_mm": 1.0938266292725984e-07,
+      "min_z_mm": 0.0,
+      "passed": true
+    },
+    {
+      "name": "tripod_spacers",
+      "stl_watertight": true,
+      "winding_consistent": true,
+      "stl_volume_mm3": 472.43381835473775,
+      "step_volume_mm3": 472.55836695299166,
+      "body_count": 3,
+      "expected_bodies": 3,
+      "bounds_delta_mm": 0.0011858940124511719,
+      "min_z_mm": 0.0,
+      "passed": true
+    }
+  ],
+  "all_checks_passed": true
+}

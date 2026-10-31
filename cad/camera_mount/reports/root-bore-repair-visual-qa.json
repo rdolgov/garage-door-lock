@@ -1,0 +1,98 @@
+{
+  "generated_at_utc": "2026-10-31T21:21:18.749927+00:00",
+  "scope": "Local static CAD snapshot QA after removal of two occluded blind arm root bores. No geometry edits, slicing or hardware actions.",
+  "snapshot_job": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\reports\\root-bore-repair-snapshot-jobs.json",
+  "snapshot_result": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\reports\\root-bore-repair-snapshots.json",
+  "reviews": [
+    {
+      "input": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_arm.step.py",
+      "source_sha256": "66df80271d80bc56ec42cc1a5cd9924d94f6e8a54274a7b64334d203a1aa082b",
+      "images": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\arm-repaired-iso_20261031T212054Z.png",
+          "view": "arm-repaired-iso",
+          "visually_reviewed_with": "view_image",
+          "sha256": "55c9ef9c971710e7c97e3e83939e559ceacb481255be7edcdc248459aa555ab1",
+          "result": "pass"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\arm-repaired-opposite_20261031T212054Z.png",
+          "view": "arm-repaired-opposite",
+          "visually_reviewed_with": "view_image",
+          "sha256": "adaf527213f678b8361a0de973451848996f9a9325b79f521f2c6a0f8f1c7395",
+          "result": "pass"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\arm-repaired-top_20261031T212054Z.png",
+          "view": "arm-repaired-top",
+          "visually_reviewed_with": "view_image",
+          "sha256": "7f456135a428514ac1ed8174087fa32189a29a9237826561be180bc71627cc18",
+          "result": "pass"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\arm-repaired-front_20261031T212054Z.png",
+          "view": "arm-repaired-front",
+          "visually_reviewed_with": "view_image",
+          "sha256": "ae1ff0e761e8029bfd4f5c9e74b7c4e9bd3dbe711a2dab704c40d430d253768a",
+          "result": "pass"
+        }
+      ],
+      "observations": [
+        "Opposed isometric, top and front views show a continuous root backing, both M4 wells, the existing keyed adapter, two joined diagonal beams, and both aligned pivot ears.",
+        "The front view shows the broad beam undersides on a common flat print datum. No floating fragments or missing fork geometry are visible.",
+        "The filled former root bore locations are supported by the separate measured before/after material report; unchanged inherited adapter holes are intentionally retained."
+      ],
+      "visual_result": "pass"
+    },
+    {
+      "input": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_camera_review.step.py",
+      "source_sha256": "77e0459e1b75a5c1ed700ac6d7365905a654f541860d69332874a65c701a9bd2",
+      "images": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\camera-review-repaired-iso_20261031T212054Z.png",
+          "view": "camera-review-repaired-iso",
+          "visually_reviewed_with": "view_image",
+          "sha256": "7d4b6e2e0d13d9d19052900e009f837294e276aac01b9329ea1a2fd78a14da11",
+          "result": "pass"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\camera-review-repaired-opposite_20261031T212054Z.png",
+          "view": "camera-review-repaired-opposite",
+          "visually_reviewed_with": "view_image",
+          "sha256": "f60cf03b1007d0c6ec6ace8862726bf4c34abd978c8263aef62b0e6785ad94c2",
+          "result": "pass"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\camera-review-repaired-top_20261031T212054Z.png",
+          "view": "camera-review-repaired-top",
+          "visually_reviewed_with": "view_image",
+          "sha256": "7de450ab326066c7d4c299964d6b002096c68768f3664f4e58188ba25bffbb34",
+          "result": "pass"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\review\\camera-mount-remaining\\camera-review-repaired-front_20261031T212054Z.png",
+          "view": "camera-review-repaired-front",
+          "visually_reviewed_with": "view_image",
+          "sha256": "6f412e95b21ca17f28fc2089f6e0454f704ffc0bbce371dc7a3256c3166218e3",
+          "result": "pass"
+        }
+      ],
+      "observations": [
+        "The camera envelope is beyond the long plate end, on the side extension, with the platform tilted downward.",
+        "The opposite isometric view exposes the illustrative cyan lens facing perpendicular to the backplate long axis and downward.",
+        "The platform lug sits between the two pivot ears; arm, clip and receiver remain visibly connected. No visible new clash or floating printed member was found."
+      ],
+      "visual_result": "pass"
+    }
+  ],
+  "deterministic_support": [
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\reports\\arm-root-bore-repair.json",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\reports\\nexigo-geometry.json",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\reports\\nexigo-exports.json"
+  ],
+  "limitations": [
+    "Camera envelope remains an unmeasured orientation illustration, not a dimensional verification of the physical NexiGo.",
+    "Visual checks do not verify track grip, printed strength, physical socket depth or garage-door clearance."
+  ],
+  "passed": true
+}

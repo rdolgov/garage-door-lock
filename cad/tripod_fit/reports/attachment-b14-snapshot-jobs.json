@@ -1,0 +1,36 @@
+{
+  "jobs": [
+    {
+      "input": "cad/tripod_fit/tripod_attachment_b14.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\review\\attachment_b14_top_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\review\\attachment_b14_underside.png",
+          "camera": {
+            "direction": [
+              -0.7,
+              -1,
+              -0.8
+            ]
+          }
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\review\\attachment_b14_top.png",
+          "camera": "top"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\review\\attachment_b14_side.png",
+          "camera": "front"
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    }
+  ]
+}

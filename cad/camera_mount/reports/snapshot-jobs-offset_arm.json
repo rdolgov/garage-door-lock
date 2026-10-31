@@ -1,0 +1,72 @@
+{
+  "jobs": [
+    {
+      "input": "cad/camera_mount/offset_arm.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\offset_arm_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\offset_arm_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    },
+    {
+      "input": "cad/camera_mount/offset_carrier.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\offset_carrier_iso.png",
+          "camera": "iso"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\offset_carrier_opposite.png",
+          "camera": {
+            "position": [
+              -190,
+              170,
+              130
+            ],
+            "target": [
+              0,
+              0,
+              12
+            ],
+            "up": [
+              0,
+              0,
+              1
+            ]
+          }
+        }
+      ],
+      "render": {
+        "sizeProfile": "diagnostic",
+        "padding": 0.12
+      }
+    }
+  ]
+}

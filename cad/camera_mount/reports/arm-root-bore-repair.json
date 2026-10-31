@@ -1,0 +1,121 @@
+{
+  "generated_at_utc": "2026-10-31T21:17:11.175970+00:00",
+  "scope": "Static minimal repair QA. Removed two unused blind root bores; no physical fit, load test or slicing.",
+  "source_sha256": "3abba64a4c1998806a536a3ebfe460014791945e0d60c9aca3119e7d027b911c",
+  "before_reconstruction": "Current installed arm with exactly the two former radius 2 mm, length 14 mm Y-axis bores cut at X \u00b132, Y -20, Z32.5.",
+  "before": {
+    "valid": true,
+    "solids": 1,
+    "all_positive": true,
+    "all_shells_closed": true,
+    "bbox_min_mm": [
+      -55.0,
+      -112.45584412271572,
+      9.5
+    ],
+    "bbox_max_mm": [
+      144.0,
+      -12.0,
+      54.5
+    ],
+    "bbox_size_mm": [
+      199.0,
+      100.45584412271572,
+      45.0
+    ]
+  },
+  "after": {
+    "valid": true,
+    "solids": 1,
+    "all_positive": true,
+    "all_shells_closed": true,
+    "bbox_min_mm": [
+      -55.0,
+      -112.45584412271572,
+      9.5
+    ],
+    "bbox_max_mm": [
+      144.0,
+      -12.0,
+      54.5
+    ],
+    "bbox_size_mm": [
+      199.0,
+      100.45584412271572,
+      45.0
+    ]
+  },
+  "added_material_mm3": 278.9734276387737,
+  "removed_material_mm3": 0,
+  "bbox_size_delta_max_mm": 0.0,
+  "axis_probes": [
+    {
+      "x_mm": -32,
+      "z_mm": 32.5,
+      "before_material_intervals_y_mm": [
+        [
+          -13.0,
+          -12.0
+        ]
+      ],
+      "after_material_intervals_y_mm": [
+        [
+          -24.1,
+          -12.0
+        ]
+      ],
+      "old_bore_centre_before_solid": false,
+      "old_bore_centre_after_solid": true
+    },
+    {
+      "x_mm": 32,
+      "z_mm": 32.5,
+      "before_material_intervals_y_mm": [
+        [
+          -13.0,
+          -12.0
+        ]
+      ],
+      "after_material_intervals_y_mm": [
+        [
+          -24.1,
+          -12.0
+        ]
+      ],
+      "old_bore_centre_before_solid": false,
+      "old_bore_centre_after_solid": true
+    }
+  ],
+  "preserved_design_dimensions_mm": {
+    "clip_contact_opening": 50.0,
+    "outreach_beyond_long_plate_end": 75.0,
+    "socket_x": 130.0,
+    "platform_thickness": 6.0,
+    "slot_width": 6.6,
+    "slot_length": 18.0,
+    "fork_gap": 16.0,
+    "pivot_bore": 5.5
+  },
+  "protected_meshes": {
+    "cad/camera_mount/nexigo_platform.stl": {
+      "sha256": "ab93108ece99ac9b5eddc5a3dfab726e311e5392e48ec8cc52d7969367948063",
+      "unchanged": true
+    },
+    "cad/tripod_fit/tripod_mount_b14.stl": {
+      "sha256": "0562430fb23adbe36b292a162cb668b9889bf4384dd21660ce8c1b7fa3b56e6f",
+      "unchanged": true
+    }
+  },
+  "relevant_full_checks": {
+    "nexigo-geometry.json": {
+      "report": "cad\\camera_mount\\reports\\nexigo-geometry.json",
+      "passed": true
+    },
+    "nexigo-exports.json": {
+      "report": "cad\\camera_mount\\reports\\nexigo-exports.json",
+      "passed": true
+    }
+  },
+  "cable_management": "These root bores were occluded by the docked receiver and are now filled. Existing platform slots and upper clip tether holes are unchanged. This repair does not add a through cable route.",
+  "passed": true
+}

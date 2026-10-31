@@ -1,0 +1,317 @@
+{
+  "created_at_utc": "2026-10-31T19:11:50.394413+00:00",
+  "scope": "Independent static QA of B14 only: 14mm under-head shaft, unchanged B thread/head family. No assembly, socket depth, real fit, retention, hardware motion or print validation.",
+  "source_sha256": {
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\tripod_mount_b14.step.py": "a27b113d6cb5e17e97e8dad8037f5c538e39d8e84d8ab248e08390a296206af5",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\tripod_screw_parts.py": "5297affe23b14dd15e285de6b12280c383bdedbdc0eb7c974a0f86e1fc21beba",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\mount_screw_parts.py": "27b04c85173152cba3e8177a5f074c07c66ba7cdcbcb8dd7f1e9dfe88268c558"
+  },
+  "source": {
+    "valid": true,
+    "solid_count": 1,
+    "positive_volumes": true,
+    "closed_shells": true,
+    "bounds_mm": [
+      [
+        -6.0000001,
+        -6.0000001,
+        -1e-07
+      ],
+      [
+        6.0000001,
+        6.0000001,
+        18.000000111806347
+      ]
+    ],
+    "size_mm": [
+      12.0000002,
+      12.0000002,
+      18.00000021180635
+    ]
+  },
+  "saved_step": {
+    "valid": true,
+    "solid_count": 1,
+    "positive_volumes": true,
+    "closed_shells": true,
+    "bounds_mm": [
+      [
+        -6.0000001,
+        -6.0000001,
+        -1e-07
+      ],
+      [
+        6.0000001,
+        6.0000001,
+        18.000000111806425
+      ]
+    ],
+    "size_mm": [
+      12.0000002,
+      12.0000002,
+      18.000000211806427
+    ]
+  },
+  "actual_thread_sections": {
+    "sections": [
+      {
+        "azimuth_deg": 0,
+        "radius_mm": 2.775,
+        "bands_z_mm": [
+          [
+            5.046297017716799,
+            5.493703194937614
+          ],
+          [
+            6.316280280074486,
+            6.76372208821007
+          ],
+          [
+            7.586298406976008,
+            8.033705959752986
+          ],
+          [
+            8.856288363861339,
+            9.30371291210892
+          ],
+          [
+            10.126277469077795,
+            10.573720609565097
+          ],
+          [
+            11.39628386222114,
+            11.843717074269414
+          ],
+          [
+            12.666285899592214,
+            13.113710553782216
+          ],
+          [
+            13.936296839893995,
+            14.383698631268178
+          ],
+          [
+            15.206282685821126,
+            15.653716152844922
+          ],
+          [
+            16.476300929272515,
+            16.923698938689622
+          ]
+        ],
+        "centres_z_mm": [
+          5.2700001,
+          6.5400012,
+          7.8100022,
+          9.0800006,
+          10.349999,
+          11.6200005,
+          12.8899982,
+          14.1599977,
+          15.4299994,
+          16.6999999
+        ]
+      },
+      {
+        "azimuth_deg": 90,
+        "radius_mm": 2.775,
+        "bands_z_mm": [
+          [
+            5.3637878110676995,
+            5.811209830898844
+          ],
+          [
+            6.633788326174285,
+            7.081211872647069
+          ],
+          [
+            7.903791026233387,
+            8.35121221574837
+          ],
+          [
+            9.173795469912598,
+            9.621204698974744
+          ],
+          [
+            10.443779558108975,
+            10.891222948390723
+          ],
+          [
+            11.713796815242919,
+            12.161207081982862
+          ],
+          [
+            12.98378847433959,
+            13.431212028646929
+          ],
+          [
+            14.253776656366842,
+            14.701221209992795
+          ],
+          [
+            15.523785398476683,
+            15.971215302627002
+          ]
+        ],
+        "centres_z_mm": [
+          5.5874988,
+          6.8575001,
+          8.1275016,
+          9.3975001,
+          10.6675013,
+          11.9375019,
+          13.2075003,
+          14.4774989,
+          15.7475004
+        ]
+      }
+    ],
+    "crest_pitch_mm": [
+      1.2700011,
+      1.2700009999999997,
+      1.2699984000000004,
+      1.2699984000000004,
+      1.2700014999999993,
+      1.2699977000000011,
+      1.269999499999999,
+      1.2700017,
+      1.2700005000000019,
+      1.2700013000000006,
+      1.2700015000000002,
+      1.2699984999999998,
+      1.2700011999999994,
+      1.2700006000000013,
+      1.2699983999999986,
+      1.269998600000001,
+      1.2700014999999993
+    ],
+    "quarter_turn_rise_mm": 0.31750054999999844,
+    "measured_crest_diameter_mm": 6.049964207121629,
+    "measured_root_diameter_mm": 4.4918759636,
+    "root_section_z_mm": 5.90500065,
+    "root_section_intervals_x_mm": [
+      [
+        0.0,
+        2.2459379818
+      ]
+    ]
+  },
+  "core_material_checks": [
+    {
+      "z_mm": 4.1,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 5.27,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 5.905,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 8,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 10,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 12,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 14,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 16,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    },
+    {
+      "z_mm": 17.8,
+      "saved_axis_filled": true,
+      "saved_radius2_x_filled": true,
+      "saved_radius2_y_filled": true,
+      "source_axis_filled": true,
+      "source_radius2_x_filled": true
+    }
+  ],
+  "identification_dimple_axes_mm": [
+    [
+      -4.2,
+      0.0,
+      3.4
+    ],
+    [
+      4.2,
+      0.0,
+      3.4
+    ]
+  ],
+  "saved_step_source_bound_delta_mm": 7.815970093361102e-14,
+  "stl_step_bound_delta_mm": 1.1180642545127739e-07,
+  "stl": {
+    "watertight": true,
+    "consistent_winding": true,
+    "volume_mm3": 735.8349756081274,
+    "triangles": 24094
+  },
+  "checks": {
+    "source_and_saved_one_valid_closed_positive_solid": true,
+    "bbox_12_by12_by18_mm": true,
+    "actual_head_diameter_12mm": true,
+    "actual_head_thickness_4mm": true,
+    "actual_14mm_stud_above_head_bearing_face": true,
+    "actual_crest_diameter_6p05mm": true,
+    "actual_root_diameter": true,
+    "actual_helical_pitch_1p27mm": true,
+    "actual_RH_quarter_turn_rise": true,
+    "solid_core_at_all9_sampled_heights": true,
+    "two_dot_B_identification_preserved": true,
+    "saved_step_source_bounds_agree": true,
+    "flat_print_bed_z0": true,
+    "stl_watertight_consistent_positive": true,
+    "stl_saved_step_bounds_agree": true,
+    "sources_stable_during_review": true
+  },
+  "all_static_checks_passed": true,
+  "limitations": [
+    "This adds 4mm under-head length to the previous B10 prototype; it does not establish usable camera socket depth.",
+    "Earlier B4 stopped with a gap; bottoming versus binding remains unresolved.",
+    "No platform, washer/spacer or assembly changes were made or qualified by this QA."
+  ]
+}

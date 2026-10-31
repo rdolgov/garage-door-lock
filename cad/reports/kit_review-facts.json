@@ -1,0 +1,327 @@
+{
+  "ok": true,
+  "exitCode": 0,
+  "result": {
+    "ok": true,
+    "tokens": [
+      {
+        "line": 1,
+        "token": "cad/kit_review#",
+        "cadPath": "cad/kit_review",
+        "stepPath": "cad/kit_review.step",
+        "stepHash": "0f39147a50d9c490dc1e44a4d7f4af87ff87e498ffccbfd0d3a53a71d3ef975c",
+        "summary": {
+          "kind": "assembly",
+          "occurrenceCount": 15,
+          "leafOccurrenceCount": 11,
+          "shapeCount": 11,
+          "faceCount": 780,
+          "edgeCount": 2099,
+          "vertexCount": 0,
+          "bounds": {
+            "min": [
+              -117.0,
+              -5.0,
+              0.0
+            ],
+            "max": [
+              117.0,
+              197.0,
+              70.0
+            ]
+          }
+        },
+        "selections": [],
+        "warnings": [],
+        "entryFacts": {
+          "size": [
+            234.0,
+            202.0,
+            70.0
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            96.0,
+            35.0
+          ],
+          "diag": 316.95425537449404,
+          "kind": "assembly"
+        },
+        "planes": [
+          {
+            "axis": "z",
+            "coordinate": 0.0,
+            "normalSign": -1,
+            "faceCount": 12,
+            "totalArea": 29896.344402000006,
+            "bbox": {
+              "min": [
+                -117.0,
+                -5.0,
+                0.0
+              ],
+              "max": [
+                117.0,
+                197.0,
+                0.0
+              ]
+            },
+            "selectors": [
+              "o1.1.1.1.f7",
+              "o1.1.2.1.f7",
+              "o1.2.f2",
+              "o1.4.f4",
+              "o1.5.f4",
+              "o1.6.f4"
+            ]
+          },
+          {
+            "axis": "z",
+            "coordinate": 5.0,
+            "normalSign": 1,
+            "faceCount": 8,
+            "totalArea": 16627.371354,
+            "bbox": {
+              "min": [
+                -117.0,
+                -0.0,
+                5.0
+              ],
+              "max": [
+                117.0,
+                65.0,
+                5.0
+              ]
+            },
+            "selectors": [
+              "o1.1.1.1.f9",
+              "o1.1.1.2.f4",
+              "o1.1.2.1.f9",
+              "o1.1.2.2.f4"
+            ]
+          },
+          {
+            "axis": "y",
+            "coordinate": -5.000000000000001,
+            "normalSign": -1,
+            "faceCount": 4,
+            "totalArea": 14709.511215999999,
+            "bbox": {
+              "min": [
+                -117.0,
+                -5.0,
+                0.0
+              ],
+              "max": [
+                117.0,
+                -5.0,
+                70.0
+              ]
+            },
+            "selectors": [
+              "o1.1.1.1.f5",
+              "o1.1.2.1.f5"
+            ]
+          },
+          {
+            "axis": "z",
+            "coordinate": 58.0,
+            "normalSign": 1,
+            "faceCount": 2,
+            "totalArea": 13912.096448,
+            "bbox": {
+              "min": [
+                -50.0,
+                95.0,
+                58.0
+              ],
+              "max": [
+                50.0,
+                165.0,
+                58.0
+              ]
+            },
+            "selectors": [
+              "o1.3.f5"
+            ]
+          },
+          {
+            "axis": "z",
+            "coordinate": 55.0,
+            "normalSign": -1,
+            "faceCount": 2,
+            "totalArea": 13187.76114,
+            "bbox": {
+              "min": [
+                -50.0,
+                95.0,
+                55.0
+              ],
+              "max": [
+                50.0,
+                165.0,
+                55.0
+              ]
+            },
+            "selectors": [
+              "o1.3.f4"
+            ]
+          }
+        ],
+        "entryPositioning": {
+          "kind": "assembly",
+          "bbox": {
+            "min": [
+              -117.0,
+              -5.0,
+              0.0
+            ],
+            "max": [
+              117.0,
+              197.0,
+              70.0
+            ]
+          },
+          "bboxFacts": {
+            "size": [
+              234.0,
+              202.0,
+              70.0
+            ],
+            "extentAxis": "x",
+            "center": [
+              0.0,
+              96.0,
+              35.0
+            ],
+            "diag": 316.95425537449404
+          },
+          "majorPlanes": [
+            {
+              "axis": "z",
+              "coordinate": 0.0,
+              "normalSign": -1,
+              "faceCount": 12,
+              "totalArea": 29896.344402000006,
+              "bbox": {
+                "min": [
+                  -117.0,
+                  -5.0,
+                  0.0
+                ],
+                "max": [
+                  117.0,
+                  197.0,
+                  0.0
+                ]
+              },
+              "selectors": [
+                "o1.1.1.1.f7",
+                "o1.1.2.1.f7",
+                "o1.2.f2",
+                "o1.4.f4",
+                "o1.5.f4",
+                "o1.6.f4"
+              ]
+            },
+            {
+              "axis": "z",
+              "coordinate": 5.0,
+              "normalSign": 1,
+              "faceCount": 8,
+              "totalArea": 16627.371354,
+              "bbox": {
+                "min": [
+                  -117.0,
+                  -0.0,
+                  5.0
+                ],
+                "max": [
+                  117.0,
+                  65.0,
+                  5.0
+                ]
+              },
+              "selectors": [
+                "o1.1.1.1.f9",
+                "o1.1.1.2.f4",
+                "o1.1.2.1.f9",
+                "o1.1.2.2.f4"
+              ]
+            },
+            {
+              "axis": "y",
+              "coordinate": -5.000000000000001,
+              "normalSign": -1,
+              "faceCount": 4,
+              "totalArea": 14709.511215999999,
+              "bbox": {
+                "min": [
+                  -117.0,
+                  -5.0,
+                  0.0
+                ],
+                "max": [
+                  117.0,
+                  -5.0,
+                  70.0
+                ]
+              },
+              "selectors": [
+                "o1.1.1.1.f5",
+                "o1.1.2.1.f5"
+              ]
+            },
+            {
+              "axis": "z",
+              "coordinate": 58.0,
+              "normalSign": 1,
+              "faceCount": 2,
+              "totalArea": 13912.096448,
+              "bbox": {
+                "min": [
+                  -50.0,
+                  95.0,
+                  58.0
+                ],
+                "max": [
+                  50.0,
+                  165.0,
+                  58.0
+                ]
+              },
+              "selectors": [
+                "o1.3.f5"
+              ]
+            },
+            {
+              "axis": "z",
+              "coordinate": 55.0,
+              "normalSign": -1,
+              "faceCount": 2,
+              "totalArea": 13187.76114,
+              "bbox": {
+                "min": [
+                  -50.0,
+                  95.0,
+                  55.0
+                ],
+                "max": [
+                  50.0,
+                  165.0,
+                  55.0
+                ]
+              },
+              "selectors": [
+                "o1.3.f4"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "errors": []
+  },
+  "id": "kit_review:facts"
+}

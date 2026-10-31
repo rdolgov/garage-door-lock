@@ -1,0 +1,84 @@
+# Garage Door Lock
+
+Local garage-camera data collection and printable camera mounts. The current
+setup uses a Raspberry Pi 3, a NexiGo N60 USB webcam and a SANSUI T1 Bluetooth
+speaker to gather images for a future obstruction-detection model.
+
+The software currently collects and exports training images. Model inference
+and a connection to the garage opener have not been implemented; the collector
+does not operate GPIO or control the door.
+
+## Camera collector
+
+The LAN WebUI provides a live preview, motion-triggered or interval collection,
+manual snapshots, a gallery, ZIP exports, storage limits and Start/Stop controls.
+English status announcements and the speaker test run locally, without cloud
+speech services.
+
+On the configured Pi, open **http://pi3-robot.local:8080/**. The dashboard is for
+the trusted home network and currently has no login. Detailed operation,
+dependencies and service diagnostics are in the
+[collector guide](capture_service/README.md).
+
+The WebUI and collector start automatically at boot. Collection resumes when it
+was running before shutdown; pressing Stop keeps it paused across restarts.
+With spoken status enabled, startup waits for a live camera and says **“Ready
+to start collection.”** when paused, or **“Image collection resumed.”** when
+running. Bluetooth reconnects automatically, and delayed startup speech retries
+in the background. Existing images and saved settings remain on the Pi.
+
+The installed application was tested with Python 3.12, Pillow and NumPy on
+Linux. Live USB capture uses V4L2. Optional spoken audio uses `espeak-ng` and
+ALSA; the configured Bluetooth route also uses BlueZ and BlueALSA.
+
+Run the software tests from the repository root in an environment with Pillow
+and NumPy installed:
+
+```sh
+python -m unittest discover -s capture_service -p 'test*.py' -v
+```
+
+The current suite has 65 tests. Tests use fake cameras, temporary data and
+mocked audio playback. A separate normal Pi reboot verified automatic startup,
+camera recovery, startup speech and preservation of existing captures.
+
+## Current camera mount
+
+The current NexiGo mount has a **50 mm rail clip**, a removable side arm and an
+adjustable camera platform. The camera socket extends nominally **75 mm past
+the end of the 110 mm back plate**, with the camera aimed perpendicular to that
+plate's long axis and downward.
+
+- [Remaining-parts print project](print/camera-mount-remaining/camera-mount-remaining-X2D-PLA.3mf):
+  the full rail clip and side arm together, with their receiver, adapter and tilt
+  fork integrated. Reuse the already-printed camera platform.
+- [Print settings, hardware and assembly guide](print/camera-mount-remaining/README.md):
+  X2D 0.4 mm nozzle, PLA, 0.20 mm layers, five walls, 40% gyroid, supports and brim.
+- [Mount dimensions and CAD details](cad/camera_mount/NEXIGO.md).
+- [Tripod-screw fitting guide](cad/tripod_fit/ATTACH_CAMERA.md).
+
+The printed B14 screw is a fit prototype. Its extra length does not establish
+the camera socket's usable depth; check engagement with the platform and
+spacer stack. Use a suitable metal tripod screw for the final attachment.
+The full mount's physical retention and stiffness still need checking after
+printing. Older CAD variants are retained as design history.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `capture_service/` | Collector, WebUI, camera/audio support and software tests |
+| `ops/` | Deployment, speaker setup, live checks and reboot verification scripts |
+| `cad/camera_mount/` | Parametric mount generators, STEP/STL exports and design notes |
+| `cad/tripod_fit/` | Camera screw/platform fit prototypes and attachment instructions |
+| `cad/` | Earlier sensor and enclosure prototypes |
+| `print/` | Printable projects and preparation scripts |
+
+Primary CAD geometry is STEP; STL and Bambu 3MF files support printing. The
+Python generators use build123d and the installed CAD skill's `cadgen` runtime.
+[requirements-cad.txt](requirements-cad.txt) records package versions, but does
+not by itself provision the CAD skill's command-line tools or viewer.
+
+Runtime captures, credentials, caches and machine-specific review/export
+archives stay local. Authored software, setup scripts, design sources and
+printable STEP/STL/3MF artifacts are retained in the repository.

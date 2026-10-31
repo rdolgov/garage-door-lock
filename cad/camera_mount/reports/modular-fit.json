@@ -1,0 +1,1236 @@
+{
+  "generated_at_utc": "2026-10-30T22:34:45.355927+00:00",
+  "sources_sha256": {
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\pod_parts.py": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\modular_parts.py": "8dd4e7673f0da7ad61730b8e7648d0f067070c4164e1b9217d36d7cdd7c87115"
+  },
+  "sources_unchanged_during_review": true,
+  "scope": "Static source-level BRep checks only. No physical motion, dynamic simulation, FEA, print-fit or purchased hardware validation.",
+  "parts": {
+    "receiver": {
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 33473.23246948503,
+      "bbox_min_mm": [
+        -55.0,
+        -22.0,
+        0.0
+      ],
+      "bbox_max_mm": [
+        55.0,
+        22.0,
+        8.200000000000001
+      ],
+      "bbox_size_mm": [
+        110.0,
+        44.0,
+        8.200000000000001
+      ]
+    },
+    "housing_adapter": {
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 17915.72126331496,
+      "bbox_min_mm": [
+        -55.0,
+        -22.0,
+        0.0
+      ],
+      "bbox_max_mm": [
+        55.0,
+        22.0,
+        4.0
+      ],
+      "bbox_size_mm": [
+        110.0,
+        44.0,
+        4.0
+      ]
+    }
+  },
+  "assembly": {
+    "valid": true,
+    "solids": 8,
+    "volume_mm3": 110908.19944365154,
+    "bbox_min_mm": [
+      -55.0,
+      -25.0,
+      0.0
+    ],
+    "bbox_max_mm": [
+      55.0,
+      25.000000000000004,
+      50.980000000000004
+    ],
+    "bbox_size_mm": [
+      110.0,
+      50.0,
+      50.980000000000004
+    ]
+  },
+  "leaf_count": 8,
+  "leaf_stats": {
+    "clip_receiver": {
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 33473.23246948503,
+      "bbox_min_mm": [
+        -55.0,
+        -22.0,
+        0.0
+      ],
+      "bbox_max_mm": [
+        55.0,
+        22.0,
+        8.200000000000001
+      ],
+      "bbox_size_mm": [
+        110.0,
+        44.0,
+        8.200000000000001
+      ]
+    },
+    "electronics_base": {
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 42014.494240099586,
+      "bbox_min_mm": [
+        -44.0,
+        -25.0,
+        11.0
+      ],
+      "bbox_max_mm": [
+        44.0,
+        25.0,
+        47.0
+      ],
+      "bbox_size_mm": [
+        88.0,
+        50.0,
+        36.0
+      ]
+    },
+    "camera_cover": {
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 12166.304423173371,
+      "bbox_min_mm": [
+        -44.0,
+        -24.999999999999996,
+        43.0
+      ],
+      "bbox_max_mm": [
+        44.0,
+        25.000000000000004,
+        50.00000000000001
+      ],
+      "bbox_size_mm": [
+        88.0,
+        50.0,
+        7.000000000000007
+      ]
+    },
+    "housing_adapter": {
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 17915.72126331496,
+      "bbox_min_mm": [
+        -55.0,
+        -22.0,
+        6.9999999999999964
+      ],
+      "bbox_max_mm": [
+        55.0,
+        22.0,
+        11.000000000000004
+      ],
+      "bbox_size_mm": [
+        110.0,
+        44.0,
+        4.000000000000007
+      ]
+    },
+    "reference_zero2w_pcb_envelope": {
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 3081.9867288915652,
+      "bbox_min_mm": [
+        -32.5,
+        -15.0,
+        19.0
+      ],
+      "bbox_max_mm": [
+        32.5,
+        15.0,
+        20.6
+      ],
+      "bbox_size_mm": [
+        65.0,
+        30.0,
+        1.6000000000000014
+      ]
+    },
+    "reference_imx500_camera_envelope": {
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 2256.460318687024,
+      "bbox_min_mm": [
+        -12.5,
+        -11.931000000000001,
+        39.129999999999995
+      ],
+      "bbox_max_mm": [
+        12.5,
+        11.931,
+        50.980000000000004
+      ],
+      "bbox_size_mm": [
+        25.0,
+        23.862000000000002,
+        11.850000000000009
+      ]
+    },
+    "assumed_pi_component_keepout": {
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 4968.0,
+      "bbox_min_mm": [
+        -27.0,
+        -11.5,
+        20.6
+      ],
+      "bbox_max_mm": [
+        27.0,
+        11.5,
+        24.6
+      ],
+      "bbox_size_mm": [
+        54.0,
+        23.0,
+        4.0
+      ]
+    },
+    "assumed_gpio_header_keepout": {
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 2167.5,
+      "bbox_min_mm": [
+        -25.5,
+        9.0,
+        20.6
+      ],
+      "bbox_max_mm": [
+        25.5,
+        14.0,
+        29.1
+      ],
+      "bbox_size_mm": [
+        51.0,
+        5.0,
+        8.5
+      ]
+    }
+  },
+  "pairwise_intersections": [
+    {
+      "a": "assumed_pi_component_keepout",
+      "b": "assumed_gpio_header_keepout",
+      "volume_mm3": 509.99999999999994,
+      "intentional_keepout_overlap": true
+    }
+  ],
+  "unexpected_intersections": [],
+  "m4_nut_sample_specification": {
+    "across_flats_mm": 7.0,
+    "height_mm": 3.2,
+    "orientation": "hex vertices along X, flats parallel X",
+    "bottom_z_mm": 1.65,
+    "nominal_side_clearance_mm": 0.15,
+    "nominal_vertical_clearance_each_side_mm": 0.15
+  },
+  "m4_side_loading_static_samples": [
+    {
+      "nut_center_x_mm": -60,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.9702136311449819
+    },
+    {
+      "nut_center_x_mm": -58,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.1499999999999999
+    },
+    {
+      "nut_center_x_mm": -56,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999947
+    },
+    {
+      "nut_center_x_mm": -55,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999902
+    },
+    {
+      "nut_center_x_mm": -54,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999902
+    },
+    {
+      "nut_center_x_mm": -53,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999902
+    },
+    {
+      "nut_center_x_mm": -52,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999947
+    },
+    {
+      "nut_center_x_mm": -51,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999947
+    },
+    {
+      "nut_center_x_mm": -50,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999947
+    },
+    {
+      "nut_center_x_mm": -49.5,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999947
+    },
+    {
+      "nut_center_x_mm": -49,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.1499999999999953
+    },
+    {
+      "nut_center_x_mm": 60,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.9702136311449819
+    },
+    {
+      "nut_center_x_mm": 58,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.1499999999999999
+    },
+    {
+      "nut_center_x_mm": 56,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999902
+    },
+    {
+      "nut_center_x_mm": 55,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999902
+    },
+    {
+      "nut_center_x_mm": 54,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999947
+    },
+    {
+      "nut_center_x_mm": 53,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999947
+    },
+    {
+      "nut_center_x_mm": 52,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999947
+    },
+    {
+      "nut_center_x_mm": 51,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999947
+    },
+    {
+      "nut_center_x_mm": 50,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999947
+    },
+    {
+      "nut_center_x_mm": 49.5,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.14999999999999947
+    },
+    {
+      "nut_center_x_mm": 49,
+      "nut_bottom_z_mm": 1.65,
+      "intersection_mm3": 0,
+      "minimum_distance_mm": 0.1499999999999955
+    }
+  ],
+  "nut_static_samples_passed": true,
+  "interface_dimensions_mm": {
+    "adapter_width": 110.0,
+    "adapter_height": 44.0,
+    "adapter_thickness": 4.0,
+    "receiver_thickness": 7.0,
+    "m4_axes_x": [
+      -49.0,
+      49.0
+    ],
+    "m4_axes_y": 0,
+    "housing_m3_pitch": [
+      30,
+      30
+    ],
+    "key_side_clearance": 0.2,
+    "key_bottom_clearance": 0.30000000000000004
+  },
+  "measured_cylindrical_faces": {
+    "clip_receiver": [
+      {
+        "radius_mm": 4.0,
+        "axis_point_mm": [
+          -51.0,
+          -18.0,
+          0.0
+        ],
+        "axis_direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 4.0,
+        "axis_point_mm": [
+          -51.0,
+          18.0,
+          0.0
+        ],
+        "axis_direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 4.0,
+        "axis_point_mm": [
+          51.0,
+          -18.0,
+          0.0
+        ],
+        "axis_direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 4.0,
+        "axis_point_mm": [
+          51.0,
+          18.0,
+          0.0
+        ],
+        "axis_direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          -15.0,
+          -15.0,
+          -1.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          15.0,
+          -15.0,
+          -1.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 2.25,
+        "axis_point_mm": [
+          -49.0,
+          0.0,
+          -1.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          -15.0,
+          15.0,
+          -1.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 2.25,
+        "axis_point_mm": [
+          49.0,
+          0.0,
+          -1.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          15.0,
+          15.0,
+          -1.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 3.25,
+        "axis_point_mm": [
+          -15.0,
+          -15.0,
+          5.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 3.25,
+        "axis_point_mm": [
+          15.0,
+          -15.0,
+          5.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 2.25,
+        "axis_point_mm": [
+          -49.0,
+          0.0,
+          -1.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 3.25,
+        "axis_point_mm": [
+          -15.0,
+          15.0,
+          5.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 2.0,
+        "axis_point_mm": [
+          -13.0,
+          8.0,
+          6.9
+        ],
+        "axis_direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 2.0,
+        "axis_point_mm": [
+          -13.0,
+          -8.0,
+          6.9
+        ],
+        "axis_direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 2.0,
+        "axis_point_mm": [
+          13.0,
+          8.0,
+          6.9
+        ],
+        "axis_direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 2.0,
+        "axis_point_mm": [
+          13.0,
+          -8.0,
+          6.9
+        ],
+        "axis_direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 2.25,
+        "axis_point_mm": [
+          49.0,
+          0.0,
+          -1.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 3.25,
+        "axis_point_mm": [
+          15.0,
+          15.0,
+          5.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    ],
+    "housing_adapter": [
+      {
+        "radius_mm": 4.0,
+        "axis_point_mm": [
+          -51.0,
+          18.0,
+          10.999999999999998
+        ],
+        "axis_direction": [
+          0.0,
+          1.2246467991473532e-16,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 4.0,
+        "axis_point_mm": [
+          -51.0,
+          -18.0,
+          11.000000000000002
+        ],
+        "axis_direction": [
+          0.0,
+          1.2246467991473532e-16,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 4.0,
+        "axis_point_mm": [
+          51.0,
+          18.0,
+          10.999999999999998
+        ],
+        "axis_direction": [
+          0.0,
+          1.2246467991473532e-16,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 4.0,
+        "axis_point_mm": [
+          51.0,
+          -18.0,
+          11.000000000000002
+        ],
+        "axis_direction": [
+          0.0,
+          1.2246467991473532e-16,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          -15.0,
+          15.0,
+          11.999999999999998
+        ],
+        "axis_direction": [
+          0.0,
+          -1.2246467991473532e-16,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          15.0,
+          15.0,
+          11.999999999999998
+        ],
+        "axis_direction": [
+          0.0,
+          -1.2246467991473532e-16,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 2.25,
+        "axis_point_mm": [
+          -49.0,
+          1.2246467991473532e-16,
+          12.0
+        ],
+        "axis_direction": [
+          0.0,
+          -1.2246467991473532e-16,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          -15.0,
+          -15.0,
+          12.000000000000002
+        ],
+        "axis_direction": [
+          0.0,
+          -1.2246467991473532e-16,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 2.25,
+        "axis_point_mm": [
+          49.0,
+          1.2246467991473532e-16,
+          12.0
+        ],
+        "axis_direction": [
+          0.0,
+          -1.2246467991473532e-16,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          15.0,
+          -15.0,
+          12.000000000000002
+        ],
+        "axis_direction": [
+          0.0,
+          -1.2246467991473532e-16,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 3.25,
+        "axis_point_mm": [
+          -15.0,
+          15.0,
+          8.999999999999998
+        ],
+        "axis_direction": [
+          0.0,
+          -1.2246467991473532e-16,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 3.25,
+        "axis_point_mm": [
+          15.0,
+          15.0,
+          8.999999999999998
+        ],
+        "axis_direction": [
+          0.0,
+          -1.2246467991473532e-16,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 3.25,
+        "axis_point_mm": [
+          -15.0,
+          -15.0,
+          9.000000000000002
+        ],
+        "axis_direction": [
+          0.0,
+          -1.2246467991473532e-16,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 2.2,
+        "axis_point_mm": [
+          -13.0,
+          7.999999999999999,
+          8.499999999999998
+        ],
+        "axis_direction": [
+          0.0,
+          1.2246467991473532e-16,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 2.2,
+        "axis_point_mm": [
+          13.0,
+          7.999999999999999,
+          8.499999999999998
+        ],
+        "axis_direction": [
+          0.0,
+          1.2246467991473532e-16,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 2.2,
+        "axis_point_mm": [
+          13.0,
+          -7.999999999999999,
+          8.500000000000002
+        ],
+        "axis_direction": [
+          0.0,
+          1.2246467991473532e-16,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 2.2,
+        "axis_point_mm": [
+          -13.0,
+          -7.999999999999999,
+          8.500000000000002
+        ],
+        "axis_direction": [
+          0.0,
+          1.2246467991473532e-16,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 3.25,
+        "axis_point_mm": [
+          15.0,
+          -15.0,
+          9.000000000000002
+        ],
+        "axis_direction": [
+          0.0,
+          -1.2246467991473532e-16,
+          -1.0
+        ]
+      }
+    ],
+    "electronics_base": [
+      {
+        "radius_mm": 4.0,
+        "axis_point_mm": [
+          -40.0,
+          -21.0,
+          11.0
+        ],
+        "axis_direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 4.0,
+        "axis_point_mm": [
+          -40.0,
+          21.0,
+          11.0
+        ],
+        "axis_direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 4.0,
+        "axis_point_mm": [
+          40.0,
+          -21.0,
+          11.0
+        ],
+        "axis_direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 4.0,
+        "axis_point_mm": [
+          40.0,
+          21.0,
+          11.0
+        ],
+        "axis_direction": [
+          -0.0,
+          -0.0,
+          -1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          -15.0,
+          -15.0,
+          10.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          15.0,
+          -15.0,
+          10.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          -15.0,
+          15.0,
+          10.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          15.0,
+          15.0,
+          10.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          -37.0,
+          -18.5,
+          10.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          37.0,
+          -18.5,
+          10.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          -37.0,
+          18.5,
+          10.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 4.5,
+        "axis_point_mm": [
+          37.0,
+          18.5,
+          11.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 4.5,
+        "axis_point_mm": [
+          37.0,
+          -18.5,
+          11.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.7,
+        "axis_point_mm": [
+          37.0,
+          18.5,
+          10.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.45,
+        "axis_point_mm": [
+          -29.0,
+          -11.5,
+          10.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 3.0,
+        "axis_point_mm": [
+          -29.0,
+          -11.5,
+          13.9
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 3.0,
+        "axis_point_mm": [
+          29.0,
+          -11.5,
+          13.9
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 3.0,
+        "axis_point_mm": [
+          -29.0,
+          11.5,
+          13.9
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 3.0,
+        "axis_point_mm": [
+          29.0,
+          11.5,
+          13.9
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.45,
+        "axis_point_mm": [
+          29.0,
+          -11.5,
+          10.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.45,
+        "axis_point_mm": [
+          -29.0,
+          11.5,
+          10.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "radius_mm": 1.45,
+        "axis_point_mm": [
+          29.0,
+          11.5,
+          10.0
+        ],
+        "axis_direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  "abstract_fastener_envelope_intersections": [],
+  "fastener_stack_review": {
+    "housing_m3": "With no washers, M3x8 underhead at worldZ9 endsZ17. A 2.4mm nut atop floorZ14 endsZ16.4; PCBundersideZ19 leaves2mm to bolt tip. Modeled1.65mm-high button heads fit2mm recesses.",
+    "receiver_m3": "Future clamp attachment at these same4axes needs heads<=2mm including washers; two opposed3mm socket-cap heads would overlap inside mating interface.",
+    "m4_swap": "Chosen stack: M4x12 with a required nominal1mm washer. Adapter outer bearing planeZ11 plus washer1 places underhead atZ12; a12mm screw endsZ0, nominally flush with receiver rearZ0. Nut seated at pocketroofZ5 with3.2mm height endsZ1.8, leaving1.8mm nominal thread projection past nut. Without the washer, underheadZ11 gives tipZ-1 and1mm rear protrusion. This is an analytic coordinate check; actual stack tolerances remain unverified.",
+    "m4_head_access": "M4axesX+/-49 lie5mm outside housingX+/-44. OD7.6mm head leaves1.2mm nominal side clearance; a long driver bit may be needed alongside housing.",
+    "limitations": "Nut tolerance/chamfers, purchased head dimensions, washer choices, actual PCBunderside components and plastic preload/creep unverified."
+  },
+  "findings": [
+    {
+      "status": "review",
+      "item": "Side-loading nut retention",
+      "detail": "Nuts can also leave through side channels before screw engagement. Source correctly calls for temporary retention during first screw insertion."
+    },
+    {
+      "status": "review",
+      "item": "Fastener specification is fit-critical",
+      "detail": "Specify button/low-profileM3heads; standard washers do not automatically fit6.5mm counterbores. Do not substitute longerM3screws near PCB."
+    }
+  ],
+  "geometry_review_passed": true,
+  "unverified": [
+    "Actual clip/track geometry and clamp interface",
+    "Fit of real nuts in FDM channels and layer/bridge quality",
+    "Nut rotational retention under tightening and durability",
+    "Full fastener/nut/washer geometries and electronics underside components"
+  ],
+  "chosen_m4_stack_analytic_check": {
+    "screw_underhead_length_mm": 12.0,
+    "washer_thickness_mm": 1.0,
+    "washer_required": true,
+    "adapter_bearing_plane_z_mm": 11.0,
+    "screw_underhead_z_mm": 12.0,
+    "screw_tip_z_mm": 0.0,
+    "receiver_rear_plane_z_mm": 0.0,
+    "nominal_tip_to_rear_plane_mm": 0.0,
+    "nut_seated_top_z_mm": 5.0,
+    "nut_height_mm": 3.2,
+    "nut_seated_bottom_z_mm": 1.8,
+    "nominal_thread_projection_past_nut_mm": 1.8,
+    "unwashered_same_screw_tip_z_mm": -1.0,
+    "method": "Analytic coordinates only; no additional geometry loop or hardware probe.",
+    "condition": "Nominal flush condition requires the specified1mm washer; actual bolt/washer tolerances and future clip clearance must be checked."
+  },
+  "analytic_stack_note_updated_at_utc": "2026-10-30T22:36:24.062300+00:00"
+}

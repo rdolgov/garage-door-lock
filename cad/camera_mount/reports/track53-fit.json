@@ -1,0 +1,788 @@
+{
+  "generated_at_utc": "2026-10-31T00:09:05.131254+00:00",
+  "sources_sha256": {
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\pod_parts.py": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\modular_parts.py": "8e0f39ac1ba8405d706748890a686847d24bfe1e939976a2d2e4967e13dcda45",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\pushon_parts.py": "1b383dffcc07a29884dd7077933946493f4a962a1133201df9d8d6eb624d8691",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\fit53_53_0.step.py": "af3064d400cdcd379184f92986527804cc5810a4ff67f0082fa9e3995dcd7658",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\fit53_52_6.step.py": "2a98ac0bc648612a3c6303df49f8e5fce571924ad51b8deeea01fa2dbb503864",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\fit53_52_2.step.py": "69de966097b98fb2766623a471ae260e365a75dcb2353bc62adcaaa5d224f6d7",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\clip53_53_0.step.py": "6c8e502d1e96f2f0bcef8368568abfb70d97db92155bea477484c91a9c331da9",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\clip53_52_6.step.py": "53744ac383ad32b6936c325ce737cf2c2b0f663e2c67b522930989b0b3eca578",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\clip53_52_2.step.py": "f3cf73ec3cf4bf7dd80ffdd8d5f00b0e6122b29f58432ae7fe5df43079a81507",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\track53_assembly.step.py": "e9d3fd131a7997470dc264e58292fb6bfcf156e8207ca7f7c7413c8b233fd28f",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\fit53_review.step.py": "a2ab16f4a34debc238b6a745c03d94d9e2bfbbeeb0a535b3e90c845af9f128fe"
+  },
+  "sources_unchanged_during_review": true,
+  "scope": "Static source-level BRep checks of53mm trial wrappers only; no CAD edits, dynamic simulation, physical motion, FEA, slicing, printing or force prediction.",
+  "dimension_interpretation": "53mm is the revised trial opening across the track;65mm along-track full-clip length remains unchanged. This is not confirmation that the real track outside width is53mm.",
+  "entries": {
+    "fit53_53_0.step.py": {
+      "expected_contact_span_mm": 53.0,
+      "geometry": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          5272.521574566079
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -31.599999999999998,
+          -5.1,
+          0.0
+        ],
+        "bbox_max_mm": [
+          31.599999999999998,
+          24.0,
+          12.0
+        ],
+        "bbox_size_mm": [
+          63.199999999999996,
+          29.1,
+          12.0
+        ]
+      },
+      "contact_sections": [
+        {
+          "y_mm": 16.5,
+          "z_mm": 6,
+          "solid_intervals_x_mm": [
+            [
+              -29.099999999999994,
+              -26.5
+            ],
+            [
+              26.5,
+              29.099999999999994
+            ]
+          ],
+          "clear_span_mm": 53.0
+        }
+      ],
+      "hard_gap_section": {
+        "y_mm": 10,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -29.099999999999994,
+            -26.700000000000003
+          ],
+          [
+            26.700000000000003,
+            29.099999999999994
+          ]
+        ],
+        "clear_span_mm": 53.400000000000006
+      },
+      "entry_flare_section": {
+        "y_mm": 22.8,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -30.100000000000207,
+            -27.700000000000003
+          ],
+          [
+            27.700000000000003,
+            30.10000000000022
+          ]
+        ],
+        "clear_span_mm": 55.400000000000006
+      },
+      "checks_passed": true
+    },
+    "fit53_52_6.step.py": {
+      "expected_contact_span_mm": 52.6,
+      "geometry": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          5291.371130487617
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -31.599999999999998,
+          -5.1,
+          0.0
+        ],
+        "bbox_max_mm": [
+          31.599999999999998,
+          24.0,
+          12.0
+        ],
+        "bbox_size_mm": [
+          63.199999999999996,
+          29.1,
+          12.0
+        ]
+      },
+      "contact_sections": [
+        {
+          "y_mm": 16.5,
+          "z_mm": 6,
+          "solid_intervals_x_mm": [
+            [
+              -29.099999999999994,
+              -26.299999999999997
+            ],
+            [
+              26.299999999999997,
+              29.099999999999994
+            ]
+          ],
+          "clear_span_mm": 52.599999999999994
+        }
+      ],
+      "hard_gap_section": {
+        "y_mm": 10,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -29.099999999999994,
+            -26.700000000000003
+          ],
+          [
+            26.700000000000003,
+            29.099999999999994
+          ]
+        ],
+        "clear_span_mm": 53.400000000000006
+      },
+      "entry_flare_section": {
+        "y_mm": 22.8,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -30.100000000000207,
+            -27.700000000000003
+          ],
+          [
+            27.700000000000003,
+            30.10000000000022
+          ]
+        ],
+        "clear_span_mm": 55.400000000000006
+      },
+      "checks_passed": true
+    },
+    "fit53_52_2.step.py": {
+      "expected_contact_span_mm": 52.2,
+      "geometry": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          5310.220686409157
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -31.599999999999998,
+          -5.1,
+          0.0
+        ],
+        "bbox_max_mm": [
+          31.599999999999998,
+          24.0,
+          12.0
+        ],
+        "bbox_size_mm": [
+          63.199999999999996,
+          29.1,
+          12.0
+        ]
+      },
+      "contact_sections": [
+        {
+          "y_mm": 16.5,
+          "z_mm": 6,
+          "solid_intervals_x_mm": [
+            [
+              -29.099999999999994,
+              -26.1
+            ],
+            [
+              26.099999999999994,
+              29.099999999999994
+            ]
+          ],
+          "clear_span_mm": 52.199999999999996
+        }
+      ],
+      "hard_gap_section": {
+        "y_mm": 10,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -29.099999999999994,
+            -26.700000000000003
+          ],
+          [
+            26.700000000000003,
+            29.099999999999994
+          ]
+        ],
+        "clear_span_mm": 53.400000000000006
+      },
+      "entry_flare_section": {
+        "y_mm": 22.8,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -30.100000000000207,
+            -27.700000000000003
+          ],
+          [
+            27.700000000000003,
+            30.10000000000022
+          ]
+        ],
+        "clear_span_mm": 55.400000000000006
+      },
+      "checks_passed": true
+    },
+    "clip53_53_0.step.py": {
+      "expected_contact_span_mm": 53.0,
+      "geometry": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          73811.87776410124
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -55.0000001,
+          -13.200000000000001,
+          -1e-07
+        ],
+        "bbox_max_mm": [
+          55.0000001,
+          24.0000001,
+          65.0000001
+        ],
+        "bbox_size_mm": [
+          110.0000002,
+          37.200000100000004,
+          65.00000019999999
+        ]
+      },
+      "contact_sections": [
+        {
+          "y_mm": 16.5,
+          "z_mm": 6,
+          "solid_intervals_x_mm": [
+            [
+              -29.099999999999994,
+              -26.5
+            ],
+            [
+              26.5,
+              29.099999999999994
+            ]
+          ],
+          "clear_span_mm": 53.0
+        },
+        {
+          "y_mm": 16.5,
+          "z_mm": 60,
+          "solid_intervals_x_mm": [
+            [
+              -29.099999999999994,
+              -26.5
+            ],
+            [
+              26.5,
+              29.099999999999994
+            ]
+          ],
+          "clear_span_mm": 53.0
+        }
+      ],
+      "hard_gap_section": {
+        "y_mm": 10,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -29.099999999999994,
+            -26.700000000000003
+          ],
+          [
+            26.700000000000003,
+            29.099999999999994
+          ]
+        ],
+        "clear_span_mm": 53.400000000000006
+      },
+      "entry_flare_section": {
+        "y_mm": 22.8,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -30.100000000000207,
+            -27.700000000000003
+          ],
+          [
+            27.700000000000003,
+            30.10000000000022
+          ]
+        ],
+        "clear_span_mm": 55.400000000000006
+      },
+      "checks_passed": true
+    },
+    "clip53_52_6.step.py": {
+      "expected_contact_span_mm": 52.6,
+      "geometry": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          73861.35783251993
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -55.0000001,
+          -13.200000000000001,
+          -1e-07
+        ],
+        "bbox_max_mm": [
+          55.0000001,
+          24.0000001,
+          65.0000001
+        ],
+        "bbox_size_mm": [
+          110.0000002,
+          37.200000100000004,
+          65.00000019999999
+        ]
+      },
+      "contact_sections": [
+        {
+          "y_mm": 16.5,
+          "z_mm": 6,
+          "solid_intervals_x_mm": [
+            [
+              -29.099999999999994,
+              -26.299999999999997
+            ],
+            [
+              26.299999999999997,
+              29.099999999999994
+            ]
+          ],
+          "clear_span_mm": 52.599999999999994
+        },
+        {
+          "y_mm": 16.5,
+          "z_mm": 60,
+          "solid_intervals_x_mm": [
+            [
+              -29.099999999999994,
+              -26.299999999999997
+            ],
+            [
+              26.299999999999997,
+              29.099999999999994
+            ]
+          ],
+          "clear_span_mm": 52.599999999999994
+        }
+      ],
+      "hard_gap_section": {
+        "y_mm": 10,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -29.099999999999994,
+            -26.700000000000003
+          ],
+          [
+            26.700000000000003,
+            29.099999999999994
+          ]
+        ],
+        "clear_span_mm": 53.400000000000006
+      },
+      "entry_flare_section": {
+        "y_mm": 22.8,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -30.100000000000207,
+            -27.700000000000003
+          ],
+          [
+            27.700000000000003,
+            30.10000000000022
+          ]
+        ],
+        "clear_span_mm": 55.400000000000006
+      },
+      "checks_passed": true
+    },
+    "clip53_52_2.step.py": {
+      "expected_contact_span_mm": 52.2,
+      "geometry": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          73910.83792274828
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -55.0000001,
+          -13.200000000000001,
+          -1e-07
+        ],
+        "bbox_max_mm": [
+          55.0000001,
+          24.0000001,
+          65.0000001
+        ],
+        "bbox_size_mm": [
+          110.0000002,
+          37.200000100000004,
+          65.00000019999999
+        ]
+      },
+      "contact_sections": [
+        {
+          "y_mm": 16.5,
+          "z_mm": 6,
+          "solid_intervals_x_mm": [
+            [
+              -29.099999999999994,
+              -26.1
+            ],
+            [
+              26.099999999999994,
+              29.099999999999994
+            ]
+          ],
+          "clear_span_mm": 52.199999999999996
+        },
+        {
+          "y_mm": 16.5,
+          "z_mm": 60,
+          "solid_intervals_x_mm": [
+            [
+              -29.099999999999994,
+              -26.1
+            ],
+            [
+              26.099999999999994,
+              29.099999999999994
+            ]
+          ],
+          "clear_span_mm": 52.199999999999996
+        }
+      ],
+      "hard_gap_section": {
+        "y_mm": 10,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -29.099999999999994,
+            -26.700000000000003
+          ],
+          [
+            26.700000000000003,
+            29.099999999999994
+          ]
+        ],
+        "clear_span_mm": 53.400000000000006
+      },
+      "entry_flare_section": {
+        "y_mm": 22.8,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -30.100000000000207,
+            -27.700000000000003
+          ],
+          [
+            27.700000000000003,
+            30.10000000000022
+          ]
+        ],
+        "clear_span_mm": 55.400000000000006
+      },
+      "checks_passed": true
+    }
+  },
+  "assembly": {
+    "geometry": {
+      "valid": true,
+      "solid_count": 8,
+      "solid_volumes_mm3": [
+        73861.35783251993,
+        42014.49424009962,
+        12166.304423173367,
+        17915.721263314957,
+        3081.9867288915652,
+        2256.4603186870245,
+        4968.0,
+        2167.5
+      ],
+      "all_shells_closed": true,
+      "bbox_min_mm": [
+        -55.0000001,
+        -55.980000000000004,
+        -1e-07
+      ],
+      "bbox_max_mm": [
+        55.0000001,
+        24.0000001,
+        65.0000001
+      ],
+      "bbox_size_mm": [
+        110.0000002,
+        79.98000010000001,
+        65.00000019999999
+      ]
+    },
+    "leaf_count": 8,
+    "leaf_geometry": {
+      "track_clip_integrated_receiver": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          73861.35783251993
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -55.0000001,
+          -13.200000000000001,
+          -1e-07
+        ],
+        "bbox_max_mm": [
+          55.0000001,
+          24.0000001,
+          65.0000001
+        ],
+        "bbox_size_mm": [
+          110.0000002,
+          37.200000100000004,
+          65.00000019999999
+        ]
+      },
+      "electronics_base": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          42014.49424009962
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -44.0,
+          -52.0,
+          7.5
+        ],
+        "bbox_max_mm": [
+          44.0,
+          -16.0,
+          57.5
+        ],
+        "bbox_size_mm": [
+          88.0,
+          36.0,
+          50.0
+        ]
+      },
+      "camera_cover": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          12166.304423173367
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -44.0,
+          -55.00000000000001,
+          7.5
+        ],
+        "bbox_max_mm": [
+          44.0,
+          -48.0,
+          57.5
+        ],
+        "bbox_size_mm": [
+          88.0,
+          7.000000000000007,
+          50.0
+        ]
+      },
+      "housing_adapter": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          17915.721263314957
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -55.0,
+          -16.000000000000004,
+          10.5
+        ],
+        "bbox_max_mm": [
+          55.0,
+          -11.999999999999996,
+          54.5
+        ],
+        "bbox_size_mm": [
+          110.0,
+          4.000000000000007,
+          44.0
+        ]
+      },
+      "reference_zero2w_pcb_envelope": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          3081.9867288915652
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -32.5,
+          -25.6,
+          17.5
+        ],
+        "bbox_max_mm": [
+          32.5,
+          -24.0,
+          47.5
+        ],
+        "bbox_size_mm": [
+          65.0,
+          1.6000000000000014,
+          30.0
+        ]
+      },
+      "reference_imx500_camera_envelope": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          2256.4603186870245
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -12.5,
+          -55.980000000000004,
+          20.569
+        ],
+        "bbox_max_mm": [
+          12.5,
+          -44.129999999999995,
+          44.431
+        ],
+        "bbox_size_mm": [
+          25.0,
+          11.850000000000009,
+          23.862
+        ]
+      },
+      "assumed_pi_component_keepout": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          4968.0
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -27.0,
+          -29.6,
+          21.0
+        ],
+        "bbox_max_mm": [
+          27.0,
+          -25.6,
+          44.0
+        ],
+        "bbox_size_mm": [
+          54.0,
+          4.0,
+          23.0
+        ]
+      },
+      "assumed_gpio_header_keepout": {
+        "valid": true,
+        "solid_count": 1,
+        "solid_volumes_mm3": [
+          2167.5
+        ],
+        "all_shells_closed": true,
+        "bbox_min_mm": [
+          -25.5,
+          -34.1,
+          41.5
+        ],
+        "bbox_max_mm": [
+          25.5,
+          -25.6,
+          46.5
+        ],
+        "bbox_size_mm": [
+          51.0,
+          8.5,
+          5.0
+        ]
+      }
+    },
+    "pairwise_intersections": [
+      {
+        "a": "assumed_pi_component_keepout",
+        "b": "assumed_gpio_header_keepout",
+        "volume_mm3": 510.0,
+        "intentional_reference_overlap": true
+      }
+    ],
+    "unexpected_intersections": []
+  },
+  "coupon_review": {
+    "geometry": {
+      "valid": true,
+      "solid_count": 3,
+      "solid_volumes_mm3": [
+        5272.52157456608,
+        5291.371130487617,
+        5310.220686409157
+      ],
+      "all_shells_closed": true,
+      "bbox_min_mm": [
+        -107.60000000000001,
+        -5.1,
+        0.0
+      ],
+      "bbox_max_mm": [
+        107.60000000000001,
+        24.0,
+        12.0
+      ],
+      "bbox_size_mm": [
+        215.20000000000002,
+        29.1,
+        12.0
+      ]
+    },
+    "leaf_count": 3,
+    "pairwise_intersections": [],
+    "minimum_pair_distance_mm": 12.800000000000008
+  },
+  "nominal_dimensions_mm": {
+    "hard_cavity": 53.4,
+    "contact_variants": [
+      53.0,
+      52.6,
+      52.2
+    ],
+    "coupon_overall_width": 63.2,
+    "coupon_depth": 29.1,
+    "coupon_height": 12,
+    "full_clip_height": 65,
+    "full_clip_overall_width_modular_interface": 110,
+    "provisional_unmeasured_reach": 24
+  },
+  "geometry_review_passed": true,
+  "unverified": [
+    "Actual track width/depth/curvature and roller/shaft/door clearance",
+    "Insertion/pull-off force, friction, printed tolerances, material creep and long-term retention",
+    "Print orientation, support/bridge quality and real hardware fit"
+  ]
+}

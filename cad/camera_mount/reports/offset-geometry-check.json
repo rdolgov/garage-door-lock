@@ -1,0 +1,1194 @@
+{
+  "generated_at_utc": "2026-10-31T00:22:42.968061+00:00",
+  "source_sha256": {
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\offset_parts.py": "5ff775f4afede09e8c381914438f3e27300682388a0cad517356858cf0f5025c",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\pod_parts.py": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\modular_parts.py": "8e0f39ac1ba8405d706748890a686847d24bfe1e939976a2d2e4967e13dcda45",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\pushon_parts.py": "1b383dffcc07a29884dd7077933946493f4a962a1133201df9d8d6eb624d8691"
+  },
+  "sources_unchanged_during_review": true,
+  "scope": "Static source BRep, nine sampled rays per pose, abstract nominal fastener envelopes. No physical motion, dynamic simulation, FEA, printing or purchased hardware validation.",
+  "geometry_checks_passed": true,
+  "part_checks": {
+    "arm_installed_frame": {
+      "valid": true,
+      "solid_count": 1,
+      "solid_volumes_mm3": [
+        73762.06846898908
+      ],
+      "all_volumes_positive": true,
+      "all_shells_closed": true,
+      "bbox_min_mm": [
+        -64.0,
+        -108.1463303587384,
+        10.5
+      ],
+      "bbox_max_mm": [
+        64.0,
+        -12.0,
+        64.5
+      ],
+      "bbox_size_mm": [
+        128.0,
+        96.1463303587384,
+        54.0
+      ]
+    },
+    "carrier_local_frame": {
+      "valid": true,
+      "solid_count": 1,
+      "solid_volumes_mm3": [
+        38648.52898289953
+      ],
+      "all_volumes_positive": true,
+      "all_shells_closed": true,
+      "bbox_min_mm": [
+        -55.0,
+        -22.0,
+        -21.0
+      ],
+      "bbox_max_mm": [
+        55.0,
+        22.0,
+        8.200000000000001
+      ],
+      "bbox_size_mm": [
+        110.0,
+        44.0,
+        29.200000000000003
+      ]
+    }
+  },
+  "static_poses": [
+    {
+      "down_angle_deg": 40,
+      "leaf_count": 10,
+      "leaf_checks": {
+        "track53_friction_clip": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            73861.35783251993
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -55.0000001,
+            -13.200000000000001,
+            -1e-07
+          ],
+          "bbox_max_mm": [
+            55.0000001,
+            24.0000001,
+            65.0000001
+          ],
+          "bbox_size_mm": [
+            110.0000002,
+            37.200000100000004,
+            65.00000019999999
+          ]
+        },
+        "offset_arm": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            73762.06846898908
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -64.0,
+            -108.1463303587384,
+            10.5
+          ],
+          "bbox_max_mm": [
+            64.0,
+            -12.0,
+            64.5
+          ],
+          "bbox_size_mm": [
+            128.0,
+            96.1463303587384,
+            54.0
+          ]
+        },
+        "pitch_carrier": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            38648.528982899516
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -55.0,
+            -107.1463303587384,
+            3.43405766733824
+          ],
+          "bbox_max_mm": [
+            55.0,
+            -69.45015852637395,
+            41.63952643237905
+          ],
+          "bbox_size_mm": [
+            110.0,
+            37.69617183236444,
+            38.20546876504081
+          ]
+        },
+        "electronics_base": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            42014.494240099586
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -44.0,
+            -96.5969984091654,
+            -24.575580049480273
+          ],
+          "bbox_max_mm": [
+            44.0,
+            -36.88001797255521,
+            36.866996055184046
+          ],
+          "bbox_size_mm": [
+            88.0,
+            59.716980436610186,
+            61.44257610466432
+          ]
+        },
+        "camera_cover": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            12166.30442317337
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -44.0,
+            -69.01939845688219,
+            -26.503942878539885
+          ],
+          "bbox_max_mm": [
+            44.0,
+            -34.58188464319828,
+            13.726642106468624
+          ],
+          "bbox_size_mm": [
+            88.0,
+            34.43751381368391,
+            40.230584985008505
+          ]
+        },
+        "housing_adapter": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            17915.72126331496
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -55.0,
+            -97.73281335258169,
+            0.8629072285920834
+          ],
+          "bbox_max_mm": [
+            55.0,
+            -66.38598075389804,
+            37.140013164573276
+          ],
+          "bbox_size_mm": [
+            110.0,
+            31.346832598683648,
+            36.27710593598119
+          ]
+        },
+        "reference_zero2w_pcb_envelope": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            3081.9867288915652
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -32.5,
+            -84.04076676734817,
+            0.05445727743414963
+          ],
+          "bbox_max_mm": [
+            32.5,
+            -63.53146736776163,
+            24.064250746501955
+          ],
+          "bbox_size_mm": [
+            65.0,
+            20.509299399586546,
+            24.009793469067805
+          ]
+        },
+        "reference_imx500_camera_envelope": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            2256.4603186870236
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -12.5,
+            -64.54095473465796,
+            -11.992994783612188
+          ],
+          "bbox_max_mm": [
+            12.5,
+            -44.610320355819496,
+            8.773945767579772
+          ],
+          "bbox_size_mm": [
+            25.0,
+            19.930634378838462,
+            20.766940551191958
+          ]
+        },
+        "assumed_pi_component_keepout": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            4967.999999999999
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -27.0,
+            -80.56533902445493,
+            0.1644623896044095
+          ],
+          "bbox_max_mm": [
+            27.0,
+            -62.71704622918861,
+            20.354635020087066
+          ],
+          "bbox_size_mm": [
+            54.0,
+            17.848292795266318,
+            20.190172630482657
+          ]
+        },
+        "assumed_gpio_header_keepout": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            2167.5
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -25.5,
+            -82.17230804867125,
+            -4.643192961782455
+          ],
+          "bbox_max_mm": [
+            25.5,
+            -72.44699223372724,
+            4.650723936148019
+          ],
+          "bbox_size_mm": [
+            51.0,
+            9.725315814944011,
+            9.293916897930474
+          ]
+        }
+      },
+      "pairwise_intersections": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 510.00000000000153,
+          "intentional_reference_overlap": true
+        }
+      ],
+      "unexpected_intersections": [],
+      "arm_symmetric_difference_from_default_mm3": 0,
+      "pitch_pivot_world_mm": [
+        0.0,
+        -98.1463303587384,
+        32.5
+      ],
+      "pitch_pivot_error_mm": 0.0,
+      "arm_carrier_min_distance_mm": 0.5999999999999996,
+      "actual_m5_bore_axes": {
+        "arm": [
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              -20.0,
+              -98.1463303587384,
+              32.5
+            ],
+            "axis_direction": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              -20.0,
+              -98.1463303587384,
+              32.5
+            ],
+            "axis_direction": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "carrier": [
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              -16.0,
+              -98.1463303587384,
+              32.5
+            ],
+            "axis_direction": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      },
+      "lens_world_mm": [
+        0.0,
+        -48.3138087227891,
+        -6.091399927997486
+      ],
+      "optical_unit_vector": [
+        0.0,
+        0.7660444431189752,
+        -0.6427876096865427
+      ],
+      "lens_outward_offset_from_clip_back_mm": 43.3138087227891,
+      "housing_base_outward_extent_mm": 91.5969984091654,
+      "whole_assembly_outward_extent_mm": 103.1463303587384,
+      "sampled_forward_rays_500mm": [
+        {
+          "horizontal_deg": -33.15,
+          "vertical_deg": -26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": -33.15,
+          "vertical_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_deg": -33.15,
+          "vertical_deg": 26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 0,
+          "vertical_deg": -26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 0,
+          "vertical_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 0,
+          "vertical_deg": 26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 33.15,
+          "vertical_deg": -26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 33.15,
+          "vertical_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 33.15,
+          "vertical_deg": 26.15,
+          "hits": []
+        }
+      ],
+      "nominal_hardware_envelope_intersections": []
+    },
+    {
+      "down_angle_deg": 55,
+      "leaf_count": 10,
+      "leaf_checks": {
+        "track53_friction_clip": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            73861.35783251993
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -55.0000001,
+            -13.200000000000001,
+            -1e-07
+          ],
+          "bbox_max_mm": [
+            55.0000001,
+            24.0000001,
+            65.0000001
+          ],
+          "bbox_size_mm": [
+            110.0000002,
+            37.200000100000004,
+            65.00000019999999
+          ]
+        },
+        "offset_arm": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            73762.06846898908
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -64.0,
+            -108.1463303587384,
+            10.5
+          ],
+          "bbox_max_mm": [
+            64.0,
+            -12.0,
+            64.5
+          ],
+          "bbox_size_mm": [
+            128.0,
+            96.1463303587384,
+            54.0
+          ]
+        },
+        "pitch_carrier": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            38648.52898289954
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -55.0,
+            -109.28475809688368,
+            4.3174295587861415
+          ],
+          "bbox_max_mm": [
+            55.0,
+            -69.2270330937107,
+            41.5
+          ],
+          "bbox_size_mm": [
+            110.0,
+            40.057725003172976,
+            37.182570441213855
+          ]
+        },
+        "electronics_base": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            42014.494240099615
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -44.0,
+            -105.43287342988914,
+            -30.169381521826672
+          ],
+          "bbox_max_mm": [
+            44.0,
+            -43.826519506801894,
+            27.998913890129334
+          ],
+          "bbox_size_mm": [
+            88.0,
+            61.60635392308725,
+            58.16829541195601
+          ]
+        },
+        "camera_cover": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            12166.304423173382
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -44.0,
+            -84.7841217212515,
+            -32.626837654693645
+          ],
+          "bbox_max_mm": [
+            44.0,
+            -42.10579019774875,
+            -1.4905597042743834
+          ],
+          "bbox_size_mm": [
+            88.0,
+            42.67833152350274,
+            31.136277950419263
+          ]
+        },
+        "housing_adapter": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            17915.721263314972
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -55.0,
+            -105.26972304242636,
+            1.0408213816301766
+          ],
+          "bbox_max_mm": [
+            55.0,
+            -66.93272734830651,
+            29.554792758232164
+          ],
+          "bbox_size_mm": [
+            110.0,
+            38.33699569411985,
+            28.513971376601987
+          ]
+        },
+        "reference_zero2w_pcb_envelope": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            3081.9867288915666
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -32.5,
+            -92.65274149619087,
+            -2.8080031890868273
+          ],
+          "bbox_max_mm": [
+            32.5,
+            -67.16045786935943,
+            15.70993317230694
+          ],
+          "bbox_size_mm": [
+            65.0,
+            25.492283626831437,
+            18.517936361393765
+          ]
+        },
+        "reference_imx500_camera_envelope": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            2256.460318687024
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -12.5,
+            -77.01533500855601,
+            -20.888128698544456
+          ],
+          "bbox_max_mm": [
+            12.5,
+            -54.03013819180756,
+            -2.5399035623918285
+          ],
+          "bbox_size_mm": [
+            25.0,
+            22.98519681674845,
+            18.348225136152628
+          ]
+        },
+        "assumed_pi_component_keepout": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            4968.0
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -27.0,
+            -88.86798704301772,
+            -4.0770938390141325
+          ],
+          "bbox_max_mm": [
+            27.0,
+            -67.73318427896672,
+            12.391772374215892
+          ],
+          "bbox_size_mm": [
+            54.0,
+            21.134802764051003,
+            16.468866213230022
+          ]
+        },
+        "assumed_gpio_header_keepout": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            2167.5000000000005
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -25.5,
+            -90.9158671537402,
+            -9.197219129192211
+          ],
+          "bbox_max_mm": [
+            25.5,
+            -81.94470722331134,
+            0.6334554290194501
+          ],
+          "bbox_size_mm": [
+            51.0,
+            8.971159930428854,
+            9.830674558211662
+          ]
+        }
+      },
+      "pairwise_intersections": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 510.0000000000013,
+          "intentional_reference_overlap": true
+        }
+      ],
+      "unexpected_intersections": [],
+      "arm_symmetric_difference_from_default_mm3": 0,
+      "pitch_pivot_world_mm": [
+        0.0,
+        -98.1463303587384,
+        32.5
+      ],
+      "pitch_pivot_error_mm": 0.0,
+      "arm_carrier_min_distance_mm": 0.5999999999999996,
+      "actual_m5_bore_axes": {
+        "arm": [
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              -20.0,
+              -98.1463303587384,
+              32.5
+            ],
+            "axis_direction": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              -20.0,
+              -98.1463303587384,
+              32.5
+            ],
+            "axis_direction": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "carrier": [
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              -16.0,
+              -98.1463303587384,
+              32.5
+            ],
+            "axis_direction": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      },
+      "lens_world_mm": [
+        0.0,
+        -60.0,
+        -17.67403552796998
+      ],
+      "optical_unit_vector": [
+        0.0,
+        0.573576436351047,
+        -0.8191520442889911
+      ],
+      "lens_outward_offset_from_clip_back_mm": 55.0,
+      "housing_base_outward_extent_mm": 100.43287342988914,
+      "whole_assembly_outward_extent_mm": 104.28475809688368,
+      "sampled_forward_rays_500mm": [
+        {
+          "horizontal_deg": -33.15,
+          "vertical_deg": -26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": -33.15,
+          "vertical_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_deg": -33.15,
+          "vertical_deg": 26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 0,
+          "vertical_deg": -26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 0,
+          "vertical_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 0,
+          "vertical_deg": 26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 33.15,
+          "vertical_deg": -26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 33.15,
+          "vertical_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 33.15,
+          "vertical_deg": 26.15,
+          "hits": []
+        }
+      ],
+      "nominal_hardware_envelope_intersections": []
+    },
+    {
+      "down_angle_deg": 70,
+      "leaf_count": 10,
+      "leaf_checks": {
+        "track53_friction_clip": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            73861.35783251993
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -55.0000001,
+            -13.200000000000001,
+            -1e-07
+          ],
+          "bbox_max_mm": [
+            55.0000001,
+            24.0000001,
+            65.0000001
+          ],
+          "bbox_size_mm": [
+            110.0000002,
+            37.200000100000004,
+            65.00000019999999
+          ]
+        },
+        "offset_arm": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            73762.06846898908
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -64.0,
+            -108.1463303587384,
+            10.5
+          ],
+          "bbox_max_mm": [
+            64.0,
+            -12.0,
+            64.5
+          ],
+          "bbox_size_mm": [
+            128.0,
+            96.1463303587384,
+            54.0
+          ]
+        },
+        "pitch_carrier": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            38648.52898289956
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -55.0,
+            -114.71532629612035,
+            7.1213970519030205
+          ],
+          "bbox_max_mm": [
+            55.0,
+            -70.97470997826069,
+            41.5
+          ],
+          "bbox_size_mm": [
+            110.0,
+            43.74061631785966,
+            34.37860294809698
+          ]
+        },
+        "electronics_base": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            42014.49424009961
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -44.0,
+            -113.77218258189572,
+            -31.49236820951034
+          ],
+          "bbox_max_mm": [
+            44.0,
+            -54.4748263828762,
+            19.437573305065825
+          ],
+          "bbox_size_mm": [
+            88.0,
+            59.29735619901952,
+            50.929941514576164
+          ]
+        },
+        "camera_cover": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            12166.30442317338
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -44.0,
+            -101.45945742217165,
+            -34.31144607186806
+          ],
+          "bbox_max_mm": [
+            44.0,
+            -53.44876595289921,
+            -13.640642274629784
+          ],
+          "bbox_size_mm": [
+            88.0,
+            48.010691469272444,
+            20.67080379723828
+          ]
+        },
+        "housing_adapter": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            17915.721263314976
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -55.0,
+            -112.32118529284067,
+            3.362626568759387
+          ],
+          "bbox_max_mm": [
+            55.0,
+            -69.60662940495801,
+            22.170283358232453
+          ],
+          "bbox_size_mm": [
+            110.0,
+            42.71455588788265,
+            18.807656789473064
+          ]
+        },
+        "reference_zero2w_pcb_envelope": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            3081.9867288915675
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -32.5,
+            -101.63909522743127,
+            -3.264281587505657
+          ],
+          "bbox_max_mm": [
+            32.5,
+            -72.90108437453294,
+            8.499830905521865
+          ],
+          "bbox_size_mm": [
+            65.0,
+            28.738010852898327,
+            11.764112493027522
+          ]
+        },
+        "reference_imx500_camera_envelope": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            2256.4603186870254
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -12.5,
+            -90.92975769494802,
+            -26.82070143528675
+          ],
+          "bbox_max_mm": [
+            12.5,
+            -66.45640161851729,
+            -11.465841370764952
+          ],
+          "bbox_size_mm": [
+            25.0,
+            24.473356076430733,
+            15.354860064521798
+          ]
+        },
+        "assumed_pi_component_keepout": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            4968.000000000004
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -27.0,
+            -97.80293882535952,
+            -5.825981569009447
+          ],
+          "bbox_max_mm": [
+            27.0,
+            -74.82192797398095,
+            5.799252210624572
+          ],
+          "bbox_size_mm": [
+            54.0,
+            22.98101085137857,
+            11.62523377963402
+          ]
+        },
+        "assumed_gpio_header_keepout": {
+          "valid": true,
+          "solid_count": 1,
+          "solid_volumes_mm3": [
+            2167.5000000000014
+          ],
+          "all_volumes_positive": true,
+          "all_shells_closed": true,
+          "bbox_min_mm": [
+            -25.5,
+            -100.1521703773243,
+            -10.90964872086021
+          ],
+          "bbox_max_mm": [
+            25.5,
+            -92.54653605512657,
+            -1.2121607275516402
+          ],
+          "bbox_size_mm": [
+            51.0,
+            7.60563432219773,
+            9.69748799330857
+          ]
+        }
+      },
+      "pairwise_intersections": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 509.9999999999987,
+          "intentional_reference_overlap": true
+        }
+      ],
+      "unexpected_intersections": [],
+      "arm_symmetric_difference_from_default_mm3": 0,
+      "pitch_pivot_world_mm": [
+        0.0,
+        -98.1463303587384,
+        32.5
+      ],
+      "pitch_pivot_error_mm": 0.0,
+      "arm_carrier_min_distance_mm": 0.5999999999999996,
+      "actual_m5_bore_axes": {
+        "arm": [
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              -20.0,
+              -98.1463303587384,
+              32.5
+            ],
+            "axis_direction": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              -20.0,
+              -98.1463303587384,
+              32.5
+            ],
+            "axis_direction": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "carrier": [
+          {
+            "radius_mm": 2.75,
+            "axis_point_mm": [
+              -16.0,
+              -98.1463303587384,
+              32.5
+            ],
+            "axis_direction": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      },
+      "lens_world_mm": [
+        0.0,
+        -74.28580065136735,
+        -25.83739352322545
+      ],
+      "optical_unit_vector": [
+        0.0,
+        0.3420201433256691,
+        -0.9396926207859082
+      ],
+      "lens_outward_offset_from_clip_back_mm": 69.28580065136735,
+      "housing_base_outward_extent_mm": 108.77218258189572,
+      "whole_assembly_outward_extent_mm": 109.71532629612035,
+      "sampled_forward_rays_500mm": [
+        {
+          "horizontal_deg": -33.15,
+          "vertical_deg": -26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": -33.15,
+          "vertical_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_deg": -33.15,
+          "vertical_deg": 26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 0,
+          "vertical_deg": -26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 0,
+          "vertical_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 0,
+          "vertical_deg": 26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 33.15,
+          "vertical_deg": -26.15,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 33.15,
+          "vertical_deg": 0,
+          "hits": []
+        },
+        {
+          "horizontal_deg": 33.15,
+          "vertical_deg": 26.15,
+          "hits": []
+        }
+      ],
+      "nominal_hardware_envelope_intersections": []
+    }
+  ],
+  "chosen_nominal_m4_stack": "M4x12 plus required1mm washer at both docks. Root underheadY-17 ->tipY-5; module underheadlocalZ12 ->tiplocalZ0.",
+  "candidate_m5_stack": {
+    "bolt_underhead_length_mm": 35,
+    "ear_thickness_each_mm": 4,
+    "fork_inner_gap_mm": 16,
+    "carrier_lug_width_mm": 14.8,
+    "outside_washers_each_mm": 1,
+    "nyloc_nominal_envelope_height_mm": 5,
+    "bolt_underhead_x_mm": -13,
+    "bolt_tip_x_mm": 22,
+    "nut_outer_x_mm": 18,
+    "nominal_thread_projection_mm": 4,
+    "optional_inside_shims": "0.5mm each side occupy1mm of1.2mm total gap, leaving0.2mm total nominal axial clearance. These are thin shims, not the outside washers.",
+    "assembly_note": "Use only enough clamping force to hold aim; do not force the fork ears to absorb the entire1.2mm gap by excessive tightening. Purchased hardware tolerances, friction lock and preload need checking."
+  },
+  "print_review": "Root is orienting export wrappers and providing supports. Native arm/carrier checks here use installed/local frames, not slicer bed placements; no support-free claim.",
+  "unverified": [
+    "Full continuous field of view and real scene coverage",
+    "Actual track profile/retention and added cantilever load",
+    "Printed material, layer strength, creep, bore accuracy and support quality",
+    "Real nut/head/washer dimensions, thread geometry, tightening force and durable friction lock",
+    "Cable bends, strain relief and full tool handle clearance"
+  ]
+}

@@ -1,0 +1,540 @@
+{
+  "requests": [
+    [
+      "align",
+      "cad/camera_mount/pushon_assembly.step.py",
+      "--moving",
+      "#o1.2.3.f4",
+      "--target",
+      "#o1.2.1.f3",
+      "--mode",
+      "flush",
+      "--axis",
+      "y"
+    ],
+    [
+      "align",
+      "cad/camera_mount/pushon_assembly.step.py",
+      "--moving",
+      "#o1.2.3.f5",
+      "--target",
+      "#o1.1.f4",
+      "--mode",
+      "flush",
+      "--axis",
+      "y"
+    ],
+    [
+      "align",
+      "cad/camera_mount/pushon_assembly.step.py",
+      "--moving",
+      "#o1.2.2.f4",
+      "--target",
+      "#o1.2.1.f4",
+      "--mode",
+      "flush",
+      "--axis",
+      "y"
+    ]
+  ],
+  "results": [
+    {
+      "ok": true,
+      "mode": "flush",
+      "axis": "y",
+      "offset": 0.0,
+      "moving": {
+        "cadPath": "cad/camera_mount/pushon_assembly",
+        "stepPath": "cad/camera_mount/pushon_assembly.step",
+        "selectorType": "face",
+        "normalizedSelector": "o1.2.3.f4",
+        "displaySelector": "o1.2.3.f4",
+        "copyText": "#o1.2.3.f4",
+        "positioning": {
+          "selectorType": "face",
+          "selector": "o1.2.3.f4",
+          "bbox": {
+            "min": [
+              -55.0,
+              -16.0,
+              10.5
+            ],
+            "max": [
+              55.0,
+              -16.0,
+              54.5
+            ]
+          },
+          "bboxFacts": {
+            "size": [
+              110.0,
+              0.0,
+              44.0
+            ],
+            "extentAxis": "x",
+            "center": [
+              0.0,
+              -16.0,
+              32.5
+            ],
+            "diag": 118.4736257569591
+          },
+          "center": [
+            -0.0,
+            -16.0,
+            32.5
+          ],
+          "occurrenceId": "o1.2.3",
+          "shapeId": "o1.2.3.s1",
+          "kind": "plane",
+          "area": 4758.223211,
+          "origin": [
+            0.0,
+            -16.0,
+            32.5
+          ],
+          "normal": [
+            -0.0,
+            -1.0,
+            0.0
+          ],
+          "axisAlignment": {
+            "axis": "y",
+            "sign": -1,
+            "aligned": true,
+            "magnitude": 1.0
+          },
+          "normalAxis": {
+            "axis": "y",
+            "sign": -1,
+            "aligned": true
+          },
+          "axis": "y",
+          "coordinate": -16.0,
+          "planeOffset": 16.0
+        }
+      },
+      "target": {
+        "cadPath": "cad/camera_mount/pushon_assembly",
+        "stepPath": "cad/camera_mount/pushon_assembly.step",
+        "selectorType": "face",
+        "normalizedSelector": "o1.2.1.f3",
+        "displaySelector": "o1.2.1.f3",
+        "copyText": "#o1.2.1.f3",
+        "positioning": {
+          "selectorType": "face",
+          "selector": "o1.2.1.f3",
+          "bbox": {
+            "min": [
+              -44.0,
+              -16.0,
+              7.5
+            ],
+            "max": [
+              44.0,
+              -16.0,
+              57.5
+            ]
+          },
+          "bboxFacts": {
+            "size": [
+              88.0,
+              0.0,
+              50.0
+            ],
+            "extentAxis": "x",
+            "center": [
+              0.0,
+              -16.0,
+              32.5
+            ],
+            "diag": 101.21264743103995
+          },
+          "center": [
+            0.0,
+            -16.0,
+            32.5
+          ],
+          "occurrenceId": "o1.2.1",
+          "shapeId": "o1.2.1.s1",
+          "kind": "plane",
+          "area": 4140.058047,
+          "origin": [
+            0.0,
+            -16.0,
+            32.5
+          ],
+          "normal": [
+            -0.0,
+            1.0,
+            -0.0
+          ],
+          "axisAlignment": {
+            "axis": "y",
+            "sign": 1,
+            "aligned": true,
+            "magnitude": 1.0
+          },
+          "normalAxis": {
+            "axis": "y",
+            "sign": 1,
+            "aligned": true
+          },
+          "axis": "y",
+          "coordinate": -16.0,
+          "planeOffset": -16.0
+        }
+      },
+      "alignment": {
+        "translationVector": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transformTranslationDelta": {
+          "3": 0.0,
+          "7": 0.0,
+          "11": 0.0
+        },
+        "vectorRelationship": {
+          "relation": "opposed",
+          "dot": -1.0,
+          "aligned": true
+        },
+        "rotationRequired": false
+      }
+    },
+    {
+      "ok": true,
+      "mode": "flush",
+      "axis": "y",
+      "offset": 0.0,
+      "moving": {
+        "cadPath": "cad/camera_mount/pushon_assembly",
+        "stepPath": "cad/camera_mount/pushon_assembly.step",
+        "selectorType": "face",
+        "normalizedSelector": "o1.2.3.f5",
+        "displaySelector": "o1.2.3.f5",
+        "copyText": "#o1.2.3.f5",
+        "positioning": {
+          "selectorType": "face",
+          "selector": "o1.2.3.f5",
+          "bbox": {
+            "min": [
+              -55.0,
+              -12.0,
+              10.5
+            ],
+            "max": [
+              55.0,
+              -12.0,
+              54.5
+            ]
+          },
+          "bboxFacts": {
+            "size": [
+              110.0,
+              0.0,
+              44.0
+            ],
+            "extentAxis": "x",
+            "center": [
+              0.0,
+              -12.0,
+              32.5
+            ],
+            "diag": 118.4736257569591
+          },
+          "center": [
+            0.0,
+            -12.0,
+            32.5
+          ],
+          "occurrenceId": "o1.2.3",
+          "shapeId": "o1.2.3.s1",
+          "kind": "plane",
+          "area": 4046.213277,
+          "origin": [
+            0.0,
+            -12.0,
+            32.5
+          ],
+          "normal": [
+            0.0,
+            1.0,
+            -0.0
+          ],
+          "axisAlignment": {
+            "axis": "y",
+            "sign": 1,
+            "aligned": true,
+            "magnitude": 1.0
+          },
+          "normalAxis": {
+            "axis": "y",
+            "sign": 1,
+            "aligned": true
+          },
+          "axis": "y",
+          "coordinate": -12.0,
+          "planeOffset": -12.0
+        }
+      },
+      "target": {
+        "cadPath": "cad/camera_mount/pushon_assembly",
+        "stepPath": "cad/camera_mount/pushon_assembly.step",
+        "selectorType": "face",
+        "normalizedSelector": "o1.1.f4",
+        "displaySelector": "o1.1.f4",
+        "copyText": "#o1.1.f4",
+        "positioning": {
+          "selectorType": "face",
+          "selector": "o1.1.f4",
+          "bbox": {
+            "min": [
+              -55.0,
+              -12.0,
+              10.5
+            ],
+            "max": [
+              55.0,
+              -12.0,
+              54.5
+            ]
+          },
+          "bboxFacts": {
+            "size": [
+              110.0,
+              0.0,
+              44.0
+            ],
+            "extentAxis": "x",
+            "center": [
+              0.0,
+              -12.0,
+              32.5
+            ],
+            "diag": 118.4736257569591
+          },
+          "center": [
+            0.0,
+            -12.0,
+            32.5
+          ],
+          "occurrenceId": "o1.1",
+          "shapeId": "o1.1.s1",
+          "kind": "plane",
+          "area": 4197.881005,
+          "origin": [
+            0.0,
+            -12.0,
+            32.5
+          ],
+          "normal": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "axisAlignment": {
+            "axis": "y",
+            "sign": -1,
+            "aligned": true,
+            "magnitude": 1.0
+          },
+          "normalAxis": {
+            "axis": "y",
+            "sign": -1,
+            "aligned": true
+          },
+          "axis": "y",
+          "coordinate": -12.0,
+          "planeOffset": 12.0
+        }
+      },
+      "alignment": {
+        "translationVector": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transformTranslationDelta": {
+          "3": 0.0,
+          "7": 0.0,
+          "11": 0.0
+        },
+        "vectorRelationship": {
+          "relation": "opposed",
+          "dot": -1.0,
+          "aligned": true
+        },
+        "rotationRequired": false
+      }
+    },
+    {
+      "ok": true,
+      "mode": "flush",
+      "axis": "y",
+      "offset": 0.0,
+      "moving": {
+        "cadPath": "cad/camera_mount/pushon_assembly",
+        "stepPath": "cad/camera_mount/pushon_assembly.step",
+        "selectorType": "face",
+        "normalizedSelector": "o1.2.2.f4",
+        "displaySelector": "o1.2.2.f4",
+        "copyText": "#o1.2.2.f4",
+        "positioning": {
+          "selectorType": "face",
+          "selector": "o1.2.2.f4",
+          "bbox": {
+            "min": [
+              -44.0,
+              -52.0,
+              7.5
+            ],
+            "max": [
+              44.0,
+              -52.0,
+              57.5
+            ]
+          },
+          "bboxFacts": {
+            "size": [
+              88.0,
+              0.0,
+              50.0
+            ],
+            "extentAxis": "x",
+            "center": [
+              0.0,
+              -52.0,
+              32.5
+            ],
+            "diag": 101.21264743103995
+          },
+          "center": [
+            -0.0,
+            -52.0,
+            32.617203
+          ],
+          "occurrenceId": "o1.2.2",
+          "shapeId": "o1.2.2.s1",
+          "kind": "plane",
+          "area": 3482.393445,
+          "origin": [
+            0.0,
+            -52.0,
+            32.5
+          ],
+          "normal": [
+            -0.0,
+            1.0,
+            -0.0
+          ],
+          "axisAlignment": {
+            "axis": "y",
+            "sign": 1,
+            "aligned": true,
+            "magnitude": 1.0
+          },
+          "normalAxis": {
+            "axis": "y",
+            "sign": 1,
+            "aligned": true
+          },
+          "axis": "y",
+          "coordinate": -52.0,
+          "planeOffset": -52.0
+        }
+      },
+      "target": {
+        "cadPath": "cad/camera_mount/pushon_assembly",
+        "stepPath": "cad/camera_mount/pushon_assembly.step",
+        "selectorType": "face",
+        "normalizedSelector": "o1.2.1.f4",
+        "displaySelector": "o1.2.1.f4",
+        "copyText": "#o1.2.1.f4",
+        "positioning": {
+          "selectorType": "face",
+          "selector": "o1.2.1.f4",
+          "bbox": {
+            "min": [
+              -44.0,
+              -52.0,
+              7.5
+            ],
+            "max": [
+              44.0,
+              -52.0,
+              57.5
+            ]
+          },
+          "bboxFacts": {
+            "size": [
+              88.0,
+              0.0,
+              50.0
+            ],
+            "extentAxis": "x",
+            "center": [
+              0.0,
+              -52.0,
+              32.5
+            ],
+            "diag": 101.21264743103995
+          },
+          "center": [
+            -0.0,
+            -52.0,
+            32.5
+          ],
+          "occurrenceId": "o1.2.1",
+          "shapeId": "o1.2.1.s1",
+          "kind": "plane",
+          "area": 977.72973,
+          "origin": [
+            0.0,
+            -52.0,
+            32.5
+          ],
+          "normal": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "axisAlignment": {
+            "axis": "y",
+            "sign": -1,
+            "aligned": true,
+            "magnitude": 1.0
+          },
+          "normalAxis": {
+            "axis": "y",
+            "sign": -1,
+            "aligned": true
+          },
+          "axis": "y",
+          "coordinate": -52.0,
+          "planeOffset": 52.0
+        }
+      },
+      "alignment": {
+        "translationVector": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "transformTranslationDelta": {
+          "3": 0.0,
+          "7": 0.0,
+          "11": 0.0
+        },
+        "vectorRelationship": {
+          "relation": "opposed",
+          "dot": -1.0,
+          "aligned": true
+        },
+        "rotationRequired": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,774 @@
+{
+  "generated_at_utc": "2026-10-30T22:48:58.162808+00:00",
+  "sources_sha256": {
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\pod_parts.py": "042906097f5a212716e2238467cf40cc71f85c420ebeae5a503d58ac2556f437",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\modular_parts.py": "8e0f39ac1ba8405d706748890a686847d24bfe1e939976a2d2e4967e13dcda45",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\pushon_parts.py": "20834de40ae5165edc70fe5e329ffbab51e1e1fb83e4f06e8dfd801fae2305bb"
+  },
+  "sources_unchanged_during_review": true,
+  "scope": "Read-only source-level static BRep review. No CAD source edits, physical motion, dynamic simulation, FEA, force prediction, slicer or printer action.",
+  "geometry_review_passed": true,
+  "variants": {
+    "loose": {
+      "clip": {
+        "valid": true,
+        "solid_count": 1,
+        "volume_mm3": 73811.8777641188,
+        "bbox_min_mm": [
+          -55.0000001,
+          -13.200000000000001,
+          -1e-07
+        ],
+        "bbox_max_mm": [
+          55.0000001,
+          24.0000001,
+          65.0000001
+        ],
+        "bbox_size_mm": [
+          110.0000002,
+          37.200000100000004,
+          65.00000019999999
+        ]
+      },
+      "coupon": {
+        "valid": true,
+        "solid_count": 1,
+        "volume_mm3": 6435.321574566077,
+        "bbox_min_mm": [
+          -41.1,
+          -5.1,
+          0.0
+        ],
+        "bbox_max_mm": [
+          41.1,
+          24.0,
+          12.0
+        ],
+        "bbox_size_mm": [
+          82.2,
+          29.1,
+          12.0
+        ]
+      },
+      "expected_contact_span_mm": 72.0,
+      "measured_contact_lines": [
+        {
+          "y_mm": 16.5,
+          "z_mm": 6,
+          "solid_intervals_x_mm": [
+            [
+              -38.6,
+              -36.0
+            ],
+            [
+              36.0,
+              38.599999999999994
+            ]
+          ],
+          "clear_span_mm": 72.0
+        },
+        {
+          "y_mm": 16.5,
+          "z_mm": 60,
+          "solid_intervals_x_mm": [
+            [
+              -38.6,
+              -36.0
+            ],
+            [
+              36.0,
+              38.599999999999994
+            ]
+          ],
+          "clear_span_mm": 72.0
+        }
+      ],
+      "hard_cavity": {
+        "y_mm": 10,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -38.6,
+            -36.2
+          ],
+          [
+            36.2,
+            38.599999999999994
+          ]
+        ],
+        "clear_span_mm": 72.4
+      },
+      "entry_flare": {
+        "y_mm": 22.8,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -39.59999999999996,
+            -37.2
+          ],
+          [
+            37.2,
+            39.60000000000022
+          ]
+        ],
+        "clear_span_mm": 74.4
+      },
+      "upper_ramp_static_sections": [
+        {
+          "x_mm": 37.4,
+          "y_mm": 0.1,
+          "solid_intervals_z_mm": [
+            [
+              0.0,
+              12.0
+            ],
+            [
+              29.099999999999998,
+              65.0
+            ]
+          ],
+          "analytic_upper_bottom_z_mm": 29.1
+        },
+        {
+          "x_mm": 37.4,
+          "y_mm": 10,
+          "solid_intervals_z_mm": [
+            [
+              0.0,
+              12.0
+            ],
+            [
+              39.0,
+              65.0
+            ]
+          ],
+          "analytic_upper_bottom_z_mm": 39
+        },
+        {
+          "x_mm": 37.4,
+          "y_mm": 16.5,
+          "solid_intervals_z_mm": [
+            [
+              0.0,
+              12.0
+            ],
+            [
+              45.5,
+              65.0
+            ]
+          ],
+          "analytic_upper_bottom_z_mm": 45.5
+        },
+        {
+          "x_mm": 38.4,
+          "y_mm": 23.9,
+          "solid_intervals_z_mm": [
+            [
+              0.0,
+              12.0
+            ],
+            [
+              52.900000000000006,
+              65.0
+            ]
+          ],
+          "analytic_upper_bottom_z_mm": 52.9
+        }
+      ],
+      "upper_ramp_45degree_plane_faces": [
+        {
+          "unit_normal": [
+            0.0,
+            0.7071067811865476,
+            -0.7071067811865475
+          ],
+          "center_mm": [
+            -37.51920157183024,
+            11.684360173627029,
+            40.684360173627034
+          ]
+        },
+        {
+          "unit_normal": [
+            0.0,
+            0.7071067811865476,
+            -0.7071067811865475
+          ],
+          "center_mm": [
+            37.519203878591426,
+            11.684365623591567,
+            40.68436562359157
+          ]
+        }
+      ]
+    },
+    "standard": {
+      "clip": {
+        "valid": true,
+        "solid_count": 1,
+        "volume_mm3": 73861.35783253753,
+        "bbox_min_mm": [
+          -55.0000001,
+          -13.200000000000001,
+          -1e-07
+        ],
+        "bbox_max_mm": [
+          55.0000001,
+          24.0000001,
+          65.0000001
+        ],
+        "bbox_size_mm": [
+          110.0000002,
+          37.200000100000004,
+          65.00000019999999
+        ]
+      },
+      "coupon": {
+        "valid": true,
+        "solid_count": 1,
+        "volume_mm3": 6454.171130487616,
+        "bbox_min_mm": [
+          -41.1,
+          -5.1,
+          0.0
+        ],
+        "bbox_max_mm": [
+          41.1,
+          24.0,
+          12.0
+        ],
+        "bbox_size_mm": [
+          82.2,
+          29.1,
+          12.0
+        ]
+      },
+      "expected_contact_span_mm": 71.6,
+      "measured_contact_lines": [
+        {
+          "y_mm": 16.5,
+          "z_mm": 6,
+          "solid_intervals_x_mm": [
+            [
+              -38.6,
+              -35.8
+            ],
+            [
+              35.8,
+              38.599999999999994
+            ]
+          ],
+          "clear_span_mm": 71.6
+        },
+        {
+          "y_mm": 16.5,
+          "z_mm": 60,
+          "solid_intervals_x_mm": [
+            [
+              -38.6,
+              -35.8
+            ],
+            [
+              35.8,
+              38.599999999999994
+            ]
+          ],
+          "clear_span_mm": 71.6
+        }
+      ],
+      "hard_cavity": {
+        "y_mm": 10,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -38.6,
+            -36.2
+          ],
+          [
+            36.2,
+            38.599999999999994
+          ]
+        ],
+        "clear_span_mm": 72.4
+      },
+      "entry_flare": {
+        "y_mm": 22.8,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -39.59999999999996,
+            -37.2
+          ],
+          [
+            37.2,
+            39.60000000000022
+          ]
+        ],
+        "clear_span_mm": 74.4
+      },
+      "upper_ramp_static_sections": [
+        {
+          "x_mm": 37.4,
+          "y_mm": 0.1,
+          "solid_intervals_z_mm": [
+            [
+              0.0,
+              12.0
+            ],
+            [
+              29.099999999999998,
+              65.0
+            ]
+          ],
+          "analytic_upper_bottom_z_mm": 29.1
+        },
+        {
+          "x_mm": 37.4,
+          "y_mm": 10,
+          "solid_intervals_z_mm": [
+            [
+              0.0,
+              12.0
+            ],
+            [
+              39.0,
+              65.0
+            ]
+          ],
+          "analytic_upper_bottom_z_mm": 39
+        },
+        {
+          "x_mm": 37.4,
+          "y_mm": 16.5,
+          "solid_intervals_z_mm": [
+            [
+              0.0,
+              12.0
+            ],
+            [
+              45.5,
+              65.0
+            ]
+          ],
+          "analytic_upper_bottom_z_mm": 45.5
+        },
+        {
+          "x_mm": 38.4,
+          "y_mm": 23.9,
+          "solid_intervals_z_mm": [
+            [
+              0.0,
+              12.0
+            ],
+            [
+              52.900000000000006,
+              65.0
+            ]
+          ],
+          "analytic_upper_bottom_z_mm": 52.9
+        }
+      ],
+      "upper_ramp_45degree_plane_faces": [
+        {
+          "unit_normal": [
+            0.0,
+            0.7071067811865476,
+            -0.7071067811865475
+          ],
+          "center_mm": [
+            -37.49858040600534,
+            11.747475639502275,
+            40.74747563950228
+          ]
+        },
+        {
+          "unit_normal": [
+            0.0,
+            0.7071067811865476,
+            -0.7071067811865475
+          ],
+          "center_mm": [
+            37.49857537676979,
+            11.747464714061822,
+            40.74746471406182
+          ]
+        }
+      ]
+    },
+    "tight": {
+      "clip": {
+        "valid": true,
+        "solid_count": 1,
+        "volume_mm3": 73910.83792276577,
+        "bbox_min_mm": [
+          -55.0000001,
+          -13.200000000000001,
+          -1e-07
+        ],
+        "bbox_max_mm": [
+          55.0000001,
+          24.0000001,
+          65.0000001
+        ],
+        "bbox_size_mm": [
+          110.0000002,
+          37.200000100000004,
+          65.00000019999999
+        ]
+      },
+      "coupon": {
+        "valid": true,
+        "solid_count": 1,
+        "volume_mm3": 6473.020686409155,
+        "bbox_min_mm": [
+          -41.1,
+          -5.1,
+          0.0
+        ],
+        "bbox_max_mm": [
+          41.1,
+          24.0,
+          12.0
+        ],
+        "bbox_size_mm": [
+          82.2,
+          29.1,
+          12.0
+        ]
+      },
+      "expected_contact_span_mm": 71.2,
+      "measured_contact_lines": [
+        {
+          "y_mm": 16.5,
+          "z_mm": 6,
+          "solid_intervals_x_mm": [
+            [
+              -38.6,
+              -35.6
+            ],
+            [
+              35.599999999999994,
+              38.599999999999994
+            ]
+          ],
+          "clear_span_mm": 71.19999999999999
+        },
+        {
+          "y_mm": 16.5,
+          "z_mm": 60,
+          "solid_intervals_x_mm": [
+            [
+              -38.6,
+              -35.6
+            ],
+            [
+              35.599999999999994,
+              38.599999999999994
+            ]
+          ],
+          "clear_span_mm": 71.19999999999999
+        }
+      ],
+      "hard_cavity": {
+        "y_mm": 10,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -38.6,
+            -36.2
+          ],
+          [
+            36.2,
+            38.599999999999994
+          ]
+        ],
+        "clear_span_mm": 72.4
+      },
+      "entry_flare": {
+        "y_mm": 22.8,
+        "z_mm": 6,
+        "solid_intervals_x_mm": [
+          [
+            -39.59999999999996,
+            -37.2
+          ],
+          [
+            37.2,
+            39.60000000000022
+          ]
+        ],
+        "clear_span_mm": 74.4
+      },
+      "upper_ramp_static_sections": [
+        {
+          "x_mm": 37.4,
+          "y_mm": 0.1,
+          "solid_intervals_z_mm": [
+            [
+              0.0,
+              12.0
+            ],
+            [
+              29.099999999999998,
+              65.0
+            ]
+          ],
+          "analytic_upper_bottom_z_mm": 29.1
+        },
+        {
+          "x_mm": 37.4,
+          "y_mm": 10,
+          "solid_intervals_z_mm": [
+            [
+              0.0,
+              12.0
+            ],
+            [
+              39.0,
+              65.0
+            ]
+          ],
+          "analytic_upper_bottom_z_mm": 39
+        },
+        {
+          "x_mm": 37.4,
+          "y_mm": 16.5,
+          "solid_intervals_z_mm": [
+            [
+              0.0,
+              12.0
+            ],
+            [
+              45.5,
+              65.0
+            ]
+          ],
+          "analytic_upper_bottom_z_mm": 45.5
+        },
+        {
+          "x_mm": 38.4,
+          "y_mm": 23.9,
+          "solid_intervals_z_mm": [
+            [
+              0.0,
+              12.0
+            ],
+            [
+              52.900000000000006,
+              65.0
+            ]
+          ],
+          "analytic_upper_bottom_z_mm": 52.9
+        }
+      ],
+      "upper_ramp_45degree_plane_faces": [
+        {
+          "unit_normal": [
+            0.0,
+            0.7071067811865476,
+            -0.7071067811865475
+          ],
+          "center_mm": [
+            -37.47628855339245,
+            11.808943482085656,
+            40.80894348208566
+          ]
+        },
+        {
+          "unit_normal": [
+            0.0,
+            0.7071067811865476,
+            -0.7071067811865475
+          ],
+          "center_mm": [
+            37.47629148444599,
+            11.80895058739309,
+            40.80895058739309
+          ]
+        }
+      ]
+    }
+  },
+  "assemblies": {
+    "loose": {
+      "assembly": {
+        "valid": true,
+        "solid_count": 8,
+        "volume_mm3": 151246.84473828535,
+        "bbox_min_mm": [
+          -55.0000001,
+          -55.980000000000004,
+          -1e-07
+        ],
+        "bbox_max_mm": [
+          55.0000001,
+          24.0000001,
+          65.0000001
+        ],
+        "bbox_size_mm": [
+          110.0000002,
+          79.98000010000001,
+          65.00000019999999
+        ]
+      },
+      "leaf_count": 8,
+      "all_leafs_valid_single_solids": true,
+      "pairwise_intersections": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 510.0,
+          "intentional_reference_overlap": true
+        }
+      ],
+      "unexpected_intersections": []
+    },
+    "standard": {
+      "assembly": {
+        "valid": true,
+        "solid_count": 8,
+        "volume_mm3": 151296.32480670407,
+        "bbox_min_mm": [
+          -55.0000001,
+          -55.980000000000004,
+          -1e-07
+        ],
+        "bbox_max_mm": [
+          55.0000001,
+          24.0000001,
+          65.0000001
+        ],
+        "bbox_size_mm": [
+          110.0000002,
+          79.98000010000001,
+          65.00000019999999
+        ]
+      },
+      "leaf_count": 8,
+      "all_leafs_valid_single_solids": true,
+      "pairwise_intersections": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 510.0,
+          "intentional_reference_overlap": true
+        }
+      ],
+      "unexpected_intersections": []
+    },
+    "tight": {
+      "assembly": {
+        "valid": true,
+        "solid_count": 8,
+        "volume_mm3": 151345.8048969323,
+        "bbox_min_mm": [
+          -55.0000001,
+          -55.980000000000004,
+          -1e-07
+        ],
+        "bbox_max_mm": [
+          55.0000001,
+          24.0000001,
+          65.0000001
+        ],
+        "bbox_size_mm": [
+          110.0000002,
+          79.98000010000001,
+          65.00000019999999
+        ]
+      },
+      "leaf_count": 8,
+      "all_leafs_valid_single_solids": true,
+      "pairwise_intersections": [
+        {
+          "a": "assumed_pi_component_keepout",
+          "b": "assumed_gpio_header_keepout",
+          "volume_mm3": 510.0,
+          "intentional_reference_overlap": true
+        }
+      ],
+      "unexpected_intersections": []
+    }
+  },
+  "blind_m4_tip_wells": [
+    {
+      "axis_x_mm": -49,
+      "axis_z_mm": 32.5,
+      "receiver_rear_datum_y_mm": -5,
+      "well_end_y_mm": -2,
+      "depth_from_receiver_rear_mm": 3,
+      "physical_spine_back_y_mm": -5.1,
+      "retained_front_wall_mm": 2,
+      "probe_y_neg2p1_void": true,
+      "probe_y_neg1p9_solid": true,
+      "axis_solid_intervals_y_mm": [
+        [
+          -2.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "axis_x_mm": 49,
+      "axis_z_mm": 32.5,
+      "receiver_rear_datum_y_mm": -5,
+      "well_end_y_mm": -2,
+      "depth_from_receiver_rear_mm": 3,
+      "physical_spine_back_y_mm": -5.1,
+      "retained_front_wall_mm": 2,
+      "probe_y_neg2p1_void": true,
+      "probe_y_neg1p9_solid": true,
+      "axis_solid_intervals_y_mm": [
+        [
+          -2.0,
+          0.0
+        ]
+      ]
+    }
+  ],
+  "tether_holes": [
+    {
+      "center_x_mm": -47,
+      "center_z_mm": 60,
+      "diameter_mm": 5,
+      "nearest_x_edge_to_track_center_mm": 44.5,
+      "clearance_beyond_nominal_track_half_width_mm": 8.5,
+      "center_is_open": true,
+      "top_edge_material_mm": 2.5
+    },
+    {
+      "center_x_mm": 47,
+      "center_z_mm": 60,
+      "diameter_mm": 5,
+      "nearest_x_edge_to_track_center_mm": 44.5,
+      "clearance_beyond_nominal_track_half_width_mm": 8.5,
+      "center_is_open": true,
+      "top_edge_material_mm": 2.5
+    }
+  ],
+  "design_facts_mm": {
+    "reported_track_outside_width": 72,
+    "clip_length_along_track": 65,
+    "hard_cavity": 72.4,
+    "provisional_leg_reach": 24,
+    "arm_wall": 2.4,
+    "outside_root_radius": 2.5,
+    "lower_band_height": 12,
+    "upper_tip_band_height": 12,
+    "entry_flare_gap_at_y22p8": 74.4
+  },
+  "interpretation": [
+    "The upper underside plane is Z=Y+29, a45degree geometric ramp; that does not establish support-free printing.",
+    "Grip ribs narrow nominal contact span to72.0/71.6/71.2mm. Any resulting deflection, push-on force, friction and long-term retention are unmeasured.",
+    "The clip has no inward hooks in the design. Absence of hooks does not establish clearance to an unmeasured real roller/shaft/door envelope.",
+    "M4tip wells extend3mm beyond receiver rear datumY-5 toY-2, retaining2mm spine wall toY0. Actual spine beginsY-5.1 because of0.1mm fusion overlap.",
+    "Tethers lie outside nominal72mm track span, but actual tether routing must remain clear of moving parts."
+  ],
+  "unverified": [
+    "Actual curved track cross-section, depth, local obstructions and roller/door clearance",
+    "Material, print orientation, overhang/bridge quality, layer adhesion, fit and creep",
+    "Push-on force, pull-off force, retained alignment and electronics load capacity",
+    "Purchased fasteners, nuts, washer tolerances and tool/cable access; interface axis review is separate",
+    "Fit coupons reproduce only assumed exterior contact geometry, not measured full track shape"
+  ]
+}

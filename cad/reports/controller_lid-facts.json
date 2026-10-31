@@ -1,0 +1,181 @@
+{
+  "ok": true,
+  "exitCode": 0,
+  "result": {
+    "ok": true,
+    "tokens": [
+      {
+        "line": 1,
+        "token": "cad/controller_lid#",
+        "cadPath": "cad/controller_lid",
+        "stepPath": "cad/controller_lid.step",
+        "stepHash": "86f509608feb5ecac847517957e8c12111afb4f6aa38cc7eb69a59f39aea3d2f",
+        "summary": {
+          "kind": "assembly",
+          "occurrenceCount": 2,
+          "leafOccurrenceCount": 1,
+          "shapeCount": 1,
+          "faceCount": 54,
+          "edgeCount": 132,
+          "vertexCount": 0,
+          "bounds": {
+            "min": [
+              -50.0,
+              -35.0,
+              -2.0
+            ],
+            "max": [
+              50.0,
+              35.0,
+              3.0
+            ]
+          }
+        },
+        "selections": [],
+        "warnings": [],
+        "entryFacts": {
+          "size": [
+            100.0,
+            70.0,
+            5.0
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "diag": 122.16791722870616,
+          "kind": "assembly"
+        },
+        "planes": [
+          {
+            "axis": "z",
+            "coordinate": 2.9999999999999996,
+            "normalSign": 1,
+            "faceCount": 2,
+            "totalArea": 13911.954126,
+            "bbox": {
+              "min": [
+                -50.0,
+                -35.0,
+                3.0
+              ],
+              "max": [
+                50.0,
+                35.0,
+                3.0
+              ]
+            },
+            "selectors": [
+              "f5",
+              "o1.1.f5"
+            ]
+          },
+          {
+            "axis": "z",
+            "coordinate": 0.0,
+            "normalSign": -1,
+            "faceCount": 2,
+            "totalArea": 13187.669981,
+            "bbox": {
+              "min": [
+                -50.0,
+                -35.0,
+                0.0
+              ],
+              "max": [
+                50.0,
+                35.0,
+                0.0
+              ]
+            },
+            "selectors": [
+              "f4",
+              "o1.1.f4"
+            ]
+          }
+        ],
+        "entryPositioning": {
+          "kind": "assembly",
+          "bbox": {
+            "min": [
+              -50.0,
+              -35.0,
+              -2.0
+            ],
+            "max": [
+              50.0,
+              35.0,
+              3.0
+            ]
+          },
+          "bboxFacts": {
+            "size": [
+              100.0,
+              70.0,
+              5.0
+            ],
+            "extentAxis": "x",
+            "center": [
+              0.0,
+              0.0,
+              0.5
+            ],
+            "diag": 122.16791722870616
+          },
+          "majorPlanes": [
+            {
+              "axis": "z",
+              "coordinate": 2.9999999999999996,
+              "normalSign": 1,
+              "faceCount": 2,
+              "totalArea": 13911.954126,
+              "bbox": {
+                "min": [
+                  -50.0,
+                  -35.0,
+                  3.0
+                ],
+                "max": [
+                  50.0,
+                  35.0,
+                  3.0
+                ]
+              },
+              "selectors": [
+                "f5",
+                "o1.1.f5"
+              ]
+            },
+            {
+              "axis": "z",
+              "coordinate": 0.0,
+              "normalSign": -1,
+              "faceCount": 2,
+              "totalArea": 13187.669981,
+              "bbox": {
+                "min": [
+                  -50.0,
+                  -35.0,
+                  0.0
+                ],
+                "max": [
+                  50.0,
+                  35.0,
+                  0.0
+                ]
+              },
+              "selectors": [
+                "f4",
+                "o1.1.f4"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "errors": []
+  },
+  "id": "controller_lid:facts"
+}

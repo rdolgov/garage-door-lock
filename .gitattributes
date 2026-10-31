@@ -1,0 +1,19 @@
+# Keep source portable; preserve exact bytes for hashed CAD/print exports.
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.ps1 text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.step -text
+*.stp -text
+*.stl -text
+*.3mf binary
+*.glb binary
+*.png binary
+*.jpg binary
+*.pdf binary

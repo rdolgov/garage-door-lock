@@ -1,0 +1,202 @@
+{
+  "created_at_utc": "2026-10-31T19:23:01.044641+00:00",
+  "scope": "Read-only native3MF XML/mesh/profile review. No slicer, UI, upload, printer action or model change.",
+  "project": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-fit-b14\\camera-fit-b14-X2D-PLA.3mf",
+  "project_sha256": "7e12fd719b303bdfae5dee3db1582d81d365bb7e09fa0b70743a887d5faa29d7",
+  "archive_crc_ok": true,
+  "profile": {
+    "printer_model": "Bambu Lab X2D",
+    "printer_settings_id": "Bambu Lab X2D 0.4 nozzle",
+    "printer_variant": "0.4",
+    "nozzle_diameter": [
+      "0.4",
+      "0.4"
+    ],
+    "filament_settings_id": [
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+      "Bambu PLA Basic @BBL X2D 0.4 nozzle"
+    ],
+    "filament_type": [
+      "PLA",
+      "PLA",
+      "PLA",
+      "PLA",
+      "PLA"
+    ],
+    "print_settings_id": "0.12mm High Quality @BBL X2D",
+    "layer_height": "0.12",
+    "initial_layer_print_height": "0.2",
+    "wall_loops": "4",
+    "sparse_infill_density": "100%",
+    "sparse_infill_pattern": "zig-zag",
+    "enable_support": "0",
+    "brim_type": "auto_brim",
+    "brim_width": "5",
+    "brim_object_gap": "0.1",
+    "curr_bed_type": "Textured PEI Plate",
+    "printable_area": [
+      "0x0",
+      "256x0",
+      "256x256",
+      "0x256"
+    ],
+    "print_sequence": "by layer"
+  },
+  "models": [
+    {
+      "name": "adjustable_platform.stl",
+      "object_id": "2",
+      "source": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\nexigo_platform.stl",
+      "source_copy": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-fit-b14\\adjustable_platform.stl",
+      "source_stl_sha256": "ab93108ece99ac9b5eddc5a3dfab726e311e5392e48ec8cc52d7969367948063",
+      "native_mesh_path": "3D/Objects/object_2.model",
+      "combined_linear_transform": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "combined_translation_mm": [
+        91.15,
+        135.0,
+        13.5
+      ],
+      "world_bounds_mm": [
+        [
+          61.150000000000006,
+          113.0,
+          0.0
+        ],
+        [
+          121.15,
+          157.0,
+          27.0
+        ]
+      ],
+      "size_mm": [
+        60.0,
+        44.0,
+        27.0
+      ],
+      "triangles": 1472,
+      "max_vertex_delta_after_translation_mm": 5.503556416602265e-08,
+      "max_triangle_centre_delta_after_translation_mm": 4.780327250520442e-08,
+      "checks": {
+        "one_mesh_component": true,
+        "watertight_positive": true,
+        "consistent_winding": true,
+        "100percent_scale_no_rotation": true,
+        "bed_z0": true,
+        "inside_256mm_bed": true,
+        "source_copy_byte_identical": true,
+        "geometry_vertices_match_source_translation_only": true,
+        "geometry_triangle_centres_match_source_translation_only": true,
+        "same_triangle_count_as_source": true,
+        "filament_slot1": true,
+        "printable": true
+      },
+      "passed": true
+    },
+    {
+      "name": "screw_b14_two_dot.stl",
+      "object_id": "4",
+      "source": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\tripod_fit\\tripod_mount_b14.stl",
+      "source_copy": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-fit-b14\\screw_b14_two_dot.stl",
+      "source_stl_sha256": "0562430fb23adbe36b292a162cb668b9889bf4384dd21660ce8c1b7fa3b56e6f",
+      "native_mesh_path": "3D/Objects/object_1.model",
+      "combined_linear_transform": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "combined_translation_mm": [
+        94.61415,
+        105.00002,
+        9.0
+      ],
+      "world_bounds_mm": [
+        [
+          88.61415,
+          99.00002,
+          0.0
+        ],
+        [
+          100.61415,
+          111.00002,
+          18.0
+        ]
+      ],
+      "size_mm": [
+        12.0,
+        12.0,
+        18.0
+      ],
+      "triangles": 24094,
+      "max_vertex_delta_after_translation_mm": 4.810035869771718e-07,
+      "max_triangle_centre_delta_after_translation_mm": 4.079767444535223e-07,
+      "checks": {
+        "one_mesh_component": true,
+        "watertight_positive": true,
+        "consistent_winding": true,
+        "100percent_scale_no_rotation": true,
+        "bed_z0": true,
+        "inside_256mm_bed": true,
+        "source_copy_byte_identical": true,
+        "geometry_vertices_match_source_translation_only": true,
+        "geometry_triangle_centres_match_source_translation_only": true,
+        "same_triangle_count_as_source": true,
+        "filament_slot1": true,
+        "printable": true
+      },
+      "passed": true
+    }
+  ],
+  "minimum_separated_bbox_distance_mm": 1.9999799999999937,
+  "gcode_members": [],
+  "checks": {
+    "native_Bambu_Studio_project": true,
+    "millimetre_units": true,
+    "exactly_two_separate_printable_models": true,
+    "both_model_checks_pass": true,
+    "separate_part_bounds": true,
+    "X2D_0p4_profile": true,
+    "PLA_active_filament": true,
+    "0p12_layers_4walls_100percent_fill": true,
+    "zig_zag_rectilinear_fill_identifier": true,
+    "supports_disabled": true,
+    "automatic_brim": true,
+    "no_embedded_gcode_expected_for_project": true
+  },
+  "all_checks_passed": true,
+  "limitations": [
+    "This saved native project has no embeddedGcode. The reported UI slice time/material were not independently reproduced or inferred from this file.",
+    "Part bounds are separated by about2mm. A5mm automatic brim may be shared/merged by the slicer; that is not part-body overlap.",
+    "PLA thread fit, socket depth, camera retention and machine/filament physical readiness remain unverified."
+  ]
+}
