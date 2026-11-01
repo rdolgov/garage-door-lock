@@ -1,0 +1,132 @@
+"""Coalesced, cancellable local music for stable open-door detection states."""
+from datetime import datetime, timezone
+import threading
+import time
+
+
+STATES = frozenset(('closed', 'open_clear', 'open_blocked', 'unknown'))
+CUE_STATES = frozenset(('open_clear', 'open_blocked'))
+
+
+class DetectionAudio:
+    """Keep only the newest state; never hold inference up for a speaker."""
+    def __init__(self, speaker, *, autostart=True, clock=None):
+        self.speaker = speaker
+        self._clock = clock or time.monotonic
+        self._condition = threading.Condition(threading.RLock())
+        self._stop = threading.Event()
+        self._enabled, self._active = True, False
+        self._state = 'unknown'
+        self._generation = 0
+        self._pending = self._playing = None
+        self._busy = False
+        self._last_cue = self._last_played_at = self._error = None
+        self._worker = None
+        if autostart:
+            self._worker = threading.Thread(target=self._loop, name='detection-audio', daemon=True)
+            self._worker.start()
+
+    def _cancel_locked(self):
+        self._generation += 1
+        self._pending = None
+        if self._playing is not None:
+            self._playing['cancel'].set()
+
+    def _queue_locked(self):
+        if self._active and self._enabled and self._state in CUE_STATES and not self._stop.is_set():
+            self._pending = {'state': self._state, 'generation': self._generation,
+                             'cancel': threading.Event(), 'at': self._clock()}
+            self._condition.notify_all()
+
+    def set_active(self, active):
+        if type(active) is not bool:
+            raise ValueError('Detection audio active must be true or false')
+        with self._condition:
+            if active != self._active:
+                self._cancel_locked()
+                self._active = active
+                # Re-entering detection needs a new observed state. Never play
+                # an old clear cue from a previous detection session.
+                self._state = 'unknown'
+
+    def set_enabled(self, enabled):
+        if type(enabled) is not bool:
+            raise ValueError('Detection audio enabled must be true or false')
+        with self._condition:
+            if enabled != self._enabled:
+                self._cancel_locked()
+                self._enabled = enabled
+                self._queue_locked()
+
+    def set_state(self, state):
+        if state not in STATES:
+            raise ValueError('Unknown detection state')
+        with self._condition:
+            if state == self._state:
+                return
+            self._cancel_locked()
+            self._state = state
+            self._queue_locked()
+
+    def status(self):
+        try:
+            available = bool(self.speaker.status().get('available'))
+        except Exception:
+            available = False
+        with self._condition:
+            return {'enabled': self._enabled, 'active': self._active,
+                    'available': available, 'busy': self._busy,
+                    'pending': self._pending['state'] if self._pending else None,
+                    'last_cue': self._last_cue, 'last_played_at': self._last_played_at,
+                    'error': self._error}
+
+    def close(self):
+        self._stop.set()
+        with self._condition:
+            self._cancel_locked()
+            self._condition.notify_all()
+        if self._worker:
+            self._worker.join(timeout=2)
+
+    def _valid_locked(self, item):
+        return (not self._stop.is_set() and self._enabled and self._active
+                and item['generation'] == self._generation
+                and item['state'] == self._state and not item['cancel'].is_set())
+
+    def _deliver_one(self):
+        with self._condition:
+            item, self._pending = self._pending, None
+            if item is None or not self._valid_locked(item):
+                return False
+            self._playing, self._busy = item, True
+        try:
+            completed = self.speaker.play_detection_cue(item['state'], item['cancel'])
+            with self._condition:
+                if completed and self._valid_locked(item):
+                    self._last_cue = item['state']
+                    self._last_played_at = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
+                    self._error = None
+        except Exception as exc:
+            message = str(exc) or type(exc).__name__
+            with self._condition:
+                if self._valid_locked(item):
+                    if 'already running' in message.lower() and self._clock()-item['at'] < 8:
+                        # A manual test or a final collection phrase owns the
+                        # speaker. Retry only while this exact state is current.
+                        self._pending = item
+                    else:
+                        self._error = message[:400]
+            if 'already running' in message.lower():
+                self._stop.wait(.25)
+        finally:
+            with self._condition:
+                if self._playing is item:
+                    self._playing = None
+                self._busy = False
+        return True
+
+    def _loop(self):
+        while not self._stop.is_set():
+            if not self._deliver_one():
+                with self._condition:
+                    self._condition.wait(timeout=.2)

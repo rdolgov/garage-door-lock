@@ -6,7 +6,7 @@
   const state = {status:null, ready:false, busy:false, dirty:false, settingsLoaded:false,
     statusPromise:null, statusTimer:null, statusRefreshQueued:false, statusGeneration:0,
     gallery:[], galleryTotal:0, offset:0, galleryLoading:false, gallerySignature:"", galleryRequest:0,
-    selected:0, previewBusy:false, previewUrl:null, previewLoaded:false, toastTimer:null, speakerBusy:false, voiceBusy:false};
+    selected:0, previewBusy:false, previewUrl:null, previewLoaded:false, toastTimer:null, speakerBusy:false, voiceBusy:false, detectionAudioBusy:false};
   const dateTime = new Intl.DateTimeFormat(undefined, {month:"short", day:"numeric", hour:"numeric", minute:"2-digit", second:"2-digit"});
   const timeOnly = new Intl.DateTimeFormat(undefined, {hour:"numeric", minute:"2-digit", second:"2-digit"});
 
@@ -97,8 +97,14 @@
   }
   function updateControls() {
     const running = Boolean(state.status?.capture?.running);
-    $("start-button").disabled = !state.ready || state.busy || running;
-    $("stop-button").disabled = !state.ready || state.busy || !running;
+    const detector = state.status?.detection, detecting = detector?.operation_mode === "detect";
+    $("collect-mode-button").disabled = !state.ready || state.busy || !detector || !detecting;
+    $("detect-mode-button").disabled = !state.ready || state.busy || !detector || detecting;
+    $("detection-audio-enabled").disabled = !state.ready || state.detectionAudioBusy || !detector;
+    $("start-button").disabled = !state.ready || state.busy || running || detecting;
+    $("stop-button").disabled = !state.ready || state.busy || !running || detecting;
+    $("start-button").title = detecting ? "Switch to Collection to start saving examples." : "";
+    $("stop-button").title = detecting ? "Switch to Collection to use collection controls." : "";
     $("snapshot-button").disabled = !state.ready || state.busy || !state.status?.camera?.connected;
     const speakerBusy = state.speakerBusy || Boolean(state.status?.speaker?.busy);
     $("test-speaker-button").disabled = !state.ready || speakerBusy || !state.status?.speaker?.available;
@@ -117,6 +123,55 @@
     if (session) $("session-export").href = `/api/export.zip?session_id=${encodeURIComponent(session)}`;
     else $("session-export").removeAttribute("href");
   }
+  function renderDetection(data) {
+    const detector = data.detection, detecting = detector?.operation_mode === "detect";
+    $("collect-mode-button").setAttribute("aria-pressed", String(Boolean(detector) && !detecting));
+    $("detect-mode-button").setAttribute("aria-pressed", String(detecting));
+    $("operation-help").textContent = !detector ? "Detection is not configured on this Pi yet." : detecting ?
+      "Watching fresh camera frames. Switch to Collection to gather more examples; saved images are kept." :
+      "Save examples for training. Switching to Detection pauses collection and starts the installed model.";
+    const finite = value => typeof value === "number" && Number.isFinite(value);
+    const stale = !state.ready || data.camera?.connected !== true ||
+      !finite(detector?.frame_age_seconds) || detector.frame_age_seconds < 0 || detector.frame_age_seconds > 5;
+    const known = detector?.state === "closed" ||
+      (detector?.state === "open_clear" && detector.can_close === true) ||
+      (detector?.state === "open_blocked" && detector.can_close === false);
+    const effective = detecting && !stale && known && detector.model?.available === true ? detector.state : "unknown";
+    const states = {
+      closed:["—", "Door closed", "No closing assessment is needed. Detection music is silent."],
+      open_clear:["✓", "Open · appears clear", "The model recognizes the clear view. A happy cue plays when this state changes."],
+      open_blocked:["!", "Open · blocked", "The model sees a possible obstruction. A danger cue plays when this state changes."],
+      unknown:["?", "Unable to assess", "The model cannot confidently assess this view. No happy cue will play."]
+    };
+    const [symbol, title, description] = states[effective];
+    $("detection-result").setAttribute("data-state", effective);
+    $("detection-symbol").textContent = symbol;
+    $("detection-label").textContent = detecting ? "LIVE DOOR ASSESSMENT" : "DOOR ASSESSMENT";
+    $("detection-state").textContent = !state.ready ? "Pi disconnected" : !detector ? "Detection unavailable" : !detecting ? "Collection mode" : title;
+    $("detection-description").textContent = !state.ready ? "Waiting to reconnect. The last assessment is no longer current." : !detector ?
+      "The collection controls and saved images remain available." : !detecting ?
+      "The model is idle. Select Detection when you want live assessments and music cues." : description;
+    $("detection-confidence").textContent = detecting && !stale && finite(detector?.confidence) ?
+      `Model score ${Math.round(100*Math.max(0, Math.min(1, detector.confidence)))}%` : "Model score —";
+    const age = finite(detector?.frame_age_seconds) ? `Frame ${Math.max(0,detector.frame_age_seconds).toFixed(1)}s old` : "Waiting for a frame";
+    $("detection-timing").textContent = !state.ready ? "No current connection" : !detecting ? "Detection idle" :
+      age + (finite(detector?.inference_ms) ? ` · ${Math.round(detector.inference_ms)} ms inference` : "");
+    const model = detector?.model || {};
+    $("detection-model").textContent = model.available ?
+      `Model: ${model.model_id || "installed prototype"}${model.trained_at ? ` · trained ${date(model.trained_at)}` : ""}` :
+      detector ? "No usable model installed. Detection will show unknown until a model is ready." : "Waiting for detection software.";
+    $("detection-model").title = model.available ? "Model scores are not calibrated probabilities of safety." : "";
+    const error = detector?.error || model.error;
+    $("detection-error").hidden = !error;
+    $("detection-error").textContent = typeof error === "string" ? error : "";
+    if (!state.detectionAudioBusy) $("detection-audio-enabled").checked = Boolean(detector?.audio_enabled);
+    const audio = detector?.audio || {};
+    $("detection-audio-status").textContent = audio.error ? `Music unavailable: ${audio.error}` : !detector?.audio_enabled ?
+      "Detection music is muted." : !detecting ? "Music starts with Detection. Closed and unknown views stay silent." :
+      effective === "closed" ? "Door closed · music silent." : effective === "unknown" ? "Unknown view · music silent." :
+      audio.busy ? "Playing a short state-change cue…" : "Short happy or danger cues on state changes. Closed stays silent.";
+    $("detection-audio-status").classList.toggle("speaker-error", Boolean(audio.error));
+  }
   function setPreviewAspect(width, height) {
     const w = Number(width), h = Number(height);
     if (!(w > 0 && h > 0)) return;
@@ -132,12 +187,13 @@
     $("connection-status").classList.add("connected");
     $("connection-status").lastChild.textContent = "Pi connected";
     const running = Boolean(capture.running), connected = Boolean(camera.connected);
-    $("run-state").classList.toggle("collecting", running && connected);
+    const detecting = data.detection?.operation_mode === "detect";
+    $("run-state").classList.toggle("collecting", (running || detecting) && connected);
     $("run-state").classList.toggle("unavailable", !connected);
-    $("run-state-text").textContent = !connected ? (running ? "Waiting for camera" : "Camera unavailable") : running ? "Collecting images" : "Preview only";
+    $("run-state-text").textContent = !connected ? (running || detecting ? "Waiting for camera" : "Camera unavailable") : detecting ? "Detection running" : running ? "Collecting images" : "Preview only";
     $("camera-description").textContent = camera.width && camera.height ? `NexiGo camera · ${camera.width} × ${camera.height} · ${camera.height > camera.width ? "Portrait" : "Landscape"}` : connected ? "NexiGo camera connected" : "Waiting for a camera connection";
     setPreviewAspect(camera.width, camera.height);
-    $("preview-mode").textContent = running ? "Collection on" : "Preview only · not saving";
+    $("preview-mode").textContent = detecting ? "Detection on · not saving" : running ? "Collection on" : "Preview only · not saving";
     if (!connected) {
       $("preview-message").textContent = camera.error || "The camera is unavailable. Check its USB connection.";
       $("preview-placeholder").hidden = false;
@@ -146,7 +202,7 @@
     $("last-saved").textContent = capture.last_saved_at ? date(capture.last_saved_at, true) : "No images yet";
     $("last-saved").title = date(capture.last_saved_at);
     $("current-mode").textContent = capture.mode === "motion" ? "Motion + periodic" : capture.mode === "interval" ? "Every interval" : "—";
-    $("capture-explanation").textContent = running ? (capture.mode === "motion" ? "Saving when the scene changes and at the periodic interval. Use Stop to pause collection; the preview stays available." : "Saving at the selected interval. Use Stop to pause collection; the preview stays available.") : "Opening this page does not start collection. A preview is not saved unless you start collection or save a snapshot.";
+    $("capture-explanation").textContent = detecting ? "Collection is paused during detection. You can save a snapshot, or switch to Collection to resume gathering examples." : running ? (capture.mode === "motion" ? "Saving when the scene changes and at the periodic interval. Use Stop to pause collection; the preview stays available." : "Saving at the selected interval. Use Stop to pause collection; the preview stays available.") : "Opening this page does not start collection. A preview is not saved unless you start collection or save a snapshot.";
     const errors = [camera.error, capture.error, data.error].filter(x => typeof x === "string" && x);
     $("service-error").hidden = errors.length === 0;
     $("service-error").textContent = [...new Set(errors)].join(" ");
@@ -168,6 +224,7 @@
     $("storage-meter").setAttribute("aria-valuenow", String(Math.round(percent)));
     $("storage-meter").classList.toggle("warning", percent >= 85);
     $("storage-free").textContent = storage.free_bytes !== undefined ? `${bytes(storage.free_bytes)} available on the Pi` : "Storage information unavailable";
+    renderDetection(data);
     if (!state.settingsLoaded || !state.dirty) applyFormSettings(data.settings || capture);
     updateControls();
   }
@@ -196,6 +253,7 @@
           $("run-state-text").textContent = "Pi disconnected";
           $("connection-status").classList.remove("connected");
           $("connection-status").lastChild.textContent = "Reconnecting to Pi…";
+          renderDetection(state.status || {});
           updateControls();
         }
       } while (state.statusRefreshQueued);
@@ -273,6 +331,22 @@
     finally {
       state.voiceBusy = false;
       $("spoken-status-enabled").checked = Boolean(state.status?.announcements?.enabled);
+      await refreshStatus(true);
+      updateControls();
+    }
+  }
+
+  async function setDetectionAudio() {
+    if (state.detectionAudioBusy) return;
+    const audio_enabled = $("detection-audio-enabled").checked;
+    state.detectionAudioBusy = true; updateControls();
+    try {
+      await post("/api/detection/settings", {audio_enabled});
+      toast(audio_enabled ? "Detection music enabled." : "Detection music muted.");
+    } catch (error) { toast(error.message, true); }
+    finally {
+      state.detectionAudioBusy = false;
+      $("detection-audio-enabled").checked = Boolean(state.status?.detection?.audio_enabled);
       await refreshStatus(true);
       updateControls();
     }
@@ -361,6 +435,9 @@
   $("snapshot-button").addEventListener("click",() => action("/api/snapshot",{},"Snapshot saved"));
   $("test-speaker-button").addEventListener("click",testSpeaker);
   $("spoken-status-enabled").addEventListener("change",setSpokenStatus);
+  $("detection-audio-enabled").addEventListener("change",setDetectionAudio);
+  $("collect-mode-button").addEventListener("click",() => action("/api/operation",{mode:"collect"},"Collection mode selected"));
+  $("detect-mode-button").addEventListener("click",() => action("/api/operation",{mode:"detect"},"Detection mode selected"));
   $("previous-button").addEventListener("click",() => changePage(state.offset-PAGE_SIZE));
   $("next-button").addEventListener("click",() => changePage(state.offset+PAGE_SIZE));
   $("latest-button").addEventListener("click",() => changePage(0));

@@ -174,6 +174,27 @@ class StatusAnnouncerTests(unittest.TestCase):
                 self.announcer.set_enabled(False)
         self.assertTrue(self.announcer.status()['enabled'])
 
+    def test_detection_suspension_discards_collection_speech_without_changing_preference(self):
+        self.observe(deliver=False)
+        self.announcer.set_suspended(True)
+        self.assertFalse(self.announcer._deliver_one())
+        self.manager.start()
+        self.manager.event('motion_saved')
+        self.observe()
+        self.camera.connected = False
+        self.observe()
+        self.manager.stop()
+        self.observe()
+        self.assertEqual(self.speaker.messages, [])
+        self.assertTrue(self.announcer.status()['enabled'])
+        self.assertTrue(self.announcer.status()['suspended'])
+        self.assertFalse(self.manager.events)
+        self.announcer.set_suspended(False)
+        self.observe()
+        self.assertEqual(self.speaker.messages, [PAUSED])
+        with self.assertRaises(ValueError):
+            self.announcer.set_suspended(1)
+
     def test_motion_bursts_require_saved_images_quiet_rearm_and_cooldown(self):
         self.running()
         # Raw threshold crossings without a successful image save are silent.

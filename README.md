@@ -2,11 +2,16 @@
 
 Local garage-camera data collection and printable camera mounts. The current
 setup uses a Raspberry Pi 3, a NexiGo N60 USB webcam and a SANSUI T1 Bluetooth
-speaker to gather images for a future obstruction-detection model.
+speaker to gather images and run an experimental fixed-view detection model.
 
-The software currently collects and exports training images. Model inference
-and a connection to the garage opener have not been implemented; the collector
-does not operate GPIO or control the door.
+The software collects and exports training images and can switch to local
+detection. It does not operate GPIO or control the garage door.
+
+Detection distinguishes **door closed** (silent), **open and clear** (short happy
+cue), **open and blocked** (short danger cue), and **unknown** (silent, never a
+clear indication). The model is a prototype for this camera position, parked
+car and raised hatch. Night lighting, other vehicles, people, bikes and arbitrary
+obstacles are not validated. A model score is not a probability of safety.
 
 ## Camera collector
 
@@ -38,7 +43,7 @@ and NumPy installed:
 python -m unittest discover -s capture_service -p 'test*.py' -v
 ```
 
-The current suite has 83 tests. Tests use fake cameras, temporary data and
+Tests use fake cameras, temporary data and
 mocked audio playback. A separate normal Pi reboot verified automatic startup,
 camera recovery, startup speech and preservation of existing captures.
 
@@ -50,13 +55,33 @@ link above; port 8080 does not serve HTTPS. See the collector guide for details.
 Dashboard polling recovery tests run with Node.js:
 
 ```sh
-node --test ops/test_status_polling.js
+node --test ops/test_status_polling.js ops/test_detection_ui.js
 ```
 
 Image orientation is configurable in the WebUI and persists across reboots.
 The current setup uses a 90° clockwise rotation for a 720 x 1280 portrait
 preview and new captures. Mount the physical webcam on its side for more
 vertical coverage; existing images keep their original orientation.
+
+## Local model training
+
+`tools/train_scene_model.py` trains a regularized linear classifier on reviewed
+CSV labels and exports JSON weights, reference features, metadata and evaluation
+reports. Desktop-only dependencies are in `requirements-training.txt`. Pi
+inference reuses NumPy and Pillow; no GPU or cloud service is required.
+
+Raw captures, reviewed labels, model weights and detailed reports stay in the
+ignored `data/` directory. Do not commit images or reference features: they
+contain private scene information. The current export has 177 frames; 78
+reviewed garage frames were used for the deployment prototype. Separate hatch
+cycles were checked during development, but all closed examples came from one
+closure. This is not independent safety validation.
+
+The WebUI's **Detection** button pauses automatic saving and starts inference.
+**Collection** restores the prior running/paused collection state. The selected
+mode and detection-music preference survive restarts. Snapshots remain available
+in either mode. See the [collector guide](capture_service/README.md) for training,
+installation and interpretation details.
 
 ## Current camera mount
 

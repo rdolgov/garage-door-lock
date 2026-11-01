@@ -38,6 +38,7 @@ class StatusAnnouncer:
         self._monitor = self._worker = None
         self._queue = deque(maxlen=6)
         self._enabled, self._busy = True, False
+        self._suspended = False
         self._last_message = self._last_spoken_at = self._error = None
         self._initialized = self._reannounce = False
         self._startup_pending, self._startup_in_flight = True, False
@@ -98,12 +99,28 @@ class StatusAnnouncer:
         except Exception:
             return False
 
+    def set_suspended(self, suspended):
+        """Detection mode owns audio; keep the user's saved speech preference."""
+        if type(suspended) is not bool:
+            raise ValueError('Spoken-status suspension must be true or false')
+        with self._condition:
+            if suspended != self._suspended:
+                self._suspended = suspended
+                self._queue.clear()
+                self._capture_generation += 1
+                self._camera_generation += 1
+                self._reset_motion_locked()
+                self._startup_pending = False
+                self._reannounce = not suspended
+                self._condition.notify_all()
+
     def status(self):
         available = self._available()
         with self._condition:
             return {'enabled': self._enabled, 'available': available, 'busy': self._busy,
                     'last_message': self._last_message, 'last_spoken_at': self._last_spoken_at,
-                    'error': self._error, 'startup_pending': self._startup_pending}
+                    'error': self._error, 'startup_pending': self._startup_pending,
+                    'suspended': self._suspended}
 
     def start(self):
         with self._condition:
@@ -147,7 +164,7 @@ class StatusAnnouncer:
         self._queue = deque((item for item in self._queue if item['group'] != 'motion'), maxlen=6)
 
     def _enqueue_locked(self, group, message, *, active=None):
-        if not self._enabled or self._stop.is_set():
+        if not self._enabled or self._suspended or self._stop.is_set():
             return
         item = {'group': group, 'message': message, 'at': self._clock(),
                 'capture_generation': self._capture_generation,
@@ -160,7 +177,7 @@ class StatusAnnouncer:
         self._condition.notify_all()
 
     def _valid_locked(self, item):
-        if not self._enabled or self._stop.is_set():
+        if not self._enabled or self._suspended or self._stop.is_set():
             return False
         if item['group'] == 'capture':
             return item['capture_generation'] == self._capture_generation
@@ -215,11 +232,11 @@ class StatusAnnouncer:
             # The listener is bound before this monitor starts. Connected means
             # a recent real camera frame, so the invitation is truthful even
             # when the webcam or Bluetooth is slower than the service at boot.
-            if (self._startup_pending and self._enabled and connected and not capture.get('error')
+            if (self._startup_pending and self._enabled and not self._suspended and connected and not capture.get('error')
                     and not self._startup_in_flight and now >= self._startup_retry_at
                     and not any(item['group'] == 'startup' for item in self._queue)):
                 self._enqueue_locked('startup', RESUMED if self._running else READY)
-            if not self._enabled or not self._running or self._mode != 'motion' or not connected:
+            if self._suspended or not self._enabled or not self._running or self._mode != 'motion' or not connected:
                 self._reset_motion_locked()
                 return
             if initial:

@@ -1,0 +1,4 @@
+# Desktop training only. The Pi runtime reuses its OS NumPy and Pillow.
+numpy>=2.0,<3
+Pillow>=10,<14
+scikit-learn>=1.6,<2

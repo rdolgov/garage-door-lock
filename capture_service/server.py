@@ -20,6 +20,7 @@ from camera import CameraStream
 from collector import CaptureManager, utc
 from audio import SpeakerOutput
 from announcements import StatusAnnouncer
+from detection import DetectionManager
 
 LOG = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent/'static'
@@ -31,10 +32,11 @@ class CaptureServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, address, camera, manager, speaker=None, announcements=None):
+    def __init__(self, address, camera, manager, speaker=None, announcements=None, detector=None):
         self.camera, self.manager = manager.camera, manager
         self.speaker = speaker if speaker is not None else SpeakerOutput()
         self.announcements = announcements
+        self.detector = detector
         self.csrf_token = secrets.token_urlsafe(32)
         self.export_lock = threading.Lock()
         self.allowed_names = {'localhost', socket.gethostname().lower(),
@@ -46,8 +48,12 @@ class CaptureServer(ThreadingHTTPServer):
         announcements = self.announcements.status() if self.announcements is not None else {
             'enabled': False, 'available': False, 'busy': False,
             'last_message': None, 'last_spoken_at': None, 'error': None}
+        detection = self.detector.status() if self.detector is not None else {
+            'operation_mode': 'collect', 'state': 'unknown', 'can_close': None,
+            'audio_enabled': False, 'model': {'available': False}, 'error': None}
         return {**self.manager.status(), 'camera': self.camera.status(), 'speaker': self.speaker.status(),
                 'announcements': announcements,
+                'detection': detection,
                 'time': utc(), 'csrf_token': self.csrf_token}
 
 
@@ -61,9 +67,11 @@ class DualStackCaptureServer(CaptureServer):
         super().server_bind()
 
 
-def create_server(host, port, camera, manager, speaker=None, announcements=None):
+def create_server(host, port, camera, manager, speaker=None, announcements=None, detector=None):
     """Choose a listener without silently hiding a busy port or denied bind."""
     args = (camera, manager, speaker, announcements)
+    if detector is not None:
+        args += (detector,)
     if host in ('auto', ''):
         if socket.has_ipv6:
             try:
@@ -241,13 +249,34 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 raise ValueError('Expected a JSON object')
             if path == '/api/start':
-                self.server.manager.start(payload)
+                if self.server.detector is not None:
+                    self.server.detector.start_collection(payload)
+                else:
+                    self.server.manager.start(payload)
             elif path == '/api/stop':
                 if payload:
                     raise ValueError('Stop takes no settings')
-                self.server.manager.stop()
+                if self.server.detector is not None:
+                    self.server.detector.stop_collection()
+                else:
+                    self.server.manager.stop()
             elif path == '/api/settings':
-                self.server.manager.update_settings(payload)
+                if self.server.detector is not None:
+                    self.server.detector.update_capture_settings(payload)
+                else:
+                    self.server.manager.update_settings(payload)
+            elif path == '/api/operation':
+                if set(payload) != {'mode'} or payload['mode'] not in ('collect', 'detect'):
+                    raise ValueError('Operating mode requires only mode: collect or detect.')
+                if self.server.detector is None:
+                    raise RuntimeError('Detection is not configured.')
+                self.server.detector.set_mode(payload['mode'])
+            elif path == '/api/detection/settings':
+                if set(payload) != {'audio_enabled'} or type(payload['audio_enabled']) is not bool:
+                    raise ValueError('Detection sound requires only an audio_enabled boolean.')
+                if self.server.detector is None:
+                    raise RuntimeError('Detection is not configured.')
+                self.server.detector.set_audio_enabled(payload['audio_enabled'])
             elif path == '/api/snapshot':
                 if payload:
                     raise ValueError('Snapshot takes no settings')
@@ -332,25 +361,32 @@ def main():
     camera = manager.camera
     speaker = SpeakerOutput(args.audio_device)
     announcements = StatusAnnouncer(camera, manager, speaker, args.data_dir)
-    server = create_server(args.host, args.port, camera, manager, speaker, announcements)
+    # Imported here to keep existing embedding/test callers compatible.
+    from detection_audio import DetectionAudio
+    detector = DetectionManager(manager, args.data_dir, DetectionAudio(speaker), announcements)
+    server = create_server(args.host, args.port, camera, manager, speaker, announcements, detector)
     def shutdown(signum, frame):
         threading.Thread(target=server.shutdown, daemon=True).start()
     signal.signal(signal.SIGINT, shutdown)
     signal.signal(signal.SIGTERM, shutdown)
     try:
         camera.start()
+        detector.start()
         announcements.start()
         LOG.info('Capture dashboard listening on port %s; images at %s', args.port, args.data_dir)
         server.serve_forever(poll_interval=.25)
     finally:
         server.server_close()
         try:
-            announcements.close()
+            detector.close()
         finally:
             try:
-                manager.close()
+                announcements.close()
             finally:
-                camera.stop()
+                try:
+                    manager.close()
+                finally:
+                    camera.stop()
 
 
 if __name__ == '__main__':

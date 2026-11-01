@@ -1,0 +1,135 @@
+"""Small, inspectable fixed-scene classifier. No executable model serialization.
+
+This is an advisory prototype, not a garage-door safety controller. A model is
+valid only for the camera position, orientation and scene used for training.
+"""
+from io import BytesIO
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+CLASSES = ('closed', 'open_clear', 'open_blocked')
+FEATURE_SCHEMA = 'rgb16x28-gradients-v1'
+FEATURE_COUNT = 2196
+INPUT = {'rotation_degrees': 90, 'width': 720, 'height': 1280}
+MAX_MODEL_BYTES = 24 * 1024 * 1024
+
+
+def extract_features(jpeg):
+    """Return deterministic RGB and luminance-gradient features, float64[2196]."""
+    with Image.open(BytesIO(jpeg)) as image:
+        if image.width * image.height > 8_000_000:
+            raise ValueError('Camera frame is too large.')
+        rgb = np.asarray(image.convert('RGB').resize((16, 28), Image.Resampling.BILINEAR),
+                         dtype=np.float64) / 255.0
+    gray = rgb @ np.array([.299, .587, .114])
+    return np.concatenate((rgb.ravel(), np.diff(gray, axis=1).ravel(),
+                           np.diff(gray, axis=0).ravel()))
+
+
+def _array(value, shape, name):
+    try:
+        result = np.asarray(value, dtype=np.float64)
+    except (ValueError, TypeError, OverflowError):
+        raise ValueError('Invalid model '+name+'.') from None
+    if result.shape != shape or not np.isfinite(result).all():
+        raise ValueError('Invalid model '+name+' shape or non-finite value.')
+    return result
+
+
+class LinearSceneClassifier:
+    @classmethod
+    def load(cls, path):
+        path = Path(path)
+        if path.stat().st_size > MAX_MODEL_BYTES:
+            raise ValueError('Model exceeds the size limit.')
+        with path.open('r', encoding='utf-8') as stream:
+            payload = json.load(stream)
+        return cls.from_dict(payload)
+
+    @classmethod
+    def from_dict(cls, payload):
+        if not isinstance(payload, dict):
+            raise ValueError('Model must be a JSON object.')
+        if type(payload.get('schema_version')) is not int or payload['schema_version'] != 1:
+            raise ValueError('Unsupported model schema.')
+        if payload.get('feature_schema') != FEATURE_SCHEMA or payload.get('classes') != list(CLASSES):
+            raise ValueError('Unsupported model features or class mapping.')
+        input_settings = payload.get('input')
+        if (not isinstance(input_settings, dict) or input_settings != INPUT
+                or any(type(input_settings[key]) is not int for key in INPUT)):
+            raise ValueError('Model input must be the calibrated 720 x 1280 portrait view at 90 degrees.')
+        result = cls()
+        result.mean = _array(payload.get('mean'), (FEATURE_COUNT,), 'mean')
+        result.scale = _array(payload.get('scale'), (FEATURE_COUNT,), 'scale')
+        if np.any(result.scale < 1e-6):
+            raise ValueError('Model feature scales must be positive and at least 0.000001.')
+        result.weights = _array(payload.get('weights'), (3, FEATURE_COUNT), 'weights')
+        result.bias = _array(payload.get('bias'), (3,), 'bias')
+        refs = payload.get('references')
+        if not isinstance(refs, list) or not 1 <= len(refs) <= 256:
+            raise ValueError('Model requires 1 to 256 reference feature vectors.')
+        result.references = _array(refs, (len(refs), FEATURE_COUNT), 'references')
+        thresholds = payload.get('thresholds')
+        if not isinstance(thresholds, dict) or set(thresholds) != {'min_confidence', 'max_reference_rms'}:
+            raise ValueError('Model requires confidence and reference-distance thresholds.')
+        for key, lower, upper in [('min_confidence', .5, .99999), ('max_reference_rms', .001, 100)]:
+            value = thresholds[key]
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value) or not lower <= value <= upper):
+                raise ValueError('Invalid model threshold '+key+'.')
+        result.min_confidence = float(thresholds['min_confidence'])
+        result.max_reference_rms = float(thresholds['max_reference_rms'])
+        for key in ('model_id', 'trained_at', 'scene_id'):
+            if not isinstance(payload.get(key), str) or not 1 <= len(payload[key]) <= 200:
+                raise ValueError('Model requires a short '+key+'.')
+        training = payload.get('training', {})
+        if not isinstance(training, dict):
+            raise ValueError('Model training metadata must be an object.')
+        # Also reject non-standard JSON NaN/Infinity in ancillary metadata.
+        if len(json.dumps(training, allow_nan=False)) > 64 * 1024:
+            raise ValueError('Model training metadata is too large.')
+        result._metadata = {key: payload[key] for key in ('model_id', 'trained_at', 'scene_id')}
+        result._metadata.update({'available': True, 'schema_version': 1,
+                                 'feature_schema': FEATURE_SCHEMA, 'classes': list(CLASSES),
+                                 'input': dict(INPUT), 'training': training,
+                                 'thresholds': dict(thresholds), 'error': None})
+        return result
+
+    def metadata(self):
+        # Metadata is JSON data, separate from large runtime weight arrays.
+        return json.loads(json.dumps(self._metadata))
+
+    def predict(self, jpeg, *, rotation_degrees):
+        if type(rotation_degrees) is not int or rotation_degrees != INPUT['rotation_degrees']:
+            return {'state': 'unknown', 'confidence': None, 'probabilities': {},
+                    'reference_rms': None, 'error': 'Camera rotation differs from model calibration.'}
+        try:
+            with Image.open(BytesIO(jpeg)) as image:
+                if image.size != (INPUT['width'], INPUT['height']):
+                    raise ValueError('Camera dimensions differ from model calibration.')
+            z = (extract_features(jpeg) - self.mean) / self.scale
+            with np.errstate(over='raise', invalid='raise'):
+                logits = self.weights @ z + self.bias
+                values = np.exp(logits - logits.max())
+                probabilities = values / values.sum()
+                distance = float(np.sqrt(np.min(np.mean((self.references - z) ** 2, axis=1))))
+            if not np.isfinite(probabilities).all() or not math.isfinite(distance):
+                raise ValueError('Model produced non-finite values.')
+            index = int(np.argmax(probabilities))
+            confidence = float(probabilities[index])
+            error = None
+            state = CLASSES[index]
+            if distance > self.max_reference_rms:
+                state, error = 'unknown', 'View differs from the calibrated training examples.'
+            elif confidence < self.min_confidence:
+                state, error = 'unknown', 'Model confidence is below the acceptance threshold.'
+            return {'state': state, 'confidence': confidence,
+                    'probabilities': dict(zip(CLASSES, map(float, probabilities))),
+                    'reference_rms': distance, 'error': error}
+        except (ValueError, OSError, FloatingPointError, Image.DecompressionBombError) as exc:
+            return {'state': 'unknown', 'confidence': None, 'probabilities': {},
+                    'reference_rms': None, 'error': str(exc)[:300] or 'Invalid camera frame.'}

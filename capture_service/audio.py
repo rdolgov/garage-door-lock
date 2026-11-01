@@ -6,6 +6,7 @@ import math
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import wave
 
@@ -89,6 +90,42 @@ def test_chime():
     return output.getvalue()
 
 
+def detection_chime(state):
+    """Original short motifs, preceded by the speaker's required warm-up."""
+    if state not in ('open_clear', 'open_blocked'):
+        raise ValueError('Unknown detection cue.')
+    rate = 24000
+    notes = ([(523.25, 659.25), (659.25, 783.99), (783.99, 1046.50)]
+             if state == 'open_clear' else
+             [(220., 233.08), (196., 207.65), (164.81, 174.61)])
+    duration = .22 if state == 'open_clear' else .36
+    samples = array('h')
+    for index in range(rate*2):
+        t = index/rate
+        envelope = max(0, min(1, t/.1, (2-t)/.1))
+        value = round(32767*.02*envelope*math.sin(2*math.pi*700*t))
+        samples.extend((value, value))
+    samples.extend([0]*(round(rate*.4)*2))
+    for frequencies in notes:
+        for index in range(round(rate*duration)):
+            t = index/rate
+            envelope = max(0, min(1, t/.025, (duration-t)/.07))
+            tone = sum(math.sin(2*math.pi*frequency*t) for frequency in frequencies)/len(frequencies)
+            value = round(32767*.25*envelope*tone)
+            samples.extend((value, value))
+        samples.extend([0]*(round(rate*.10)*2))
+    samples.extend([0]*(round(rate*.2)*2))
+    if sys.byteorder != 'little':
+        samples.byteswap()
+    output = BytesIO()
+    with wave.open(output, 'wb') as stream:
+        stream.setnchannels(2)
+        stream.setsampwidth(2)
+        stream.setframerate(rate)
+        stream.writeframes(samples.tobytes())
+    return output.getvalue()
+
+
 class SpeakerOutput:
     """Serialize manual tests and fixed status speech on one local output.
 
@@ -106,6 +143,7 @@ class SpeakerOutput:
         self._last_test_at = self._last_test_ok = self._error = None
         self._last_spoken_at = self._last_spoken_text = self._speech_error = None
         self._speech_cache = {}
+        self._cue_cache = {}
 
     def status(self):
         configured = bool(self.device)
@@ -120,7 +158,7 @@ class SpeakerOutput:
         elif not tool_available:
             state, message = 'unavailable', 'Audio playback tool is not installed.'
         elif busy:
-            state, message = 'testing', 'Playing a brief test chime…'
+            state, message = 'testing', 'Playing audio…'
         elif error:
             state, message = 'error', error
         elif last_ok:
@@ -203,6 +241,69 @@ class SpeakerOutput:
         finally:
             self._play_lock.release()
         return self.status()
+
+    def play_detection_cue(self, state, cancel_event):
+        """Play a fixed motif; cancel stale audio without interrupting other uses.
+
+        Returns False if cancelled. The caller owns a worker thread: inference
+        and HTTP handlers never wait for Bluetooth playback.
+        """
+        if state not in ('open_clear', 'open_blocked'):
+            raise ValueError('Unknown detection cue.')
+        if cancel_event.is_set():
+            return False
+        if not self.device:
+            raise RuntimeError('Speaker output is not configured.')
+        if not shutil.which(self._tool):
+            raise RuntimeError('Audio playback tool is not installed.')
+        if not self._play_lock.acquire(blocking=False):
+            raise RuntimeError('Audio playback is already running.')
+        process = None
+        source = None
+        try:
+            data = self._cue_cache.get(state)
+            if data is None:
+                data = detection_chime(state)
+                self._cue_cache[state] = data
+            if cancel_event.is_set():
+                return False
+            # aplay consumes PCM at playback speed. A repeated communicate()
+            # timeout does not resume partially written stdin on POSIX when
+            # called again without input. Give it a complete seekable stream
+            # instead, so cancellation polling cannot starve the audio pipe.
+            source = tempfile.TemporaryFile()
+            source.write(data)
+            source.seek(0)
+            process = subprocess.Popen([self._tool, '-q', '-D', self.device, '-t', 'wav', '-'],
+                                       stdin=source, stdout=subprocess.PIPE,
+                                       stderr=subprocess.PIPE)
+            for _ in range(100):
+                if cancel_event.is_set():
+                    process.terminate()
+                    try:
+                        process.communicate(timeout=.5)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.communicate(timeout=.5)
+                    return False
+                try:
+                    _, stderr = process.communicate(timeout=.1)
+                    if process.returncode:
+                        detail = stderr.decode('utf-8', 'replace').strip()[:400]
+                        raise RuntimeError('Detection audio failed'+(': '+detail if detail else '.'))
+                    return not cancel_event.is_set()
+                except subprocess.TimeoutExpired:
+                    pass
+            process.kill()
+            process.communicate(timeout=.5)
+            raise RuntimeError('Detection audio timed out.')
+        finally:
+            if process is not None and process.poll() is None:
+                process.kill()
+                process.communicate(timeout=.5)
+            if source is not None:
+                source.close()
+            self._play_lock.release()
 
     def _failed(self, message):
         with self._state_lock:

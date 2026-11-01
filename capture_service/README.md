@@ -1,7 +1,7 @@
 # Garage camera data collector
 
 Installed on the existing Raspberry Pi 3 (`pi3-robot`) with the NexiGo N60 USB
-camera. This service captures images and metadata for a future training set.
+camera. This service captures training images and runs a local advisory model.
 It does not classify obstructions, operate GPIO, or control the garage opener.
 
 Open on your home network:
@@ -173,8 +173,8 @@ not isolated. Check that the preview is live before starting a collection sessio
 - SQLite metadata/settings: `/var/lib/garage-capture/capture.sqlite3`
 - Service account: `robot`, with the `video` and `audio` supplementary groups inside
   this service. It runs without root and with a read-only code/system namespace.
-- Uses installed Python 3, Pillow and NumPy. No OpenCV, cloud account, inference
-  service, package upgrade, or Raspberry Pi OS replacement was needed.
+- Uses installed Python 3, Pillow and NumPy. No OpenCV, cloud account,
+  remote inference service, package upgrade, or Raspberry Pi OS replacement was needed.
 
 This dashboard currently has no login and is intended for devices on your
 trusted home network. No router forwarding, external hosting or cloud upload
@@ -213,7 +213,8 @@ with both running and paused states. An actual Pi reboot verified automatic
 service startup, a live camera and preservation of the paused state. A physical
 USB reconnect alone did not recover the earlier camera stall; see the recovery
 note above. Garage lighting conditions and multi-day endurance have not been
-tested. The final collection state is paused with a live preview.
+tested. These earlier collector checks ended paused with a live preview;
+the current detection setup is described below.
 
 `ops/install_capture.py` deploys the supplied archive through the existing SSH
 access, checks its SHA-256, changes only this service and its code/data paths,
@@ -221,3 +222,67 @@ and preserves data when updating. `ops/test_capture_live.py` records the live
 test results in `review/capture-service-live.json`. That report contains no SSH
 credentials or CSRF token. Original captures stay on the Pi unless exported;
 the smoke test downloaded one local ZIP to verify export integrity.
+
+## Detection mode and local training
+
+Select **Detection** at the top of the dashboard to pause automatic image
+saving and run the installed model on fresh camera frames. **Collection**
+restores collection's earlier running/paused state. Mode and music preferences
+persist across restarts. Installing weights alone does not select Detection.
+Manual snapshots remain available in both modes.
+
+- **Door closed:** no closing assessment, no detection music.
+- **Open, appears clear:** three distinct fresh clear frames are required before
+  a short original happy motif plays.
+- **Open, blocked:** a short original ominous motif plays on the state change.
+- **Unknown:** insufficient match, stale/missing video, changed rotation, corrupt
+  input or unusable model. No happy cue. It is not permission to close.
+
+Music plays on state changes rather than continuously. Closed/unknown cancels
+queued and in-flight detection music. Collection speech is suspended in Detection
+without changing the user's spoken-status preference. Detection music has its
+own checkbox. The speaker's existing two-second Bluetooth warm-up remains, so
+audio is slower than the visual assessment.
+
+The classifier uses a 16 x 28 RGB view plus luminance gradients and regularized
+linear weights. Reference-feature distance rejects substantially unfamiliar
+views. Its score is not a calibrated probability of safety; small or previously
+unseen obstacles may be missed. This is a fixed-view advisory prototype, trained
+on one daylight session with this car and raised hatch. There is no connection
+to the opener. Do not use this prototype as an automatic door interlock.
+
+Desktop training dependencies: `requirements-training.txt`. The reviewed CSV
+contains `filename,label,split,event_id,notes`; known labels are `closed`,
+`open_clear`, `open_blocked`, with `unknown` challenge frames and `exclude`
+for ambiguous examples. Preserve independent events across splits. If only one
+closure is available, the explicit time-holdout override records that limitation.
+
+```sh
+python tools/train_scene_model.py --dataset data/recordings/EXPORT --labels data/recordings/EXPORT/labels.csv --output data/models/PROTOTYPE --allow-single-event-time-holdout --refit-reviewed
+```
+
+Hyperparameters and novelty threshold use validation frames only. Development
+holdout predictions are saved before the optional final refit on all reviewed
+examples. In-sample replay after refit is explicitly separate from validation.
+The development check recognized 29/34 held-out frames and abstained on
+five, with no false clear on that small set. The closed frames share a single
+closure event. These results do not establish performance on another day.
+
+The current deployment model was refit on 78 reviewed frames (22 clear,
+17 raised-hatch blocked, 39 closed), with 35 unrelated-view/door-moving challenge
+frames rejected as unknown in replay. All source images, labels, weights and
+reports remain in ignored local `data/` directories; reference features contain
+private scene information and must not be committed.
+
+Runtime weights live at `/var/lib/garage-capture/models/active.json`. The detector
+reloads atomically replaced weights every two seconds. `ops/install_scene_model.py`
+validates schema/checksum and saves the previous weights before replacement.
+Rotation/dimensions must match 720 x 1280 at 90 degrees. Physical camera movement
+or changed scene requires review and retraining even when dimensions stay equal.
+
+API: `POST /api/operation {"mode":"collect"|"detect"}` and
+`POST /api/detection/settings {"audio_enabled":true|false}` use the existing
+same-origin CSRF controls. `/api/status` includes `detection` with current state,
+nullable `can_close`, model metadata, frame age, model score, inference duration,
+and audio status. No model-upload, arbitrary speech or hardware-control route
+is exposed.
