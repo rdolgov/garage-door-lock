@@ -26,6 +26,30 @@ cannot replace the newer state. Unsaved form values are retained during
 reconnection. After updating the service, refresh an already-open page once
 to load the new JavaScript.
 
+Foreground, online and `pageshow` events cancel obsolete reads, including pages
+restored from the browser's back/forward cache. The last assessment and preview
+are covered after six seconds without fresh status. This does not cancel a slow
+status request before its own eight-second deadline. Preview/gallery requests
+pause while status recovers, and image decoding has a cancellation deadline.
+Controls keep their existing longer deadline; recovery preserves unsaved settings.
+
+`/api/health` is independent of camera, capture, inference and disk status. A
+failed status request therefore need not imply that the Pi is offline. Slow
+status components are logged to the service journal. The browser distinguishes
+rendering errors, stale status and transport failures rather than labeling every
+failure as "Pi disconnected."
+
+The dashboard fetches `/preview-small.jpg` at most every two seconds. Its cached
+JPEG has a longest edge of 854 pixels at quality 80, with no crop. The original
+`/preview.jpg`, saved captures and inference frames remain full resolution.
+
+Browser lifecycle/failure diagnostics keep at most 40 events locally and upload
+small CSRF-protected batches after reconnecting. On the Pi,
+`/var/lib/garage-capture/client-events.jsonl` rotates at 256 KiB to one `.1` backup.
+Records include request stage/timing, page visibility, error category, client
+address and bounded browser version, without image data, request bodies, cookies
+or control tokens. Diagnostics failures do not block the dashboard.
+
 The existing Pi uses netplan with systemd-networkd. Its wlan0 drop-in at
 `/etc/systemd/network/10-netplan-wlan0.network.d/80-garage-roaming.conf` sets
 `IgnoreCarrierLoss=5s`, retaining DHCP/SLAAC configuration during brief mesh

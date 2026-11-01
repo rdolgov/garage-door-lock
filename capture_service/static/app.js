@@ -5,10 +5,77 @@
   const PAGE_SIZE = 24;
   const state = {status:null, ready:false, busy:false, dirty:false, settingsLoaded:false,
     statusPromise:null, statusTimer:null, statusRefreshQueued:false, statusGeneration:0,
+    statusAttempt:null, recoveryTimer:null, lastStatusAt:0, lastPreviewAt:0, healthAt:0,
+    connectionMessage:"", connectionKind:"initial", issueGeneration:0, recovering:true,
     gallery:[], galleryTotal:0, offset:0, galleryLoading:false, gallerySignature:"", galleryRequest:0,
-    selected:0, previewBusy:false, previewUrl:null, previewLoaded:false, toastTimer:null, speakerBusy:false, voiceBusy:false, detectionAudioBusy:false};
+    selected:0, previewBusy:false, previewAttempt:null, previewUrl:null, previewLoaded:false, toastTimer:null, speakerBusy:false, voiceBusy:false, detectionAudioBusy:false};
+  const activeRequests = new Map();
+  const eventNames = new Set(["request_failed","request_recovered","render_error","pageshow","visibility","online","offline","runtime_error","health_result"]);
+  const diagnosticPaths = new Set(["/api/status","/api/frames","/preview.jpg","/preview-small.jpg","/api/health"]);
+  const diagnosticKey = "garage-camera-client-events-v1";
+  let requestSerial=0, diagnosticBusy=false, clientId="", diagnostics=[];
+  try {
+    const saved = JSON.parse(localStorage.getItem(diagnosticKey) || "null");
+    if (saved && typeof saved.client_id === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(saved.client_id)) clientId=saved.client_id;
+    if (Array.isArray(saved?.events)) diagnostics=saved.events.filter(item =>
+      item && eventNames.has(item.event) && typeof item.at === "string" && Number.isFinite(Date.parse(item.at)) &&
+      Object.keys(item).every(key=>["event","at","request","stage","status","duration_ms","name","message","visibility","online","status_age_ms","preview_age_ms","active_requests"].includes(key)) &&
+      (!item.name || typeof item.name === "string" && item.name.length<=80) &&
+      (!item.message || typeof item.message === "string" && item.message.length<=200)).slice(-40);
+  } catch { /* Browser storage may be disabled; an in-memory queue still works. */ }
+  if (!clientId) clientId=`web_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,14)}`;
   const dateTime = new Intl.DateTimeFormat(undefined, {month:"short", day:"numeric", hour:"numeric", minute:"2-digit", second:"2-digit"});
   const timeOnly = new Intl.DateTimeFormat(undefined, {hour:"numeric", minute:"2-digit", second:"2-digit"});
+
+  function age(since) { return since ? Math.min(31536000000,Math.max(0,Date.now()-since)) : null; }
+  function persistDiagnostics() {
+    try { localStorage.setItem(diagnosticKey,JSON.stringify({client_id:clientId,events:diagnostics.slice(-40)})); } catch { /* Optional. */ }
+  }
+  function diagnosticMessage(value) {
+    let message=String(value || "").replace(/(https?:\/\/[^\s?#]+)[?#][^\s]*/g,"$1");
+    message=message.replace(/(?:x-csrf-token|authorization|cookie)\s*[:=].*/gi,"[redacted header]");
+    if (state.status?.csrf_token) message=message.split(state.status.csrf_token).join("[redacted]");
+    return message.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g," ").slice(0,200);
+  }
+  function recordEvent(event, details={}) {
+    const item={event,at:new Date().toISOString(),visibility:document.hidden ? "hidden" : "visible",
+      online:typeof navigator === "undefined" ? true : navigator.onLine !== false,
+      status_age_ms:age(state.lastStatusAt),preview_age_ms:age(state.lastPreviewAt),
+      active_requests:Math.min(100,activeRequests.size)};
+    if (diagnosticPaths.has(details.request)) item.request=details.request;
+    if (["fetch","body","parse","render","lifecycle","health"].includes(details.stage)) item.stage=details.stage;
+    if (Number.isInteger(details.status) && details.status >= 100 && details.status <= 599 || details.status === null) item.status=details.status;
+    if (Number.isFinite(details.duration_ms)) item.duration_ms=Math.min(86400000,Math.max(0,Math.round(details.duration_ms)));
+    if (details.name) item.name=String(details.name).replace(/[\u0000-\u001f\u007f]/g," ").slice(0,80);
+    if (details.message) item.message=diagnosticMessage(details.message);
+    diagnostics.push(item); diagnostics=diagnostics.slice(-40);persistDiagnostics();
+  }
+  async function flushDiagnostics() {
+    if (diagnosticBusy || !state.ready || !state.status?.csrf_token || !diagnostics.length || document.hidden) return;
+    diagnosticBusy=true;
+    const batch=[], originals=[];
+    for (const item of diagnostics.slice(0,6)) {
+      // Rebuild persisted entries using the same field allowlist before upload.
+      const clean={};
+      for (const key of ["event","at","request","stage","status","duration_ms","name","message","visibility","online","status_age_ms","preview_age_ms","active_requests"]) {
+        if (item[key] !== undefined) clean[key]=item[key];
+      }
+      const encoded=JSON.stringify({client_id:clientId,events:[...batch,clean]});
+      const size=typeof TextEncoder === "undefined" ? encoded.length*3 : new TextEncoder().encode(encoded).length;
+      if (size > 7000) break;
+      batch.push(clean);originals.push(item);
+    }
+    try {
+      if (!batch.length) return;
+      // This is telemetry, not a control mutation: do not use post(), whose
+      // status generation protects user controls from older status responses.
+      await jsonRequest("/api/client-events",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":state.status.csrf_token},
+        body:JSON.stringify({client_id:clientId,events:batch})},{timeoutMs:5000});
+      const delivered=new Set(originals);
+      diagnostics=diagnostics.filter(item=>!delivered.has(item));persistDiagnostics();
+    } catch { /* Keep the bounded queue; never recursively report telemetry failures. */ }
+    finally { diagnosticBusy=false; }
+  }
 
   function date(value, short=false) {
     if (!value) return "—";
@@ -36,25 +103,33 @@
     $("toast").hidden = false;
     state.toastTimer = setTimeout(() => { $("toast").hidden = true; }, error ? 7000 : 3500);
   }
-  async function jsonRequest(path, options={}) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+  async function jsonRequest(path, options={}, {timeoutMs=15000,controller=new AbortController()}={}) {
+    const serial=++requestSerial, startedAt=Date.now(), requestPath=path.split("?")[0];
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    let stage="fetch", status=null;
+    activeRequests.set(serial,{controller,startedAt,get:!options.method || options.method === "GET"});
     try {
       const response = await fetch(path, {...options, cache:"no-store", signal:controller.signal});
+      status=response.status;stage="body";
       const text = await response.text();
+      stage="parse";
       let data;
       try { data = text ? JSON.parse(text) : {}; }
       catch { throw new Error("The Pi returned an unexpected response. Try refreshing the page."); }
+      if (data === null || typeof data !== "object" || Array.isArray(data)) throw new Error("The Pi returned an unexpected response. Try refreshing the page.");
       if (!response.ok || data.ok === false) {
         const message = typeof data.error === "string" ? data.error : data.message;
         throw new Error(message || `Request failed (${response.status}).`);
       }
       return data;
     } catch (error) {
-      if (error.name === "AbortError") throw new Error("The Pi took too long to respond. Check its connection.");
-      if (error instanceof TypeError) throw new Error("Cannot reach the Pi. Check that it is powered on and connected.");
-      throw error;
-    } finally { clearTimeout(timeout); }
+      const message=error.name === "AbortError" ? "The dashboard request timed out. Retrying…" :
+        error instanceof TypeError ? "This browser cannot reach the dashboard. Retrying…" : error.message;
+      const failure=new Error(message);
+      failure.requestDetails={request:requestPath,stage,status,duration_ms:Date.now()-startedAt,
+        name:error.name || "Error",message:stage === "fetch" || stage === "body" ? error.message : message};
+      throw failure;
+    } finally { clearTimeout(timeout);activeRequests.delete(serial); }
   }
   async function post(path, payload) {
     if (!state.status?.csrf_token) throw new Error("Waiting for the Pi connection. Please try again.");
@@ -151,8 +226,8 @@
     $("detection-result").setAttribute("data-active", String(detecting && state.ready));
     $("detection-symbol").textContent = symbol;
     $("detection-label").textContent = detecting ? "LIVE DOOR ASSESSMENT" : "DOOR ASSESSMENT";
-    $("detection-state").textContent = !state.ready ? "Pi disconnected" : !detector ? "Detection unavailable" : !detecting ? "Collection mode" : conservative ? "Possible obstruction" : title;
-    $("detection-description").textContent = !state.ready ? "Waiting to reconnect. The last assessment is no longer current." : !detector ?
+    $("detection-state").textContent = !state.ready ? state.connectionKind === "render" ? "Dashboard display error" : "Assessment unavailable" : !detector ? "Detection unavailable" : !detecting ? "Collection mode" : conservative ? "Possible obstruction" : title;
+    $("detection-description").textContent = !state.ready ? `${state.connectionMessage || "Waiting for a fresh dashboard response."} The last assessment is no longer current.` : !detector ?
       "The collection controls and saved images remain available." : !detecting ?
       "The model is idle. Select Detection when you want live assessments and music cues." : conservative ?
       assessmentNote || "Possible obstruction; this view differs from training. Check the live view." : effective === "unknown" ?
@@ -237,44 +312,97 @@
     if (!state.settingsLoaded || !state.dirty) applyFormSettings(data.settings || capture);
     updateControls();
   }
+  function markUnavailable(message,kind="network") {
+    state.ready=false;state.recovering=true;state.connectionKind=kind;
+    state.connectionMessage=message;state.issueGeneration++;
+    $("connection-error").textContent=message;$("connection-error").hidden=false;
+    $("run-state").classList.remove("collecting");$("run-state").classList.remove("needs-attention");
+    $("run-state").classList.add("unavailable");
+    $("run-state-text").textContent=kind === "render" ? "Dashboard display error" : kind === "status" ? "Status unavailable" : "Refreshing dashboard";
+    $("connection-status").classList.remove("connected");
+    $("connection-status").lastChild.textContent=kind === "paused" ? "Updates paused" : kind === "status" ? "Pi reachable · status unavailable" : "Waiting for a fresh response…";
+    $("preview-placeholder").hidden=false;
+    $("preview-message").textContent=kind === "paused" ? "Live updates are paused while this page is hidden." : "Waiting for a fresh dashboard response. The last camera image is not current.";
+    try { renderDetection(state.status || {}); } catch { $("detection-state").textContent="Assessment unavailable"; }
+    updateControls();
+  }
+  async function checkHealth(issue) {
+    if (document.hidden || Date.now()-state.healthAt < 5000) return;
+    state.healthAt=Date.now();
+    try {
+      const health=await jsonRequest("/api/health",{},{timeoutMs:2500});
+      recordEvent("health_result",{request:"/api/health",stage:"health",status:200,
+        message:`Pi reachable; instance ${health.instance_id || "unknown"}; status requests ${health.status_requests_in_flight ?? "unknown"}; oldest ${health.oldest_status_request_ms ?? "unknown"} ms`});
+      if (!state.ready && issue === state.issueGeneration && !document.hidden) {
+        markUnavailable("The Pi is reachable, but dashboard status is unavailable. Retrying…","status");
+      }
+    } catch (error) {
+      if (issue === state.issueGeneration && !document.hidden) recordEvent("health_result",{...error.requestDetails,stage:"health"});
+    }
+  }
   function refreshStatus(requireFresh=false) {
     clearTimeout(state.statusTimer);
-    if (state.statusPromise) {
-      // Controls and reconnect events share one follow-up request instead of
-      // accepting a pre-control result or starting competing network requests.
-      if (requireFresh) state.statusRefreshQueued = true;
-      return state.statusPromise;
+    if (document.hidden) return Promise.resolve();
+    if (state.statusAttempt) {
+      if (requireFresh) state.statusRefreshQueued=true;
+      return state.statusAttempt.promise;
     }
-    state.statusPromise = (async () => {
-      do {
-        state.statusRefreshQueued = false;
-        const generation = state.statusGeneration;
-        try {
-          const data = await jsonRequest("/api/status");
-          if (generation === state.statusGeneration) renderStatus(data);
-        } catch (error) {
-          if (generation !== state.statusGeneration) continue;
-          state.ready = false;
-          $("connection-error").textContent = error.message;
-          $("connection-error").hidden = false;
-          $("run-state").classList.remove("collecting");
-          $("run-state").classList.remove("needs-attention");
-          $("run-state").classList.add("unavailable");
-          $("run-state-text").textContent = "Pi disconnected";
-          $("connection-status").classList.remove("connected");
-          $("connection-status").lastChild.textContent = "Reconnecting to Pi…";
-          renderDetection(state.status || {});
-          updateControls();
-        }
-      } while (state.statusRefreshQueued);
-    })().finally(() => {
-      state.statusPromise = null;
-      // A control can finish between the final response and this cleanup.
-      if (state.statusRefreshQueued) return refreshStatus();
-      // Poll after completion, so a slow/offline Pi cannot accumulate requests.
-      if (!document.hidden) state.statusTimer = setTimeout(() => refreshStatus(),3000);
+    state.statusRefreshQueued=false;
+    const attempt={controller:new AbortController(),generation:state.statusGeneration};
+    state.statusAttempt=attempt;
+    attempt.promise=(async()=>{
+      let data;
+      try { data=await jsonRequest("/api/status",{},{timeoutMs:8000,controller:attempt.controller}); }
+      catch (error) {
+        if (state.statusAttempt !== attempt || document.hidden) return;
+        if (attempt.generation !== state.statusGeneration) { state.statusRefreshQueued=true;return; }
+        recordEvent("request_failed",error.requestDetails);
+        const previewFresh=age(state.lastPreviewAt) !== null && age(state.lastPreviewAt) < 6000;
+        markUnavailable(previewFresh ? "Dashboard status is unavailable; the camera preview was still updating. Retrying…" : error.message);
+        void checkHealth(state.issueGeneration);
+        return;
+      }
+      if (state.statusAttempt !== attempt || document.hidden) return;
+      if (attempt.generation !== state.statusGeneration) { state.statusRefreshQueued=true;return; }
+      const refreshMedia=state.recovering || !state.lastStatusAt;
+      const recovered=state.recovering && state.connectionKind !== "initial";
+      try { renderStatus(data); }
+      catch (error) {
+        recordEvent("render_error",{request:"/api/status",stage:"render",name:error.name,message:error.message,status:200});
+        markUnavailable("The Pi responded, but the dashboard could not display its status. Retrying…","render");
+        return;
+      }
+      state.lastStatusAt=Date.now();state.recovering=false;state.connectionKind="live";state.connectionMessage="";
+      if (recovered) recordEvent("request_recovered",{request:"/api/status",stage:"render",status:200});
+      void flushDiagnostics();
+      if (refreshMedia) { void refreshPreview();void loadGallery(); }
+    })().finally(()=>{
+      // Cancelled/suspended attempts cannot clear or schedule over a newer one.
+      if (state.statusAttempt !== attempt) return;
+      state.statusAttempt=null;state.statusPromise=null;
+      if (!document.hidden && state.statusRefreshQueued) return refreshStatus();
+      if (!document.hidden) state.statusTimer=setTimeout(()=>refreshStatus(),3000);
     });
-    return state.statusPromise;
+    state.statusPromise=attempt.promise;
+    return attempt.promise;
+  }
+  function stopGetRequests() {
+    clearTimeout(state.statusTimer);
+    const attempt=state.statusAttempt;state.statusAttempt=null;state.statusPromise=null;state.statusRefreshQueued=false;
+    if (attempt) attempt.controller.abort();
+    for (const request of activeRequests.values()) if (request.get) request.controller.abort();
+    state.previewAttempt=null;state.previewBusy=false;
+    state.galleryRequest++;state.galleryLoading=false;
+  }
+  function recoverRequests() {
+    if (document.hidden || state.recoveryTimer !== null) return;
+    markUnavailable("Refreshing the dashboard after a browser connection change.","recovering");
+    stopGetRequests();
+    // Visibility, pageshow and online often arrive together; send one fresh GET.
+    state.recoveryTimer=setTimeout(()=>{
+      state.recoveryTimer=null;
+      if (!document.hidden) void refreshStatus(true);
+    },0);
   }
   async function action(path, payload, success, settingsChanged=false) {
     if (state.busy) return;
@@ -290,30 +418,49 @@
   }
 
   async function refreshPreview() {
-    if (state.previewBusy || document.hidden) return;
+    if (state.previewBusy || document.hidden || !state.ready) return;
     state.previewBusy = true;
     const controller = new AbortController();
+    const attempt={controller}, serial=++requestSerial, startedAt=Date.now();
+    state.previewAttempt=attempt;
+    activeRequests.set(serial,{controller,startedAt,get:true});
+    let stage="fetch",status=null;
     const timeout = setTimeout(() => controller.abort(),4500);
     try {
-      const response = await fetch(`/preview.jpg?t=${Date.now()}`,{cache:"no-store",signal:controller.signal});
+      const response = await fetch(`/preview-small.jpg?t=${Date.now()}`,{cache:"no-store",signal:controller.signal});
+      status=response.status;stage="body";
       if (!response.ok || !(response.headers.get("Content-Type")||"").startsWith("image/")) throw new Error("Preview is not ready");
       const blob = await response.blob();
       const next = URL.createObjectURL(blob);
       const decoded = new Image(); decoded.src = next;
-      try { await decoded.decode(); } catch { URL.revokeObjectURL(next); throw new Error("Preview image could not be read"); }
+      stage="render";
+      try {
+        await Promise.race([decoded.decode(),new Promise((resolve,reject)=>{
+          if (controller.signal.aborted) reject(new Error("Preview decode cancelled"));
+          else controller.signal.addEventListener("abort",()=>reject(new Error("Preview decode cancelled")),{once:true});
+        })]);
+      } catch { URL.revokeObjectURL(next); throw new Error("Preview image could not be read"); }
+      if (state.previewAttempt !== attempt || document.hidden || !state.ready) { URL.revokeObjectURL(next);return; }
       setPreviewAspect(decoded.naturalWidth, decoded.naturalHeight);
       const old = state.previewUrl;
       $("preview-image").src = next; $("preview-image").hidden = false;
       state.previewUrl = next; state.previewLoaded = true;
+      state.lastPreviewAt=Date.now();
       if (old) URL.revokeObjectURL(old);
       $("preview-time").textContent = `Updated ${timeOnly.format(new Date())}`;
       if (state.status?.camera?.connected !== false) $("preview-placeholder").hidden = true;
-    } catch {
+    } catch (error) {
+      if (state.previewAttempt !== attempt || document.hidden) return;
+      // A missing image during camera warm-up is already explained by status.
+      if (status !== 503) recordEvent("request_failed",{request:"/preview-small.jpg",stage,status,duration_ms:Date.now()-startedAt,name:error.name,message:error.message});
       if (!state.previewLoaded) {
         $("preview-placeholder").hidden = false;
         $("preview-message").textContent = state.status?.camera?.error || "Waiting for the camera preview…";
       }
-    } finally { clearTimeout(timeout); state.previewBusy = false; }
+    } finally {
+      clearTimeout(timeout);activeRequests.delete(serial);
+      if (state.previewAttempt === attempt) { state.previewAttempt=null;state.previewBusy=false; }
+    }
   }
 
   async function testSpeaker() {
@@ -396,7 +543,7 @@
     updateControls();
   }
   async function loadGallery(force=false) {
-    if (state.galleryLoading || (!force && (state.offset > 0 || $("image-dialog").open))) return;
+    if (!state.ready || document.hidden || state.galleryLoading || (!force && (state.offset > 0 || $("image-dialog").open))) return;
     state.galleryLoading = true; updateControls();
     const request = ++state.galleryRequest;
     try {
@@ -409,12 +556,14 @@
         state.gallery = items; state.gallerySignature = signature; renderGallery();
       }
     } catch (error) {
+      if (request !== state.galleryRequest || document.hidden) return;
+      recordEvent("request_failed",error.requestDetails);
       if (!state.gallery.length) {
         $("gallery-empty").hidden = false;
         $("empty-title").textContent = "Images unavailable";
         $("empty-description").textContent = error.message;
       } else if (force) toast(error.message,true);
-    } finally { state.galleryLoading = false; updateControls(); }
+    } finally { if (request === state.galleryRequest) { state.galleryLoading = false; updateControls(); } }
   }
   function openImage(index) {
     const item = state.gallery[index]; if (!item) return;
@@ -456,11 +605,44 @@
   $("dialog-next").addEventListener("click",() => openImage(state.selected+1));
   $("image-dialog").addEventListener("click",event => { if (event.target !== $("image-dialog")) return; const r = $("image-dialog").getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) $("image-dialog").close(); });
   $("image-dialog").addEventListener("keydown",event => { if (event.key === "ArrowLeft") { event.preventDefault(); openImage(state.selected-1); } if (event.key === "ArrowRight") { event.preventDefault(); openImage(state.selected+1); } });
-  document.addEventListener("visibilitychange",() => { if (!document.hidden) { refreshStatus(true); refreshPreview(); loadGallery(); } else clearTimeout(state.statusTimer); });
-  window.addEventListener("online",() => { refreshStatus(true); refreshPreview(); loadGallery(); });
-  window.addEventListener("pagehide",() => { if (state.previewUrl) URL.revokeObjectURL(state.previewUrl); });
+  document.addEventListener("visibilitychange",() => {
+    recordEvent("visibility",{stage:"lifecycle"});
+    if (!document.hidden) recoverRequests();
+    else {
+      clearTimeout(state.recoveryTimer);state.recoveryTimer=null;
+      markUnavailable("Live updates are paused while this page is hidden.","paused");stopGetRequests();
+    }
+  });
+  window.addEventListener("online",() => { recordEvent("online",{stage:"lifecycle"});recoverRequests(); });
+  window.addEventListener("offline",() => {
+    recordEvent("offline",{stage:"lifecycle"});
+    markUnavailable("This browser reports it is offline. Waiting for a fresh connection.","offline");
+    stopGetRequests();
+    if (!document.hidden) state.statusTimer=setTimeout(()=>refreshStatus(),3000);
+  });
+  window.addEventListener("pageshow",event => {
+    recordEvent("pageshow",{stage:"lifecycle",message:event.persisted ? "Restored from browser page cache" : "Page shown"});recoverRequests();
+  });
+  window.addEventListener("pagehide",() => {
+    clearTimeout(state.recoveryTimer);state.recoveryTimer=null;stopGetRequests();
+    if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+    state.previewUrl=null;state.previewLoaded=false;
+  });
+  window.addEventListener("error",event => recordEvent("runtime_error",{stage:"render",name:event.error?.name || "Error",message:event.message || "Dashboard runtime error"}));
+  window.addEventListener("unhandledrejection",event => recordEvent("runtime_error",{stage:"render",name:event.reason?.name || "UnhandledRejection",message:event.reason?.message || "Unhandled dashboard promise rejection"}));
   syncModeFields();
-  refreshStatus(); loadGallery(true); refreshPreview();
-  setInterval(refreshPreview,1000);
+  refreshStatus();
+  setInterval(refreshPreview,2000);
   setInterval(() => { if (!document.hidden) loadGallery(); },5000);
+  setInterval(()=>{
+    if (!document.hidden && state.ready && age(state.lastStatusAt) > 6000) {
+      recordEvent("request_failed",{request:"/api/status",stage:"fetch",name:"StatusStale",message:"No fresh dashboard status for six seconds"});
+      // Expire the assessment without starving a slow but valid status GET.
+      // Only lifecycle recovery cancels an old request; this GET keeps its own
+      // eight-second transport deadline and can still restore the dashboard.
+      markUnavailable("Dashboard status is stale. Waiting for a fresh response.","stale");
+      void checkHealth(state.issueGeneration);
+      if (!state.statusAttempt) void refreshStatus(true);
+    }
+  },1000);
 })();

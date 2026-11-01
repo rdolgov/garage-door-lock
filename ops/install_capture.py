@@ -52,7 +52,8 @@ def main():
          str(release/'camera.py'), str(release/'collector.py'), str(release/'audio.py'),
          str(release/'announcements.py'), str(release/'orientation.py'),
          str(release/'classifier.py'), str(release/'detection.py'),
-         str(release/'detection_audio.py'), str(release/'door_state.py')])
+         str(release/'detection_audio.py'), str(release/'door_state.py'),
+         str(release/'web_diagnostics.py'), str(release/'preview.py')])
     devices = sorted(Path('/dev/v4l/by-id').glob('*NexiGo*video-index0'))
     if not devices:
         devices = sorted(Path('/dev/v4l/by-id').glob('*N60*video-index0'))

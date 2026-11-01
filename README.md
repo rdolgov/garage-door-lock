@@ -56,6 +56,11 @@ The WebUI listens on both IPv4 and IPv6 by default and reconnects after
 temporary network failures. On this Pi, a scoped networkd setting retains its
 addresses during brief mesh Wi-Fi handoffs. Use the explicit HTTP dashboard
 link above; port 8080 does not serve HTTPS. See the collector guide for details.
+Browser sleep, tab restoration and connection changes cancel obsolete reads and
+request fresh status. Stale assessments are hidden after six seconds. Dashboard
+previews use a smaller cached image; full captures retain their original size.
+Local, bounded browser diagnostics distinguish a failed status request from an
+offline Pi without recording image contents or control tokens.
 
 Dashboard polling recovery tests run with Node.js:
 

@@ -1,151 +1,114 @@
 "use strict";
+const assert=require("node:assert/strict"),test=require("node:test");
+const {app,fixture,flush}=require("./ui_test_harness");
 
-// Exercise the actual dashboard script with delayed/failed LAN responses.
-// No Pi, real camera, speaker or browser is contacted.
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const vm = require("node:vm");
-const test = require("node:test");
-
-const source = fs.readFileSync(path.join(__dirname,"../capture_service/static/app.js"),"utf8");
-const flush = async () => { for (let i=0;i<20;i++) await Promise.resolve(); };
-
-class Element {
-  constructor() {
-    this.value = ""; this.hidden = false; this.disabled = false; this.textContent = "";
-    this.lastChild = {textContent:""}; this.listeners = new Map(); this.classes = new Set();
-    this.classList = {
-      add: name => this.classes.add(name), remove: name => this.classes.delete(name),
-      toggle: (name,on) => { if (on) this.classes.add(name); else this.classes.delete(name); }
-    };
-    this.style = {setProperty(){}};
-  }
-  addEventListener(name, fn) { this.listeners.set(name,fn); }
-  fire(name, event={}) { return this.listeners.get(name)?.(event); }
-  setAttribute(name,value) { this[name] = value; }
-  removeAttribute(name) { delete this[name]; }
-  closest() { return this; }
-  replaceChildren() {}
-  reportValidity() { return true; }
-}
-
-function fixture(running=false) {
-  return {csrf_token:"test-token",camera:{connected:true,width:720,height:1280},
-    capture:{running,mode:"motion",total_images:23,session_id:null},
-    settings:{mode:"motion",rotation_degrees:90,interval_seconds:5,
-      background_interval_seconds:30,cooldown_seconds:2,motion_threshold:.02,max_storage_gb:2},
-    storage:{used_bytes:100,max_bytes:1000,free_bytes:10000},
-    speaker:{available:true,busy:false},announcements:{enabled:true,available:true}};
-}
-
-function app() {
-  let now=0, nextId=0, active=0, maxActive=0;
-  const timers = new Map(), elements = new Map(), events = new Map(), docEvents = new Map();
-  const requests = [], posts = [];
-  const element = id => { if (!elements.has(id)) elements.set(id,new Element()); return elements.get(id); };
-  const schedule = (fn,delay,interval=0) => { const id=++nextId; timers.set(id,{fn,at:now+delay,interval}); return id; };
-  const response = data => ({ok:true,status:200,text:async()=>JSON.stringify(data)});
-  const document = {hidden:false,getElementById:element,addEventListener:(name,fn)=>docEvents.set(name,fn)};
-  const context = {console,Intl,Date,URL,AbortController,TypeError,
-    location:{href:"http://pi.test:8080/",origin:"http://pi.test:8080"},document,
-    window:{addEventListener:(name,fn)=>events.set(name,fn)},
-    setTimeout:(fn,delay)=>schedule(fn,delay),clearTimeout:id=>timers.delete(id),
-    setInterval:(fn,delay)=>schedule(fn,delay,delay),
-    fetch:(url,options={})=>{
-      if (url === "/api/status") {
-        active++; maxActive=Math.max(maxActive,active);
-        let resolve,reject,done=false;
-        const promise = new Promise((yes,no)=>{resolve=yes;reject=no;});
-        const settle = (fn,value)=>{ if (done) return; done=true;active--;fn(value); };
-        const req = {resolve:data=>settle(resolve,response(data)),reject:error=>settle(reject,error)};
-        requests.push(req);
-        options.signal.addEventListener("abort",()=>{const error=new Error("aborted");error.name="AbortError";req.reject(error);},{once:true});
-        return promise;
-      }
-      if (options.method === "POST") {
-        posts.push({url,payload:JSON.parse(options.body)});
-        return Promise.resolve(response({ok:true}));
-      }
-      if (url.startsWith("/api/frames")) return Promise.resolve(response({items:[],total:0}));
-      return Promise.reject(new Error("Synthetic preview unavailable"));
-    }
-  };
-  vm.runInNewContext(source,context,{filename:"app.js"});
-  return {element,requests,posts,get maxActive(){return maxActive;},
-    fireWindow:name=>events.get(name)?.(),
-    setVisible:visible=>{document.hidden=!visible;docEvents.get("visibilitychange")?.();},
-    async advance(ms) {
-      const target=now+ms;
-      while (true) {
-        const next=[...timers].filter(([,item])=>item.at<=target).sort((a,b)=>a[1].at-b[1].at)[0];
-        if (!next) break;
-        const [id,item]=next; now=item.at;timers.delete(id);
-        if (item.interval) timers.set(id,{...item,at:now+item.interval});
-        item.fn(); await flush();
-      }
-      now=target; await flush();
-    }};
-}
-
-test("slow polling never overlaps and failed LAN requests recover without reload",async()=>{
-  const page=app();
-  await page.advance(9000);
-  assert.equal(page.requests.length,1,"a slow response must not start more status fetches");
-  assert.equal(page.maxActive,1);
+test("slow polling stays singular and recovers preserving edits",async()=>{
+  const page=app({health:false});await page.advance(7000);
+  assert.equal(page.requests.length,1);assert.equal(page.maxActive,1);
   page.requests[0].resolve(fixture());await flush();
   assert.equal(page.element("start-button").disabled,false);
-  page.element("motion-threshold").value="7";
-  page.element("settings-form").fire("input");
-  await page.advance(3000);
-  page.requests[1].reject(new TypeError("Wi-Fi unavailable"));await flush();
-  assert.equal(page.element("connection-error").hidden,false);
-  assert.equal(page.element("start-button").disabled,true);
-  assert.equal(page.element("connection-status").lastChild.textContent,"Reconnecting to Pi…");
-  await page.advance(3000);
-  page.requests[2].resolve(fixture());await flush();
-  assert.equal(page.element("connection-error").hidden,true);
-  assert.equal(page.element("start-button").disabled,false);
-  assert.equal(page.element("motion-threshold").value,"7","recovery must preserve unsaved settings");
-  assert.equal(page.maxActive,1);
+  page.element("motion-threshold").value="7";page.element("settings-form").fire("input");
+  await page.advance(3000);page.requests[1].reject(new TypeError("Wi-Fi unavailable"));await flush();
+  assert.equal(page.element("connection-error").hidden,false);assert.equal(page.element("start-button").disabled,true);
+  await page.advance(3000);await page.show(fixture());
+  assert.equal(page.element("connection-error").hidden,true);assert.equal(page.element("motion-threshold").value,"7");assert.equal(page.maxActive,1);
 });
 
-test("successful Start requires a fresh status and an older poll failure cannot disconnect it",async()=>{
-  const page=app();page.requests[0].resolve(fixture());await flush();
-  await page.advance(3000); // Older status request is now in flight.
+test("successful Start requires fresh status and an older poll cannot disconnect it",async()=>{
+  const page=app();await page.show(fixture());await page.advance(3000);
   page.element("start-button").fire("click");await flush();
-  assert.equal(page.posts.length,1);
-  assert.equal(page.posts[0].url,"/api/start");
-  assert.equal(page.requests.length,2,"Start coalesces a follow-up instead of overlapping");
+  assert.equal(page.posts[0].url,"/api/start");assert.equal(page.requests.length,2);
   page.requests[1].reject(new TypeError("Old connection failed"));await flush();
-  assert.equal(page.element("connection-error").hidden,true,"a pre-Start failure is stale");
-  assert.equal(page.requests.length,3,"Start must obtain a post-mutation status");
-  page.requests[2].resolve(fixture(true));await flush();
+  assert.equal(page.element("connection-error").hidden,true);assert.equal(page.requests.length,3);
+  await page.show(fixture(true));assert.equal(page.element("stop-button").disabled,false);assert.equal(page.maxActive,1);
+});
+
+test("visibility and online recovery cancel old GETs and coalesce a fresh attempt",async()=>{
+  const page=app();page.fireWindow("online");page.fireWindow("online");
+  page.setVisible(false);page.setVisible(true);page.setVisible(true);await page.advance(0);
+  assert.equal(page.requests.length,2);assert.equal(page.requests[0].aborted,true);
+  await page.show(fixture());assert.equal(page.element("connection-error").hidden,true);assert.equal(page.maxActive,1);
+});
+
+test("status timeout is eight seconds and automatic retry continues",async()=>{
+  const page=app({health:false});await page.advance(8000);
+  assert.equal(page.requests[0].aborted,true);assert.equal(page.element("start-button").disabled,true);
+  await page.advance(3000);await page.show(fixture());assert.equal(page.element("start-button").disabled,false);
+});
+
+test("BFCache restore ignores cancelled results and their cleanup cannot erase new polling",async()=>{
+  const page=app({ignoreAbort:true});const old=page.requests[0];
+  page.fireWindow("pageshow",{persisted:true});await page.advance(0);
+  assert.equal(old.aborted,true);page.requests[1].resolve(fixture(true));await flush();
+  old.reject(new TypeError("Late obsolete failure"));await flush();
+  assert.equal(page.element("run-state-text").textContent,"Collecting images");assert.equal(page.element("connection-error").hidden,true);
+  await page.advance(3000);assert.equal(page.requests.length,3);
+});
+
+test("offline immediately invalidates assessment and online obtains a fresh result",async()=>{
+  const page=app();await page.show(fixture());page.fireWindow("offline");
+  assert.equal(page.element("start-button").disabled,true);assert.match(page.element("connection-error").textContent,/browser reports it is offline/);
+  page.fireWindow("online");await page.advance(0);await page.show(fixture());assert.equal(page.element("connection-error").hidden,true);
+});
+
+test("display exception is reported separately from Pi connectivity",async()=>{
+  const page=app();page.element("camera-description").failText=true;await page.show(fixture());
+  assert.equal(page.element("run-state-text").textContent,"Dashboard display error");assert.match(page.element("connection-error").textContent,/Pi responded/);
+  await page.advance(3000);await page.show(fixture());
+  assert.ok(page.telemetry.flatMap(item=>item.payload.events).some(item=>item.event==="render_error"&&item.stage==="render"&&item.status===200));
+});
+
+test("fresh preview and lock-free health distinguish a status failure from a dead Pi",async()=>{
+  const page=app();await page.show(fixture());await page.advance(3000);page.pendingStatus.reject(new TypeError("Status failed"));await flush();
+  assert.equal(page.element("run-state-text").textContent,"Status unavailable");assert.match(page.element("connection-error").textContent,/Pi is reachable/);
+  await page.advance(3000);await page.show(fixture());const events=page.telemetry.flatMap(item=>item.payload.events);
+  assert.ok(events.some(item=>item.event==="request_failed"&&item.preview_age_ms<6000));
+  assert.ok(events.some(item=>item.event==="health_result"&&item.message.includes("fixture-service")));
+});
+
+test("stalled status expires the old assessment before its request timeout",async()=>{
+  const page=app();await page.show(fixture());await page.advance(7000);
+  assert.equal(page.element("start-button").disabled,true);assert.equal(page.element("detection-state").textContent,"Assessment unavailable");
+  assert.equal(page.requests[1].aborted,false);assert.equal(page.requests.length,2);
+  await page.advance(7000);assert.equal(page.requests[1].aborted,true);assert.equal(page.requests.length,3);
+  await page.show(fixture());assert.equal(page.element("start-button").disabled,false);
+});
+
+test("assessment expiry accepts a four-second status response without restarting its request",async()=>{
+  const page=app();await page.show(fixture());await page.advance(7000);
+  assert.equal(page.requests.length,2);assert.equal(page.requests[1].aborted,false);
+  assert.equal(page.element("start-button").disabled,true);
+  page.requests[1].resolve(fixture(true));await flush();
   assert.equal(page.element("stop-button").disabled,false);
   assert.equal(page.element("run-state-text").textContent,"Collecting images");
-  assert.equal(page.maxActive,1);
-});
-
-test("visibility and online events coalesce while a request is pending",async()=>{
-  const page=app();
-  page.fireWindow("online");page.fireWindow("online");
-  page.setVisible(false);page.setVisible(true);page.setVisible(true);
-  assert.equal(page.requests.length,1);
-  page.requests[0].resolve(fixture());await flush();
-  assert.equal(page.requests.length,2,"many recovery events produce one queued follow-up");
-  page.requests[1].resolve(fixture());await flush();
-  assert.equal(page.requests.length,2);
-  assert.equal(page.maxActive,1);
-});
-
-test("a timed-out status request is aborted and automatic polling resumes",async()=>{
-  const page=app();await page.advance(15000);
-  assert.equal(page.requests.length,1);
-  assert.equal(page.element("start-button").disabled,true);
-  assert.equal(page.element("connection-error").hidden,false);
-  await page.advance(3000);
-  page.requests[1].resolve(fixture());await flush();
   assert.equal(page.element("connection-error").hidden,true);
-  assert.equal(page.element("start-button").disabled,false);
-  assert.equal(page.maxActive,1);
+  assert.equal(page.requests.length,2,"a slow valid status must not be cancelled by assessment expiry");
+});
+
+test("diagnostics are bounded small batches without CSRF tokens in event payloads",async()=>{
+  const page=app();await page.show(fixture());
+  for(let i=0;i<60;i++)page.fireWindow("error",{message:"test-token https://pi.test/api?secret=ignored",error:{name:"SyntheticError"}});
+  const persisted=JSON.parse(page.storage.get("garage-camera-client-events-v1"));assert.equal(persisted.events.length,40);
+  await page.advance(3000);await page.show(fixture());const upload=page.telemetry.at(-1);
+  assert.ok(upload.payload.events.length<=6);assert.ok(Buffer.byteLength(JSON.stringify(upload.payload))<=7000);
+  assert.equal(upload.headers["X-CSRF-Token"],"test-token");assert.ok(!JSON.stringify(upload.payload).includes("secret=ignored"));
+  assert.ok(!JSON.stringify(upload.payload).includes("test-token"));assert.ok(!JSON.stringify(upload.payload).includes("csrf_token"));assert.equal(page.posts.length,0);
+});
+
+test("preview uses small route and pauses while dashboard status is recovering",async()=>{
+  const page=app({health:false});await page.show(fixture());await page.advance(3000);
+  assert.ok(page.fetches.some(item=>item.url.startsWith("/preview-small.jpg?t=")));assert.ok(!page.fetches.some(item=>item.url.startsWith("/preview.jpg")));
+  page.pendingStatus.reject(new TypeError("Status failed"));await flush();
+  const before=page.fetches.filter(item=>item.url.startsWith("/preview-small.jpg")).length;await page.advance(2000);
+  assert.equal(page.fetches.filter(item=>item.url.startsWith("/preview-small.jpg")).length,before);
+});
+
+test("a stalled image decoder is cancelled and cannot block the next preview",async()=>{
+  const page=app({decode:false});await page.show(fixture());
+  assert.doesNotMatch(page.element("preview-time").textContent,/Updated/);
+  await page.advance(3000);await page.show(fixture());
+  await page.advance(1500); // The 4.5s preview deadline cancels decode, not just fetch.
+  page.setDecode(true);await page.advance(1500);
+  assert.match(page.element("preview-time").textContent,/Updated/);
+  assert.ok(page.fetches.filter(item=>item.url.startsWith("/preview-small.jpg")).length>=2);
 });

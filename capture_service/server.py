@@ -21,6 +21,8 @@ from collector import CaptureManager, utc
 from audio import SpeakerOutput
 from announcements import StatusAnnouncer
 from detection import DetectionManager
+from preview import PreviewCache
+from web_diagnostics import WebDiagnostics
 
 LOG = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent/'static'
@@ -31,12 +33,15 @@ MAX_BODY = 8192
 class CaptureServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 32
 
     def __init__(self, address, camera, manager, speaker=None, announcements=None, detector=None):
         self.camera, self.manager = manager.camera, manager
         self.speaker = speaker if speaker is not None else SpeakerOutput()
         self.announcements = announcements
         self.detector = detector
+        self.web_diagnostics = WebDiagnostics(getattr(manager, 'data_dir', None))
+        self.preview_cache = PreviewCache()
         self.csrf_token = secrets.token_urlsafe(32)
         self.export_lock = threading.Lock()
         self.allowed_names = {'localhost', socket.gethostname().lower(),
@@ -45,16 +50,19 @@ class CaptureServer(ThreadingHTTPServer):
         super().__init__(address, Handler)
 
     def status(self):
-        announcements = self.announcements.status() if self.announcements is not None else {
-            'enabled': False, 'available': False, 'busy': False,
-            'last_message': None, 'last_spoken_at': None, 'error': None}
-        detection = self.detector.status() if self.detector is not None else {
-            'operation_mode': 'collect', 'state': 'unknown', 'can_close': None,
-            'audio_enabled': False, 'model': {'available': False}, 'error': None}
-        return {**self.manager.status(), 'camera': self.camera.status(), 'speaker': self.speaker.status(),
-                'announcements': announcements,
-                'detection': detection,
-                'time': utc(), 'csrf_token': self.csrf_token}
+        with self.web_diagnostics.status_request():
+            sample = self.web_diagnostics.sample
+            announcements = sample('announcements', self.announcements.status) if self.announcements is not None else {
+                'enabled': False, 'available': False, 'busy': False,
+                'last_message': None, 'last_spoken_at': None, 'error': None}
+            detection = sample('detection', self.detector.status) if self.detector is not None else {
+                'operation_mode': 'collect', 'state': 'unknown', 'can_close': None,
+                'audio_enabled': False, 'model': {'available': False}, 'error': None}
+            return {**sample('capture', self.manager.status),
+                    'camera': sample('camera', self.camera.status),
+                    'speaker': sample('speaker', self.speaker.status),
+                    'announcements': announcements, 'detection': detection,
+                    'time': utc(), 'csrf_token': self.csrf_token}
 
 
 class DualStackCaptureServer(CaptureServer):
@@ -186,14 +194,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._file(STATIC/name, kind)
             elif path == '/api/status':
                 self._json(self.server.status())
+            elif path == '/api/health':
+                self._json(self.server.web_diagnostics.health())
             elif path == '/api/frames':
                 self._json(self.server.manager.list_frames(
                     self._integer(query, 'limit', 48), self._integer(query, 'offset', 0),
                     self._session(query)))
             elif path == '/api/sessions':
                 self._json({'items': self.server.manager.list_sessions()})
-            elif path == '/preview.jpg':
+            elif path in ('/preview.jpg', '/preview-small.jpg'):
                 jpeg, timestamp = self.server.camera.latest()
+                if jpeg and path == '/preview-small.jpg':
+                    jpeg = self.server.preview_cache.get(jpeg, timestamp)
                 if not jpeg:
                     self._json({'error': 'Waiting for a fresh camera frame.'}, 503)
                     return
@@ -248,7 +260,12 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length)) if length else {}
             if not isinstance(payload, dict):
                 raise ValueError('Expected a JSON object')
-            if path == '/api/start':
+            if path == '/api/client-events':
+                self.server.web_diagnostics.record_events(
+                    payload, self.client_address[0], self.headers.get('User-Agent', ''))
+                self._json({'ok': True})
+                return
+            elif path == '/api/start':
                 if self.server.detector is not None:
                     self.server.detector.start_collection(payload)
                 else:
