@@ -99,3 +99,80 @@ test("music toggle sends only its boolean and shows persisted mute",async()=>{
   assert.equal(page.element("detection-audio-enabled").checked,false);
   assert.equal(page.element("detection-audio-status").textContent,"Detection music is muted.");
 });
+
+test("failed clearance verification remains visible in collection mode without changing that mode",async()=>{
+  const page=app();
+  const data=status("unknown",{operation_mode:"collect",clearance_enabled:false,
+    clearance_disabled_reason:"Verification missed test obstacles.",
+    model:{available:true,door_model:{available:true,thresholds:{min_confidence:.9}}}});
+  data.capture.running=true;
+  await page.show(data);
+  assert.equal(page.element("clearance-disabled-warning").hidden,false);
+  assert.equal(page.element("clearance-disabled-title").textContent,"Obstacle detection failed verification.");
+  assert.equal(page.element("clearance-disabled-summary").textContent,"Collecting more data. Clearance cues disabled.");
+  assert.equal(page.element("clearance-disabled-reason").textContent,"Verification missed test obstacles.");
+  assert.equal(page.element("detection-state").textContent,"Obstacle detection unavailable");
+  assert.equal(page.element("collect-mode-button")["aria-pressed"],"true");
+  assert.equal(page.element("door-position-state").textContent,"Not currently checking door position");
+  assert.equal(page.element("stop-button").disabled,false);
+  assert.equal(page.posts.length,0);
+});
+
+test("disabled clearance cannot display a contradictory clear result or enable clearance music",async()=>{
+  const page=app();
+  await page.show(status("open_clear",{clearance_enabled:false,door_state:"open",door_confidence:.99,door_view_match:true,
+    model:{available:true,door_model:{available:true,thresholds:{min_confidence:.9}}}}));
+  assert.equal(page.element("detection-result")["data-state"],"unknown");
+  assert.equal(page.element("clearance-disabled-summary").textContent,"More training data is needed. Clearance cues disabled.");
+  assert.equal(page.element("detection-state").textContent,"Obstacle detection unavailable");
+  assert.equal(page.element("detection-confidence").textContent,"Clearance cues disabled");
+  assert.match(page.element("detection-audio-status").textContent,/Clearance cues disabled/);
+  assert.doesNotMatch(page.element("detection-audio-status").textContent,/Happy cue/);
+  assert.equal(page.element("detection-audio-enabled").disabled,true);
+  assert.equal(page.element("detection-audio-enabled").checked,false);
+  assert.equal(page.element("detect-mode-button").textContent,"Door position only");
+  assert.equal(page.element("door-position-state").textContent,"Door open");
+  page.element("detection-audio-enabled").checked=true;
+  page.element("detection-audio-enabled").fire("change");await flush();
+  assert.equal(page.posts.length,0);
+  assert.equal(page.element("detection-audio-enabled").checked,false);
+});
+
+test("independent closed-door status is separate from disabled obstacle assessment and expires on disconnect",async()=>{
+  const page=app();
+  await page.show(status("closed",{clearance_enabled:false,door_state:"closed",door_confidence:.99,door_view_match:true,
+    model:{available:true,door_model:{available:true,thresholds:{min_confidence:.9}}}}));
+  assert.equal(page.element("door-position-state").textContent,"Door closed");
+  assert.equal(page.element("detection-state").textContent,"Obstacle detection unavailable");
+  assert.equal(page.element("detection-result")["data-state"],"unknown");
+  await page.disconnect();
+  assert.equal(page.element("clearance-disabled-warning").hidden,false);
+  assert.equal(page.element("door-position-state").textContent,"Door position unavailable");
+});
+
+test("model-level disabled metadata also blocks clear rendering and stale door position",async()=>{
+  const page=app();
+  await page.show(status("open_clear",{clearance_enabled:true,door_state:"closed",door_confidence:.99,door_view_match:true,
+    frame_age_seconds:4,model:{available:true,clearance_enabled:false,
+      clearance_disabled_reason:"Not verified.",door_model:{available:true,thresholds:{min_confidence:.9}}}}));
+  assert.equal(page.element("clearance-disabled-warning").hidden,false);
+  assert.equal(page.element("door-position-state").textContent,"Door position uncertain");
+  assert.equal(page.element("detection-result")["data-state"],"unknown");
+});
+
+test("missing or corrupt model is unavailable without claiming failed verification",async()=>{
+  const page=app();
+  for (const reason of ["No trained model is installed.","Model could not be loaded: invalid JSON."]) {
+    await page.show(status("open_clear",{clearance_enabled:false,
+      model:{available:false,error:reason}}));
+    assert.equal(page.element("clearance-disabled-warning").hidden,false);
+    assert.equal(page.element("clearance-disabled-title").textContent,"Obstacle detection unavailable.");
+    assert.equal(page.element("clearance-disabled-summary").textContent,"Clearance cues disabled.");
+    assert.equal(page.element("clearance-disabled-reason").textContent,reason);
+    assert.ok(page.element("detection-description").textContent.includes(reason));
+    assert.doesNotMatch(page.element("detection-description").textContent,/failed verification|More training/);
+    assert.equal(page.element("detection-result")["data-state"],"unknown");
+    assert.equal(page.element("detection-audio-enabled").disabled,true);
+    assert.equal(page.element("detection-audio-enabled").checked,false);
+  }
+});

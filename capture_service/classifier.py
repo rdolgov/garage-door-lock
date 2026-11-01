@@ -63,6 +63,15 @@ class LinearSceneClassifier:
                 or any(type(input_settings[key]) is not int for key in INPUT)):
             raise ValueError('Model input must be the calibrated 720 x 1280 portrait view at 90 degrees.')
         result = cls()
+        result.clearance_enabled = payload.get('clearance_enabled', True)
+        if type(result.clearance_enabled) is not bool:
+            raise ValueError('Model clearance_enabled must be a boolean.')
+        reason = payload.get('clearance_disabled_reason')
+        if reason is not None and (not isinstance(reason, str) or not reason.strip() or len(reason) > 500):
+            raise ValueError('Model clearance_disabled_reason must be a short nonempty explanation.')
+        if not result.clearance_enabled and reason is None:
+            raise ValueError('Disabled clearance requires clearance_disabled_reason.')
+        result.clearance_disabled_reason = reason.strip() if not result.clearance_enabled else None
         result.mean = _array(payload.get('mean'), (FEATURE_COUNT,), 'mean')
         result.scale = _array(payload.get('scale'), (FEATURE_COUNT,), 'scale')
         if np.any(result.scale < 1e-6):
@@ -85,8 +94,16 @@ class LinearSceneClassifier:
         result.max_reference_rms = float(thresholds['max_reference_rms'])
         result.door_model = None
         if 'door_model' in payload:
-            from door_state import DoorStateClassifier
-            result.door_model = DoorStateClassifier.from_dict(payload['door_model'])
+            door_payload = payload['door_model']
+            if not isinstance(door_payload, dict):
+                raise ValueError('Door-position model must be an object.')
+            if door_payload.get('feature_schema') == 'door-roi-rgb12x18-gradients-v1':
+                from door_state import DoorStateClassifier
+            elif door_payload.get('feature_schema') == 'door-roi-graynorm10x15-gradients-v2':
+                from door_state_v2 import DoorStateClassifier
+            else:
+                raise ValueError('Unsupported door-position feature schema.')
+            result.door_model = DoorStateClassifier.from_dict(door_payload)
         for key in ('model_id', 'trained_at', 'scene_id'):
             if not isinstance(payload.get(key), str) or not 1 <= len(payload[key]) <= 200:
                 raise ValueError('Model requires a short '+key+'.')
@@ -100,6 +117,8 @@ class LinearSceneClassifier:
         result._metadata.update({'available': True, 'schema_version': 1,
                                  'feature_schema': FEATURE_SCHEMA, 'classes': list(CLASSES),
                                  'input': dict(INPUT), 'training': training,
+                                 'clearance_enabled': result.clearance_enabled,
+                                 'clearance_disabled_reason': result.clearance_disabled_reason,
                                  'thresholds': dict(thresholds), 'error': None,
                                  'door_model': result.door_model.metadata() if result.door_model is not None
                                  else {'available': False}})
@@ -111,11 +130,13 @@ class LinearSceneClassifier:
 
     def predict(self, jpeg, *, rotation_degrees):
         door = {'door_model_available': self.door_model is not None,
+                'clearance_enabled': self.clearance_enabled,
+                'clearance_disabled_reason': self.clearance_disabled_reason,
                 'door_state': 'unknown' if self.door_model is not None else None,
                 'door_confidence': None, 'door_view_match': False,
                 'door_min_confidence': self.door_model.min_confidence if self.door_model is not None else None}
         if type(rotation_degrees) is not int or rotation_degrees != INPUT['rotation_degrees']:
-            return {**door, 'state': 'unknown', 'confidence': None, 'probabilities': {},
+            return {**door, 'state': 'unknown', 'raw_scene_state': None, 'confidence': None, 'probabilities': {},
                     'reference_rms': None, 'candidate_state': None, 'view_match': False,
                     'rejection_reason': 'invalid_frame',
                     'error': 'Camera rotation differs from model calibration.'}
@@ -149,7 +170,11 @@ class LinearSceneClassifier:
             elif confidence < self.min_confidence:
                 state, error = 'unknown', 'Model confidence is below the acceptance threshold.'
                 rejection_reason = 'low_confidence'
-            return {**door, 'state': state, 'confidence': confidence,
+            raw_scene_state, raw_rejection_reason = state, rejection_reason
+            if not self.clearance_enabled:
+                state, error, rejection_reason = 'unknown', self.clearance_disabled_reason, 'clearance_disabled'
+            return {**door, 'state': state, 'raw_scene_state': raw_scene_state,
+                    'raw_rejection_reason': raw_rejection_reason, 'confidence': confidence,
                     'probabilities': dict(zip(CLASSES, map(float, probabilities))),
                     'reference_rms': distance, 'error': error, 'candidate_state': candidate_state,
                     'view_match': view_match, 'rejection_reason': rejection_reason}
@@ -157,7 +182,7 @@ class LinearSceneClassifier:
             # Neither head can make a claim from an invalid/corrupt input.
             door.update(door_state='unknown' if self.door_model is not None else None,
                         door_confidence=None, door_view_match=False)
-            return {**door, 'state': 'unknown', 'confidence': None, 'probabilities': {},
+            return {**door, 'state': 'unknown', 'raw_scene_state': None, 'confidence': None, 'probabilities': {},
                     'reference_rms': None, 'candidate_state': None, 'view_match': False,
                     'rejection_reason': 'invalid_frame',
                     'error': str(exc)[:300] or 'Invalid camera frame.'}

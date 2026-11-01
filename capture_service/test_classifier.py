@@ -28,6 +28,45 @@ def model_payload():
 
 
 class ClassifierTests(unittest.TestCase):
+    def test_disabled_clearance_is_explicit_and_never_returns_a_clear_or_blocked_decision(self):
+        payload = model_payload()
+        legacy = LinearSceneClassifier.from_dict(payload)
+        self.assertTrue(legacy.clearance_enabled)
+        self.assertTrue(legacy.metadata()['clearance_enabled'])
+        payload.update(clearance_enabled=False, clearance_disabled_reason='Failed obstacle verification; collecting more data.')
+        classifier = LinearSceneClassifier.from_dict(payload)
+        for bias in ([0., 8., 0.], [0., 0., 8.], [8., 0., 0.]):
+            classifier.bias = np.array(bias)
+            result = classifier.predict(jpeg(), rotation_degrees=90)
+            self.assertEqual(result['state'], 'unknown')
+            self.assertFalse(result['clearance_enabled'])
+            self.assertEqual(result['rejection_reason'], 'clearance_disabled')
+            self.assertEqual(result['candidate_state'], result['raw_scene_state'])
+            self.assertIn('Failed obstacle verification', result['error'])
+        self.assertFalse(classifier.metadata()['clearance_enabled'])
+        self.assertEqual(classifier.metadata()['clearance_disabled_reason'], payload['clearance_disabled_reason'])
+
+    def test_clearance_flag_and_explanation_validation(self):
+        for flag, reason in [(0, 'reason'), ('false', 'reason'), (False, None), (False, ''),
+                             (False, '   '), (False, 4), (False, 'x'*501)]:
+            payload = model_payload()
+            payload.update(clearance_enabled=flag, clearance_disabled_reason=reason)
+            with self.assertRaises(ValueError):
+                LinearSceneClassifier.from_dict(payload)
+
+    def test_normalized_v2_door_head_dispatch_with_clearance_disabled(self):
+        from test_door_state_v2 import payload as door_payload, encoded, pattern
+        payload = model_payload()
+        payload.update(door_model=door_payload(), clearance_enabled=False,
+                       clearance_disabled_reason='Clearance model failed verification.')
+        classifier = LinearSceneClassifier.from_dict(payload)
+        self.assertEqual(classifier.door_model.__class__.__module__, 'door_state_v2')
+        self.assertEqual(classifier.metadata()['door_model']['feature_schema'], 'door-roi-graynorm10x15-gradients-v2')
+        result = classifier.predict(encoded(pattern()), rotation_degrees=90)
+        self.assertEqual(result['state'], 'unknown')
+        self.assertEqual(result['door_state'], 'closed')
+        self.assertTrue(result['door_view_match'])
+
     def test_optional_embedded_head_loads_with_detached_metadata_and_legacy_still_works(self):
         from door_state import FEATURE_SCHEMA as DOOR_SCHEMA, FEATURE_COUNT as DOOR_FEATURES, ROI, extract_door_features
         payload = model_payload()

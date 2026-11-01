@@ -175,7 +175,8 @@
     const detector = state.status?.detection, detecting = detector?.operation_mode === "detect";
     $("collect-mode-button").disabled = !state.ready || state.busy || !detector || !detecting;
     $("detect-mode-button").disabled = !state.ready || state.busy || !detector || detecting;
-    $("detection-audio-enabled").disabled = !state.ready || state.detectionAudioBusy || !detector;
+    const clearanceDisabled = detector?.clearance_enabled === false || detector?.model?.clearance_enabled === false;
+    $("detection-audio-enabled").disabled = !state.ready || state.detectionAudioBusy || !detector || clearanceDisabled;
     $("start-button").disabled = !state.ready || state.busy || running || detecting;
     $("stop-button").disabled = !state.ready || state.busy || !running || detecting;
     $("start-button").title = detecting ? "Switch to Collection to start saving examples." : "";
@@ -200,18 +201,45 @@
   }
   function renderDetection(data) {
     const detector = data.detection, detecting = detector?.operation_mode === "detect";
+    const clearanceDisabled = detector?.clearance_enabled === false || detector?.model?.clearance_enabled === false;
+    const failedVerification = clearanceDisabled && detector?.model?.available === true;
+    const disabledReason = [detector?.clearance_disabled_reason, detector?.model?.clearance_disabled_reason,
+      detector?.model?.error, detector?.error].find(reason => typeof reason === "string" && reason.trim()) || "";
+    $("clearance-disabled-warning").hidden = !clearanceDisabled;
+    $("clearance-disabled-title").textContent = failedVerification ? "Obstacle detection failed verification." : "Obstacle detection unavailable.";
+    $("clearance-disabled-summary").textContent = !failedVerification ? "Clearance cues disabled." : state.ready && data.capture?.running ?
+      "Collecting more data. Clearance cues disabled." : "More training data is needed. Clearance cues disabled.";
+    $("clearance-disabled-reason").hidden = !clearanceDisabled || !disabledReason;
+    $("clearance-disabled-reason").textContent = disabledReason;
     $("collect-mode-button").setAttribute("aria-pressed", String(Boolean(detector) && !detecting));
     $("detect-mode-button").setAttribute("aria-pressed", String(detecting));
-    $("operation-help").textContent = !detector ? "Detection is not configured on this Pi yet." : detecting ?
+    $("detect-mode-button").textContent = clearanceDisabled ? "Door position only" : "Detection";
+    $("detect-mode-button").title = clearanceDisabled ? "Obstacle assessment and clearance cues are disabled." : "";
+    $("operation-help").textContent = !detector ? "Detection is not configured on this Pi yet." : clearanceDisabled && !failedVerification ?
+      "Collection remains available. Obstacle detection requires a usable model." : clearanceDisabled ? detecting ?
+      "Checking door position only. Obstacle clearance and its audio cues are disabled." :
+      "Collect examples to improve obstacle detection. Door position can be checked separately." : detecting ?
       "Watching fresh camera frames. Switch to Collection to gather more examples; saved images are kept." :
       "Save examples for training. Switching to Detection pauses collection and starts the installed model.";
     const finite = value => typeof value === "number" && Number.isFinite(value);
     const stale = !state.ready || data.camera?.connected !== true ||
       !finite(detector?.frame_age_seconds) || detector.frame_age_seconds < 0 || detector.frame_age_seconds > 3;
+    const doorModel = detector?.model?.door_model || {};
+    const doorThreshold = doorModel.thresholds?.min_confidence ?? .9;
+    const doorFresh = detecting && !stale && doorModel.available === true &&
+      detector.door_view_match === true && finite(detector.door_confidence) &&
+      finite(doorThreshold) && doorThreshold >= .5 && doorThreshold <= 1 && detector.door_confidence >= doorThreshold;
+    $("door-position-state").textContent = !state.ready ? "Door position unavailable" : !detector ?
+      "Door position not configured" : !detecting ? "Not currently checking door position" :
+      doorModel.available !== true ? "Door-position model unavailable" : doorFresh && detector.door_state === "closed" ?
+      "Door closed" : doorFresh && detector.door_state === "open" ? "Door open" : "Door position uncertain";
+    $("door-position-description").textContent = !detecting && state.ready ?
+      "Inactive in Collection mode. Door position does not confirm obstacle clearance." :
+      "Door position is separate from obstacle clearance. No permission to close is implied.";
     const known = detector?.state === "closed" ||
       (detector?.state === "open_clear" && detector.can_close === true) ||
       (detector?.state === "open_blocked" && detector.can_close === false);
-    const effective = detecting && !stale && known && detector.model?.available === true ? detector.state : "unknown";
+    const effective = !clearanceDisabled && detecting && !stale && known && detector.model?.available === true ? detector.state : "unknown";
     const conservative = effective === "open_blocked" && detector.decision_basis === "conservative_obstruction";
     const assessmentNote = typeof detector?.assessment_note === "string" ? detector.assessment_note : "";
     const assessmentError = typeof detector?.error === "string" ? detector.error : "";
@@ -223,16 +251,18 @@
     };
     const [symbol, title, description] = states[effective];
     $("detection-result").setAttribute("data-state", effective);
-    $("detection-result").setAttribute("data-active", String(detecting && state.ready));
+    $("detection-result").setAttribute("data-active", String((detecting || clearanceDisabled) && state.ready));
     $("detection-symbol").textContent = symbol;
-    $("detection-label").textContent = detecting ? "LIVE DOOR ASSESSMENT" : "DOOR ASSESSMENT";
-    $("detection-state").textContent = !state.ready ? state.connectionKind === "render" ? "Dashboard display error" : "Assessment unavailable" : !detector ? "Detection unavailable" : !detecting ? "Collection mode" : conservative ? "Possible obstruction" : title;
+    $("detection-label").textContent = clearanceDisabled ? "OBSTACLE ASSESSMENT" : detecting ? "LIVE DOOR ASSESSMENT" : "DOOR ASSESSMENT";
+    $("detection-state").textContent = !state.ready ? state.connectionKind === "render" ? "Dashboard display error" : "Assessment unavailable" : !detector ? "Detection unavailable" : clearanceDisabled ? "Obstacle detection unavailable" : !detecting ? "Collection mode" : conservative ? "Possible obstruction" : title;
     $("detection-description").textContent = !state.ready ? `${state.connectionMessage || "Waiting for a fresh dashboard response."} The last assessment is no longer current.` : !detector ?
-      "The collection controls and saved images remain available." : !detecting ?
+      "The collection controls and saved images remain available." : clearanceDisabled ?
+      failedVerification ? "Obstacle detection failed verification. More training examples are needed. Clearance cues are disabled." :
+      `${disabledReason || "No usable obstacle model is installed."} Clearance cues are disabled.` : !detecting ?
       "The model is idle. Select Detection when you want live assessments and music cues." : conservative ?
       assessmentNote || "Possible obstruction; this view differs from training. Check the live view." : effective === "unknown" ?
       `${assessmentNote || assessmentError || "The model cannot confidently assess this view."} Clearance is not confirmed. No happy cue will play.` : assessmentNote || description;
-    $("detection-confidence").textContent = detecting && state.ready && (effective === "unknown" || conservative) ? "Clearance not confirmed" : detecting && !stale && finite(detector?.confidence) ?
+    $("detection-confidence").textContent = clearanceDisabled ? "Clearance cues disabled" : detecting && state.ready && (effective === "unknown" || conservative) ? "Clearance not confirmed" : detecting && !stale && finite(detector?.confidence) ?
       `Model score ${Math.round(100*Math.max(0, Math.min(1, detector.confidence)))}%` : "Model score —";
     const age = finite(detector?.frame_age_seconds) ? `Frame ${Math.max(0,detector.frame_age_seconds).toFixed(1)}s old` : "Waiting for a frame";
     $("detection-timing").textContent = !state.ready ? "No current connection" : !detecting ? "Detection idle" :
@@ -245,9 +275,9 @@
     const error = detector?.error || model.error;
     $("detection-error").hidden = !error;
     $("detection-error").textContent = typeof error === "string" ? error : "";
-    if (!state.detectionAudioBusy) $("detection-audio-enabled").checked = Boolean(detector?.audio_enabled);
+    if (!state.detectionAudioBusy) $("detection-audio-enabled").checked = !clearanceDisabled && Boolean(detector?.audio_enabled);
     const audio = detector?.audio || {};
-    $("detection-audio-status").textContent = audio.error ? `Music unavailable: ${audio.error}` : !detector?.audio_enabled ?
+    $("detection-audio-status").textContent = clearanceDisabled ? "Clearance cues disabled. Door-position status does not assess obstacles." : audio.error ? `Music unavailable: ${audio.error}` : !detector?.audio_enabled ?
       "Detection music is muted." : !detecting ? "Music starts with Detection. Closed and unknown views stay silent." :
       effective === "closed" ? "Door closed · music silent." : effective === "unknown" ? "Unknown view · music silent." :
       audio.busy ? "Playing a short state-change cue…" : effective === "open_blocked" ?
@@ -495,6 +525,10 @@
 
   async function setDetectionAudio() {
     if (state.detectionAudioBusy) return;
+    if (state.status?.detection?.clearance_enabled === false || state.status?.detection?.model?.clearance_enabled === false) {
+      $("detection-audio-enabled").checked = false;
+      return;
+    }
     const audio_enabled = $("detection-audio-enabled").checked;
     state.detectionAudioBusy = true; updateControls();
     try {

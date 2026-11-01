@@ -23,6 +23,7 @@ from announcements import StatusAnnouncer
 from detection import DetectionManager
 from preview import PreviewCache
 from web_diagnostics import WebDiagnostics
+from status_probe import StatusProbe, StatusPending
 
 LOG = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent/'static'
@@ -42,6 +43,7 @@ class CaptureServer(ThreadingHTTPServer):
         self.detector = detector
         self.web_diagnostics = WebDiagnostics(getattr(manager, 'data_dir', None))
         self.preview_cache = PreviewCache()
+        self.status_probe = StatusProbe(lambda: self.status())
         self.csrf_token = secrets.token_urlsafe(32)
         self.export_lock = threading.Lock()
         self.allowed_names = {'localhost', socket.gethostname().lower(),
@@ -63,6 +65,25 @@ class CaptureServer(ThreadingHTTPServer):
                     'speaker': sample('speaker', self.speaker.status),
                     'announcements': announcements, 'detection': detection,
                     'time': utc(), 'csrf_token': self.csrf_token}
+
+    def poll_status(self, *, timeout=None, max_sample_age=None):
+        return self.status_probe.read(timeout=timeout, max_sample_age=max_sample_age)
+
+    def control_status(self):
+        # The mutation has already completed. Never turn a delayed status read
+        # into an apparent failure of the user's successful control action.
+        self.status_probe.invalidate()
+        try:
+            return self.poll_status()
+        except StatusPending:
+            return {'ok': True, 'status_pending': True}
+        except Exception:
+            LOG.exception('Status unavailable after a completed control action')
+            return {'ok': True, 'status_pending': True}
+
+    def server_close(self):
+        self.status_probe.close()
+        super().server_close()
 
 
 class DualStackCaptureServer(CaptureServer):
@@ -193,7 +214,11 @@ class Handler(BaseHTTPRequestHandler):
                 name, kind = static[path]
                 self._file(STATIC/name, kind)
             elif path == '/api/status':
-                self._json(self.server.status())
+                try:
+                    self._json(self.server.poll_status())
+                except StatusPending:
+                    self._json({'error': 'Dashboard status is delayed; the Pi is online.',
+                                'status_pending': True}, 503)
             elif path == '/api/health':
                 self._json(self.server.web_diagnostics.health())
             elif path == '/api/frames':
@@ -287,18 +312,18 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('Operating mode requires only mode: collect or detect.')
                 if self.server.detector is None:
                     raise RuntimeError('Detection is not configured.')
-                self.server.detector.set_mode(payload['mode'])
+                self.server.detector.set_mode(payload['mode'], return_status=False)
             elif path == '/api/detection/settings':
                 if set(payload) != {'audio_enabled'} or type(payload['audio_enabled']) is not bool:
                     raise ValueError('Detection sound requires only an audio_enabled boolean.')
                 if self.server.detector is None:
                     raise RuntimeError('Detection is not configured.')
-                self.server.detector.set_audio_enabled(payload['audio_enabled'])
+                self.server.detector.set_audio_enabled(payload['audio_enabled'], return_status=False)
             elif path == '/api/snapshot':
                 if payload:
                     raise ValueError('Snapshot takes no settings')
                 item = self.server.manager.snapshot()
-                self._json({'item': item, **self.server.status()})
+                self._json({'item': item, **self.server.control_status()})
                 return
             elif path == '/api/speaker/test':
                 if payload:
@@ -316,7 +341,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json({'error': 'Not found.'}, 404)
                 return
-            self._json(self.server.status())
+            self._json(self.server.control_status())
         except (ValueError, TypeError, json.JSONDecodeError) as exc:
             self._json({'error': str(exc)}, 400)
         except RuntimeError as exc:

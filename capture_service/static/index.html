@@ -30,6 +30,16 @@
             <button id="detect-mode-button" type="button" aria-pressed="false" disabled>Detection</button>
           </div>
         </div>
+        <div id="clearance-disabled-warning" class="clearance-disabled-warning" role="status" hidden>
+          <strong id="clearance-disabled-title">Obstacle detection unavailable.</strong>
+          <p id="clearance-disabled-summary">More training data is needed. Clearance cues disabled.</p>
+          <p id="clearance-disabled-reason" hidden></p>
+        </div>
+        <div class="door-position-summary" aria-labelledby="door-position-label">
+          <span id="door-position-label" class="eyebrow">DOOR POSITION</span>
+          <strong id="door-position-state">Waiting for door-position status</strong>
+          <span id="door-position-description">Door position does not confirm obstacle clearance.</span>
+        </div>
         <div id="detection-result" class="detection-result" data-state="unknown" role="status" aria-live="polite" aria-atomic="true">
           <span id="detection-symbol" class="detection-symbol" aria-hidden="true">?</span>
           <div class="detection-copy"><p id="detection-label" class="eyebrow">DOOR ASSESSMENT</p><h3 id="detection-state">Waiting for status</h3><p id="detection-description">The camera assessment will appear here.</p></div>

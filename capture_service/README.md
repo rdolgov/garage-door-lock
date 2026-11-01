@@ -249,6 +249,13 @@ the smoke test downloaded one local ZIP to verify export integrity.
 
 ## Detection mode and local training
 
+**Current deployment: obstacle clearance is disabled after failed verification.**
+Collection continues. Detection mode can show independently recognized door
+position, but an open door remains clearance unknown and silent. The following
+clear/blocked music behavior describes the older experimental model and applies
+only to a model explicitly enabled for clearance; it is not the current result.
+See [the recorded and simulated audit](OBSTACLE_AUDIT.md).
+
 Select **Detection** at the top of the dashboard to pause automatic image
 saving and run the installed model on fresh camera frames. **Collection**
 restores collection's earlier running/paused state. Mode and music preferences
@@ -300,18 +307,20 @@ The development check recognized 29/34 held-out frames and abstained on
 five, with no false clear on that small set. The closed frames share a single
 closure event. These results do not establish performance on another day.
 
-The current deployment model was refit on 78 reviewed frames (22 clear,
+The former clearance prototype was refit on 78 reviewed frames (22 clear,
 17 raised-hatch blocked, 39 closed), with 35 unrelated-view/door-moving challenge
 frames rejected as unknown in replay. All source images, labels, weights and
 reports remain in ignored local `data/` directories; reference features contain
 private scene information and must not be committed.
 
-The independent door-position head uses 141 reviewed position labels. Its
+The first independent door-position head used 141 reviewed position labels. Its
 development validation accepted 56/57 correctly and abstained once. A later,
 empty-garage closure and both captured person-obstruction frames also passed
 position checks. These are small development checks, not multi-day safety
 validation. `tools/train_door_state_model.py` reproduces the current reviewed
-batch and its failure-case probes. Class-specific reference gates keep open-door
+batch and its failure-case probes. The newer `tools/train_door_state_v2.py`
+uses normalized grayscale and gradients; see the audit for its development
+checks. Class-specific reference gates keep open-door
 foreground variation from weakening closed-door recognition. Both training
 tools freeze the training normalization before calibrating familiarity gates
 and retain it during final refit.
@@ -328,3 +337,11 @@ same-origin CSRF controls. `/api/status` includes `detection` with current state
 nullable `can_close`, model metadata, frame age, model score, inference duration,
 and audio status. No model-upload, arbitrary speech or hardware-control route
 is exposed.
+
+`GET /api/status` samples through a single daemon worker with a one-second
+deadline. A blocked or old sample returns HTTP 503 with `status_pending: true`,
+without reusing an old clearance result. `GET /api/health` does not acquire
+collector/camera/model locks. Completed controls may acknowledge with HTTP 200
+and `status_pending: true` while a follow-up fresh poll recovers. The control's
+own storage operation can still take time. Lock-stall regression tests exercise
+these paths; no multi-day hardware endurance claim is made.

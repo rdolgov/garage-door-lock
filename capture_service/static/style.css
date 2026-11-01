@@ -25,6 +25,15 @@ dialog.portrait-dialog{width:min(620px,calc(100vw - 32px))}
 
 /* Workspace selection stays separate from motion/interval collection settings. */
 .detection-panel{margin-bottom:22px}
+.clearance-disabled-warning{padding:15px 22px;border-top:1px solid #eddfbd;border-bottom:1px solid #eddfbd;background:#fff8e9;color:#825714;font-size:13px;line-height:1.55}
+.clearance-disabled-warning strong{display:block;font-weight:700}
+.clearance-disabled-warning p{margin:4px 0 0}
+.clearance-disabled-warning #clearance-disabled-reason{font-size:11px;color:#80602b}
+.door-position-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 22px;border-top:1px solid #e5ebf2;background:#fafbfd}
+.door-position-summary .eyebrow{font-size:8px;margin:0;letter-spacing:1.2px}
+.door-position-summary strong{font-size:12px;font-weight:650;color:#4a617a}
+.door-position-summary>span:last-child{font-size:10px;color:#76879a;line-height:1.5}
+@media(max-width:540px){.clearance-disabled-warning,.door-position-summary{padding-inline:16px}}
 .operation-controls{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 22px}
 .operation-controls h2{font-size:15px}
 .operation-controls .subtle{margin:6px 0 0;max-width:680px;font-size:11px}

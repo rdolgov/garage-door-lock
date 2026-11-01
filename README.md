@@ -7,16 +7,12 @@ speaker to gather images and run an experimental fixed-view detection model.
 The software collects and exports training images and can switch to local
 detection. It does not operate GPIO or control the garage door.
 
-Detection distinguishes **door closed** (silent), **open and clear** (short happy
-cue), **open and blocked** (short danger cue), and **unknown** (silent, never a
-clear indication). The model is a prototype for this camera position, parked
-car and raised hatch. Night lighting, other vehicles, people, bikes and arbitrary
-obstacles are not validated. A model score is not a probability of safety.
-An unfamiliar view that still appears to show an open door triggers a
-**possible obstruction** warning. It cannot produce a happy clearance cue.
-Door position is recognized separately from clearance, using an upper-left
-image region that excludes the car and floor. Removing the car therefore does
-not invalidate a matched closed-door result.
+**Obstacle clearance is disabled after failed verification.** The former model
+falsely cleared 3 recorded bicycle frames and 24 of 26 simulated obstacles.
+The Pi continues collecting images; it must not give a happy clearance cue.
+An independent experimental door-position head can recognize a matched closed
+door, but an open door remains **clearance unknown**. A model score is not a
+probability of safety. See the [audit and limitations](capture_service/OBSTACLE_AUDIT.md).
 
 ## Camera collector
 
@@ -61,6 +57,10 @@ request fresh status. Stale assessments are hidden after six seconds. Dashboard
 previews use a smaller cached image; full captures retain their original size.
 Local, bounded browser diagnostics distinguish a failed status request from an
 offline Pi without recording image contents or control tokens.
+Status sampling now also has a one-second budget and at most one underlying
+sampler. A slow storage lock returns a retryable delayed-status response while
+the independent health endpoint remains responsive. This does not diagnose
+every possible client Wi-Fi or browser failure.
 
 Dashboard polling recovery tests run with Node.js:
 

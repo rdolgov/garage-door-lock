@@ -112,3 +112,21 @@ test("a stalled image decoder is cancelled and cannot block the next preview",as
   assert.match(page.element("preview-time").textContent,/Updated/);
   assert.ok(page.fetches.filter(item=>item.url.startsWith("/preview-small.jpg")).length>=2);
 });
+
+test("completed control with pending status stays successful while a 503 status recovers",async()=>{
+  const page=app({controlResponse:{ok:true,status_pending:true}});
+  await page.show(fixture());
+  page.element("start-button").fire("click");await flush();
+  assert.equal(page.posts.length,1);
+  assert.equal(page.element("toast").textContent,"Collection started");
+  assert.equal(page.element("toast").classes.has("error"),false);
+  page.pendingStatus.resolve({error:"Dashboard status is delayed; the Pi is online.",status_pending:true},{status:503});
+  await flush();
+  assert.equal(page.element("toast").textContent,"Collection started");
+  assert.equal(page.element("toast").classes.has("error"),false);
+  assert.equal(page.element("start-button").disabled,true);
+  await page.advance(3000);await page.show(fixture(true));
+  assert.equal(page.element("stop-button").disabled,false);
+  assert.equal(page.element("run-state-text").textContent,"Collecting images");
+  assert.equal(page.posts.length,1,"status retry must not repeat the successful mutation");
+});

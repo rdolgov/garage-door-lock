@@ -118,12 +118,14 @@ class DetectionManager:
         if self.cues is not None:
             self.cues.set_state('unknown')
 
-    def set_mode(self, mode):
+    def set_mode(self, mode, *, return_status=True):
+        # Persistence and collector mutation still perform their own synchronous
+        # IO. HTTP callers skip only the unrelated post-mutation device reads.
         if mode not in ('collect', 'detect'):
             raise ValueError('Operating mode must be collect or detect.')
         with self._lock:
             if mode == self._mode:
-                return self.status()
+                return self.status() if return_status else None
             prior_running = self.manager.status()['capture']['running']
             resume_collection = prior_running if mode == 'detect' else self._resume_collection
             try:
@@ -160,9 +162,9 @@ class DetectionManager:
             self._probabilities = {}
             self._unknown_locked(None)
             self._sync_audio()
-        return self.status()
+        return self.status() if return_status else None
 
-    def set_audio_enabled(self, enabled):
+    def set_audio_enabled(self, enabled, *, return_status=True):
         if type(enabled) is not bool:
             raise ValueError('Detection sound requires an audio_enabled boolean.')
         with self._lock:
@@ -173,7 +175,7 @@ class DetectionManager:
             self._audio_enabled = enabled
             if self.cues is not None:
                 self.cues.set_enabled(enabled)
-        return self.status()
+        return self.status() if return_status else None
 
     def require_collection(self):
         with self._lock:
@@ -274,7 +276,7 @@ class DetectionManager:
             self._probabilities = dict(prediction['probabilities'])
             self._reference_rms = prediction['reference_rms']
             state = prediction['state']
-            self._raw_model_state = state
+            self._raw_model_state = prediction.get('raw_scene_state', state)
             self._candidate_state = prediction.get('candidate_state')
             self._view_match = prediction.get('view_match')
             self._door_state = prediction.get('door_state')
@@ -311,6 +313,16 @@ class DetectionManager:
                           and not isinstance(self._door_confidence, bool)
                           and math.isfinite(self._door_confidence)
                           and door_threshold <= self._door_confidence <= 1)
+            if getattr(model, 'clearance_enabled', True) is False:
+                conservative_block = False
+                if not (door_valid and self._door_state == 'closed'):
+                    reason = getattr(model, 'clearance_disabled_reason', None) or 'Obstacle detection is disabled pending verification.'
+                    self._unknown_locked(reason,
+                                         preserve_prediction=prediction.get('rejection_reason') != 'invalid_frame')
+                    self._confidence = None
+                    self._assessment_note = reason
+                    self._decision_basis = 'clearance_disabled'
+                    return
             if has_door_model:
                 if door_valid and self._door_state == 'closed':
                     # Door position is independent of parked-vehicle appearance.
@@ -368,6 +380,8 @@ class DetectionManager:
     def status(self):
         now = self._clock()
         camera = self.camera.status()
+        # A delayed external audio read must not retain the mutation lock.
+        audio = self.cues.status() if self.cues is not None else {'available': False}
         rotation = camera.get('rotation_degrees')
         with self._lock:
             age = max(0.0, now - self._frame_timestamp) if self._frame_timestamp is not None else None
@@ -380,7 +394,18 @@ class DetectionManager:
                     self._unknown_locked('Waiting for a fresh camera frame.')
             model = self._model.metadata() if self._model is not None else {
                 'available': False, 'error': self._model_error}
+            clearance_enabled = getattr(self._model, 'clearance_enabled', True) if self._model is not None else False
+            disabled_reason = getattr(self._model, 'clearance_disabled_reason', None) if self._model is not None else self._model_error
+            if (clearance_enabled is False and self._state != 'unknown'
+                    and not (self._state == 'closed' and self._door_state == 'closed'
+                             and self._door_view_match is True)):
+                self._unknown_locked(disabled_reason or 'Obstacle detection is disabled pending verification.',
+                                     preserve_prediction=True)
+                self._confidence = None
+                self._assessment_note = disabled_reason
+                self._decision_basis = 'clearance_disabled'
             return {'operation_mode': self._mode, 'state': self._state,
+                    'clearance_enabled': clearance_enabled, 'clearance_disabled_reason': disabled_reason,
                     'can_close': True if self._state == 'open_clear' else
                                  False if self._state == 'open_blocked' else None,
                     'confidence': self._confidence, 'raw_confidence': self._raw_confidence,
@@ -395,4 +420,4 @@ class DetectionManager:
                     if self._frame_timestamp is not None else None,
                     'inference_ms': self._inference_ms, 'model': model, 'error': self._error,
                     'audio_enabled': self._audio_enabled,
-                    'audio': self.cues.status() if self.cues is not None else {'available': False}}
+                    'audio': audio}

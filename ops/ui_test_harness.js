@@ -16,7 +16,7 @@ class Element {
   closest(){return this;}replaceChildren(){this.children=[];}append(...items){this.children.push(...items);}prepend(item){this.children.unshift(item);}
   reportValidity(){return true;}
 }
-function app({ignoreAbort=false,health=true,preview=true,decode=true,stored=null}={}){
+function app({ignoreAbort=false,health=true,preview=true,decode=true,stored=null,controlResponse=null}={}){
   let now=1700000000000,nextId=0,active=0,maxActive=0;
   const timers=new Map(),elements=new Map(),events=new Map(),docEvents=new Map(),storage=new Map();
   if(stored)storage.set("garage-camera-client-events-v1",JSON.stringify(stored));
@@ -46,7 +46,7 @@ function app({ignoreAbort=false,health=true,preview=true,decode=true,stored=null
       if(options.method==="POST"){
         const entry={url,payload:JSON.parse(options.body),headers:options.headers};
         if(url==="/api/client-events")telemetry.push(entry);else posts.push(entry);
-        return Promise.resolve(response({ok:true}));
+        return Promise.resolve(response(url==="/api/client-events" ? {ok:true} : controlResponse || {ok:true}));
       }
       if(url.startsWith("/api/frames"))return Promise.resolve(response({items:[],total:0}));
       if(url.startsWith("/preview-small.jpg"))return preview?Promise.resolve({ok:true,status:200,headers:{get:()=>"image/jpeg"},blob:async()=>({})}):Promise.reject(new TypeError("Synthetic preview failure"));

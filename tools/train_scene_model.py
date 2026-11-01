@@ -99,13 +99,18 @@ def main():
     payload = {'schema_version': 1, 'feature_schema': FEATURE_SCHEMA, 'classes': list(CLASSES),
                'input': INPUT, 'model_id': 'garage-scene-'+timestamp[:19].replace(':', '').replace('-', ''),
                'trained_at': timestamp, 'scene_id': args.scene_id,
+               'clearance_enabled': False,
+               'clearance_disabled_reason': 'Newly trained clearance model has not passed obstacle verification.',
                'mean': mean.tolist(), 'scale': scale.tolist(),
                'weights': model.coef_.tolist(), 'bias': model.intercept_.tolist(),
                'references': z.tolist(), 'thresholds': {'min_confidence': .8, 'max_reference_rms': threshold},
                'training': summary}
     if args.door_model is not None:
-        from door_state import DoorStateClassifier
         door_payload = json.loads(args.door_model.read_text(encoding='utf-8'))
+        if door_payload.get('feature_schema') == 'door-roi-graynorm10x15-gradients-v2':
+            from door_state_v2 import DoorStateClassifier
+        else:
+            from door_state import DoorStateClassifier
         door_head = DoorStateClassifier.from_dict(door_payload)
         payload['door_model'] = door_payload
         summary['door_position_head'] = door_head.metadata()

@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -70,6 +71,8 @@ class FakeModel:
     door_confidence = None
     door_view_match = False
     door_min_confidence = .9
+    clearance_enabled = True
+    clearance_disabled_reason = None
 
     def predict(self, data, *, rotation_degrees):
         if self.callback:
@@ -84,7 +87,8 @@ class FakeModel:
                 'door_min_confidence': self.door_min_confidence}
 
     def metadata(self):
-        return {'available': True, 'model_id': 'fixture'}
+        return {'available': True, 'model_id': 'fixture', 'clearance_enabled': self.clearance_enabled,
+                'clearance_disabled_reason': self.clearance_disabled_reason}
 
 
 class DetectionTests(unittest.TestCase):
@@ -197,6 +201,15 @@ class DetectionTests(unittest.TestCase):
             self.detector.set_mode('bogus')
         with self.assertRaises(ValueError):
             self.detector.set_audio_enabled(1)
+
+    def test_controls_can_skip_status_reads_including_unchanged_mode(self):
+        with patch.object(self.detector, 'status', side_effect=AssertionError('Status must not be sampled')):
+            self.assertIsNone(self.detector.set_mode('collect', return_status=False))
+            self.assertIsNone(self.detector.set_mode('detect', return_status=False))
+            self.assertIsNone(self.detector.set_mode('detect', return_status=False))
+            self.assertIsNone(self.detector.set_audio_enabled(False, return_status=False))
+        self.assertEqual(self.detector.set_mode('collect')['operation_mode'], 'collect')
+        self.assertTrue(self.detector.set_audio_enabled(True)['audio_enabled'])
 
     def test_failed_mode_preference_write_preserves_runtime_collection_and_audio(self):
         with patch.object(self.detector, '_persist_locked', side_effect=OSError('disk full')):
@@ -395,6 +408,66 @@ class DetectionTests(unittest.TestCase):
             self.assertIsNone(status['can_close'])
             self.assertIsNone(status['door_state'])
 
+    def disable_clearance(self):
+        self.model.clearance_enabled = False
+        self.model.clearance_disabled_reason = 'Obstacle detection failed verification; collecting more data.'
+
+    def test_disabled_clearance_never_clears_or_warns_after_repeated_confident_predictions_and_mode_changes(self):
+        self.disable_clearance()
+        self.enable_door_head('open')
+        for _ in range(2):
+            self.detector.set_mode('detect')
+            for state in ('open_clear', 'open_blocked'):
+                self.model.state = state
+                for _ in range(4):
+                    status = self.fresh()
+                    self.assertEqual(status['state'], 'unknown')
+                    self.assertIsNone(status['can_close'])
+                    self.assertIsNone(status['confidence'])
+                    self.assertEqual(status['door_state'], 'open')
+                    self.assertEqual(status['decision_basis'], 'clearance_disabled')
+                    self.assertEqual(status['assessment_note'], self.model.clearance_disabled_reason)
+            self.detector.set_mode('collect')
+            self.assertFalse(self.detector.status()['clearance_enabled'])
+            self.assertEqual(self.detector.status()['clearance_disabled_reason'], self.model.clearance_disabled_reason)
+        self.assertNotIn('open_clear', self.cues.states)
+        self.assertNotIn('open_blocked', self.cues.states)
+
+    def test_disabled_clearance_still_allows_independent_validated_closed_door_silently(self):
+        self.disable_clearance()
+        self.enable_door_head('closed')
+        self.model.state, self.model.candidate_state = 'unknown', 'open_clear'
+        self.model.rejection_reason, self.model.view_match = 'unfamiliar_view', False
+        self.detector.set_mode('detect')
+        status = self.fresh()
+        self.assertEqual(status['state'], 'closed')
+        self.assertEqual(status['decision_basis'], 'door_model')
+        self.assertFalse(status['clearance_enabled'])
+        self.assertIsNone(status['can_close'])
+        self.assertIsNone(status['assessment_note'])
+        self.assertEqual(self.cues.states[-1], 'closed')
+
+    def test_disabled_clearance_does_not_allow_legacy_closed_without_independent_head(self):
+        self.disable_clearance()
+        self.model.state = 'closed'
+        self.detector.set_mode('detect')
+        status = self.fresh()
+        self.assertEqual(status['state'], 'unknown')
+        self.assertEqual(status['decision_basis'], 'clearance_disabled')
+        self.assertNotIn('closed', self.cues.states)
+
+    def test_status_immediately_cancels_previous_clear_if_model_is_disabled(self):
+        self.enable_door_head('open')
+        self.detector.set_mode('detect')
+        for _ in range(3):
+            self.fresh()
+        self.assertTrue(self.detector.status()['can_close'])
+        self.disable_clearance()
+        status = self.detector.status()
+        self.assertEqual(status['state'], 'unknown')
+        self.assertIsNone(status['can_close'])
+        self.assertEqual(self.cues.states[-1], 'unknown')
+
 
 class DetectionHTTPTests(unittest.TestCase):
     def setUp(self):
@@ -450,6 +523,59 @@ class DetectionHTTPTests(unittest.TestCase):
                                ('/api/detection/settings', {'audio_enabled': 1})]:
             self.assertEqual(self.post(route, payload)[0], 400)
         self.assertEqual(self.post('/api/operation', {'mode': 'detect'}, token=False)[0], 403)
+
+    def test_mode_post_and_unchanged_mode_acknowledge_persisted_change_while_camera_status_waits(self):
+        entered, release = threading.Event(), threading.Event()
+        original = self.manager.camera.status
+        self.server.status_probe.timeout = .06
+        def delayed_status():
+            entered.set()
+            release.wait(2)
+            return original()
+        try:
+            with patch.object(self.manager.camera, 'status', side_effect=delayed_status):
+                for mode in ('detect', 'detect'):
+                    started = time.monotonic()
+                    code, body = self.post('/api/operation', {'mode': mode})
+                    self.assertEqual(code, 200)
+                    self.assertEqual(body, {'ok': True, 'status_pending': True})
+                    self.assertLess(time.monotonic()-started, .7)
+                    preferences = json.loads((Path(self.directory.name)/'detection-settings.json').read_text())
+                    self.assertEqual(preferences['operation_mode'], 'detect')
+                    self.assertFalse(self.manager.running)
+                self.assertTrue(entered.is_set())
+                release.set()
+                self.assertTrue(self.server.status_probe._sample.done.wait(.5))
+            self.assertEqual(self.server.poll_status(timeout=.5)['detection']['operation_mode'], 'detect')
+        finally:
+            release.set()
+
+    def test_audio_posts_acknowledge_persisted_changes_while_cue_status_waits(self):
+        entered, release = threading.Event(), threading.Event()
+        cues = FakeCues()
+        def delayed_status():
+            entered.set()
+            release.wait(2)
+            return {'available': True}
+        self.detector.cues = cues
+        self.server.status_probe.timeout = .06
+        try:
+            with patch.object(cues, 'status', side_effect=delayed_status):
+                for enabled in (False, True):
+                    started = time.monotonic()
+                    code, body = self.post('/api/detection/settings', {'audio_enabled': enabled})
+                    self.assertEqual(code, 200)
+                    self.assertEqual(body, {'ok': True, 'status_pending': True})
+                    self.assertLess(time.monotonic()-started, .7)
+                    preferences = json.loads((Path(self.directory.name)/'detection-settings.json').read_text())
+                    self.assertEqual(preferences['audio_enabled'], enabled)
+                    self.assertEqual(cues.enabled, enabled)
+                self.assertTrue(entered.is_set())
+                release.set()
+                self.assertTrue(self.server.status_probe._sample.done.wait(.5))
+            self.assertTrue(self.server.poll_status(timeout=.5)['detection']['audio_enabled'])
+        finally:
+            release.set()
 
 
 if __name__ == '__main__':
