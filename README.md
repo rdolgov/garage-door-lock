@@ -7,12 +7,14 @@ speaker to gather images and run an experimental fixed-view detection model.
 The software collects and exports training images and can switch to local
 detection. It does not operate GPIO or control the garage door.
 
-**Obstacle clearance is disabled after failed verification.** The former model
-falsely cleared 3 recorded bicycle frames and 24 of 26 simulated obstacles.
-The Pi continues collecting images; it must not give a happy clearance cue.
-An independent experimental door-position head can recognize a matched closed
-door, but an open door remains **clearance unknown**. A model score is not a
-probability of safety. See the [audit and limitations](capture_service/OBSTACLE_AUDIT.md).
+The original clearance model failed verification. Its replacement uses
+higher-resolution local features and newly trained weights for the hatch,
+doorway and floor. It passed the frozen 100-obstacle simulation, while still
+warning unnecessarily on some shadows and degraded images. It remains an
+experimental fixed-view advisory model, with no physical opener connection.
+Door position is recognized separately. A model score is not a probability of
+safety. See [retraining results](capture_service/RETRAINING_V5.md) and the
+[original failed-model audit](capture_service/OBSTACLE_AUDIT.md).
 
 ## Camera collector
 

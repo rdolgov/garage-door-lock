@@ -341,6 +341,9 @@ def result_kind(expected, state):
 
 def feature_sensitivity(model):
     """Absolute linear sensitivity, not a learned object's attention or recall."""
+    if getattr(model, 'clearance_model', None) is not None:
+        return {'available': False, 'reason': 'The localized clearance head overrides legacy linear scene weights.',
+                'feature_schema': model.clearance_model.metadata()['feature_schema']}
     coefficient = (model.weights[2] - model.weights[1]) / model.scale
     effective = coefficient[:1344].reshape(28, 16, 3).copy()
     luminance = np.array([.299, .587, .114])

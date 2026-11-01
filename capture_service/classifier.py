@@ -92,6 +92,17 @@ class LinearSceneClassifier:
                 raise ValueError('Invalid model threshold '+key+'.')
         result.min_confidence = float(thresholds['min_confidence'])
         result.max_reference_rms = float(thresholds['max_reference_rms'])
+        result.clearance_model = None
+        if 'clearance_model' in payload:
+            clearance_payload = payload['clearance_model']
+            if (not isinstance(clearance_payload, dict)
+                    or clearance_payload.get('feature_schema') != 'threshold-hatch-hog-gray-v1'):
+                raise ValueError('Unsupported clearance model features.')
+            from spatial_clearance import SpatialClearanceClassifier
+            try:
+                result.clearance_model = SpatialClearanceClassifier.from_dict(clearance_payload)
+            except (KeyError, TypeError, IndexError) as exc:
+                raise ValueError('Invalid embedded clearance model.') from exc
         result.door_model = None
         if 'door_model' in payload:
             door_payload = payload['door_model']
@@ -104,6 +115,8 @@ class LinearSceneClassifier:
             else:
                 raise ValueError('Unsupported door-position feature schema.')
             result.door_model = DoorStateClassifier.from_dict(door_payload)
+        if result.clearance_model is not None and result.door_model is None:
+            raise ValueError('Localized clearance requires an independent door-position model.')
         for key in ('model_id', 'trained_at', 'scene_id'):
             if not isinstance(payload.get(key), str) or not 1 <= len(payload[key]) <= 200:
                 raise ValueError('Model requires a short '+key+'.')
@@ -121,7 +134,9 @@ class LinearSceneClassifier:
                                  'clearance_disabled_reason': result.clearance_disabled_reason,
                                  'thresholds': dict(thresholds), 'error': None,
                                  'door_model': result.door_model.metadata() if result.door_model is not None
-                                 else {'available': False}})
+                                 else {'available': False},
+                                 'clearance_model': {**result.clearance_model.metadata(), 'available': True, 'installed': True}
+                                 if result.clearance_model is not None else {'available': False}})
         return result
 
     def metadata(self):
@@ -170,10 +185,27 @@ class LinearSceneClassifier:
             elif confidence < self.min_confidence:
                 state, error = 'unknown', 'Model confidence is below the acceptance threshold.'
                 rejection_reason = 'low_confidence'
+            legacy_scene_state = state
+            if self.clearance_model is not None:
+                clearance = self.clearance_model.predict(jpeg, rotation_degrees=rotation_degrees)
+                score = clearance.get('blocked_score')
+                if score is None:
+                    state, error, rejection_reason = 'unknown', clearance.get('error') or 'Invalid clearance frame.', 'invalid_frame'
+                    probabilities, confidence, candidate_state = np.array([0., 0., 0.]), None, None
+                    view_match, distance = False, None
+                else:
+                    state = clearance['state']
+                    probabilities = np.array([0., 1.-score, score])
+                    candidate_state = 'open_blocked' if score >= .5 else 'open_clear'
+                    confidence = float(max(score, 1.-score))
+                    view_match, distance = state in ('open_clear', 'open_blocked'), None
+                    error = None if view_match else 'Clearance model is uncertain; check the live view.'
+                    rejection_reason = None if view_match else 'clearance_uncertain'
             raw_scene_state, raw_rejection_reason = state, rejection_reason
             if not self.clearance_enabled:
                 state, error, rejection_reason = 'unknown', self.clearance_disabled_reason, 'clearance_disabled'
             return {**door, 'state': state, 'raw_scene_state': raw_scene_state,
+                    'legacy_scene_state': legacy_scene_state,
                     'raw_rejection_reason': raw_rejection_reason, 'confidence': confidence,
                     'probabilities': dict(zip(CLASSES, map(float, probabilities))),
                     'reference_rms': distance, 'error': error, 'candidate_state': candidate_state,

@@ -34,6 +34,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--expected-clearance-enabled', action='store_true')
+    parser.add_argument('--expected-mode', choices=['collect', 'detect'], default='collect')
+    parser.add_argument('--expected-state', choices=['closed', 'open_clear', 'open_blocked', 'unknown'])
+    parser.add_argument('--expected-model-sha256')
     args = parser.parse_args()
     before = json.loads(args.baseline.read_text())
     observations = []
@@ -62,19 +66,25 @@ def main():
     state = observations[0]['status']
     checks = {
         'ipv4_ipv6_dashboard_and_preview': all(r['root_ok'] and r['preview_ok'] for r in observations),
-        'collection_running_preserved': state['capture']['running'] == before['status']['capture']['running'],
+        'collection_running_as_requested': state['capture']['running'] ==
+            (before['status']['capture']['running'] if args.expected_mode == 'collect' else False),
         'session_preserved': state['capture']['session_id'] == before['status']['capture']['session_id'],
         'settings_preserved': state['settings'] == before['status']['settings'],
         'old_images_unchanged': bool(before['files']) and all(
             (DATA/name).is_file() and hashlib.sha256((DATA/name).read_bytes()).hexdigest() == digest
             for name, digest in before['files'].items()),
         'image_count_retained': state['capture']['total_images'] >= before['committed_images'],
-        'collection_mode_preserved': state['detection']['operation_mode'] == 'collect',
+        'requested_operation_mode': state['detection']['operation_mode'] == args.expected_mode,
         'camera_live_error_free': state['camera']['connected'] and state['camera']['error'] is None,
-        'clearance_disabled': metadata['clearance_enabled'] is False,
-        'failure_reason_exposed': bool(state['detection'].get('clearance_disabled_reason')),
-        'no_clear_permission': state['detection']['can_close'] is None,
-        'no_detection_audio': state['detection']['audio']['active'] is False,
+        'clearance_enabled_as_requested': metadata['clearance_enabled'] == args.expected_clearance_enabled,
+        'disabled_reason_consistent': bool(state['detection'].get('clearance_disabled_reason')) == (not args.expected_clearance_enabled),
+        'no_permission_for_closed_unknown': state['detection']['state'] not in ('closed', 'unknown') or state['detection']['can_close'] is None,
+        'detection_audio_mode': state['detection']['audio']['active'] == (args.expected_mode == 'detect'),
+        'expected_live_state': args.expected_state is None or state['detection']['state'] == args.expected_state,
+        'closed_detection_music_silent': state['detection']['state'] != 'closed' or
+            (state['detection']['audio'].get('pending') is None and not state['detection']['audio'].get('busy')),
+        'localized_head_loaded': not args.expected_clearance_enabled or metadata.get('clearance_model', {}).get('feature_schema') == 'threshold-hatch-hog-gray-v1',
+        'expected_model_checksum': args.expected_model_sha256 is None or hashlib.sha256(active.read_bytes()).hexdigest() == args.expected_model_sha256,
         'new_door_head_loaded': metadata['door_model']['feature_schema'] == 'door-roi-graynorm10x15-gradients-v2',
         'failed_baseline_preserved': withheld.is_file() and hashlib.sha256(withheld.read_bytes()).hexdigest()
             == 'b28fe7cf42dccbc2a91b63d6dc633d0d2d18b6c6161b134d25e8f00f479f6e23',

@@ -4,6 +4,10 @@ The previous composite model failed obstacle verification. Its positive
 clearance indications are disabled. Collection remains available. Nothing in
 this project is connected to the garage opener.
 
+This document describes the failed original and the temporary withholding
+state. See [the subsequent retraining](RETRAINING_V5.md) for its replacement,
+new measurements and remaining limitations.
+
 ## What was tested
 
 The deployed model was replayed through the actual classifier and actual
@@ -54,7 +58,7 @@ The separate door-position head was improved with normalized grayscale and
 gradients. It passed the 64 illumination probes and 28 blur/combined-transform
 probes used during development. That says nothing about obstacle clearance.
 
-## Current runtime behavior
+## Temporary runtime behavior after the failed audit
 
 The installed model carries `clearance_enabled: false` and a reason. This
 persists across mode changes and restarts. A matched independent closed-door

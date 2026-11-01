@@ -249,12 +249,10 @@ the smoke test downloaded one local ZIP to verify export integrity.
 
 ## Detection mode and local training
 
-**Current deployment: obstacle clearance is disabled after failed verification.**
-Collection continues. Detection mode can show independently recognized door
-position, but an open door remains clearance unknown and silent. The following
-clear/blocked music behavior describes the older experimental model and applies
-only to a model explicitly enabled for clearance; it is not the current result.
-See [the recorded and simulated audit](OBSTACLE_AUDIT.md).
+The failed original model was replaced after [further spatial retraining](RETRAINING_V5.md).
+The following clear/blocked cues apply to an enabled experimental model. A
+withheld or unusable model cannot produce clearance cues; its reason is shown
+in the dashboard. The [original audit](OBSTACLE_AUDIT.md) is preserved separately.
 
 Select **Detection** at the top of the dashboard to pause automatic image
 saving and run the installed model on fresh camera frames. **Collection**
@@ -279,16 +277,16 @@ without changing the user's spoken-status preference. Detection music has its
 own checkbox. The speaker's existing two-second Bluetooth warm-up remains, so
 audio is slower than the visual assessment.
 
-The clearance classifier uses a 16 x 28 RGB view plus luminance gradients and
-regularized linear weights. A separate door-position model uses a 12 x 18 crop
-of the upper-left door/sky region, excluding the car and floor. Confirmed closed
-doors stay silent even when the parked-car context changes. Confirmed open doors
-require a matched clearance result for the happy cue; unconfirmed clearance
-produces a possible-obstruction warning. Reference-feature distance rejects
-substantially unfamiliar views. Scores are not calibrated probabilities of safety; small or previously
-unseen obstacles may be missed. This is a fixed-view advisory prototype, trained
-on one daylight session with this car and raised hatch. There is no connection
-to the opener. Do not use this prototype as an automatic door interlock.
+The original 16 x 28 global linear head remains for compatibility and diagnostics.
+The replacement clearance head uses higher-resolution local grayscale/gradient
+features and a small forest. Independent door position uses normalized grayscale
+and gradients from the upper-left door/sky region, excluding the car and floor,
+with its own familiarity gate. Confirmed closed doors remain silent. Confirmed
+open doors require confident clearance for the happy cue; uncertainty produces
+a possible-obstruction warning. Scores are not calibrated probabilities of
+safety, and unseen obstacles can still be missed. This is a fixed-view advisory
+prototype trained on one daylight scene, with no opener connection. Do not use
+it as an automatic door interlock.
 
 Desktop training dependencies: `requirements-training.txt`. The reviewed CSV
 contains `filename,label,split,event_id,notes`; known labels are `closed`,
