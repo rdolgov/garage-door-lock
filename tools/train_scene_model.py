@@ -29,6 +29,8 @@ def main():
     parser.add_argument('--labels', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--scene-id', default='garage-portrait-fixed-view-v1')
+    parser.add_argument('--door-model', type=Path,
+                        help='Optional validated independent door-position JSON head')
     parser.add_argument('--allow-single-event-time-holdout', action='store_true')
     parser.add_argument('--refit-reviewed', action='store_true',
                         help='After development evaluation, fit the deployment model on all reviewed known-class rows')
@@ -92,6 +94,7 @@ def main():
                'cross_split_events': overlapping, 'warnings': warnings,
                'labels_sha256': hashlib.sha256(args.labels.read_bytes()).hexdigest(),
                'regularization_C': regularization, 'validation_log_loss': loss,
+               'normalization': 'Training-split mean/scale retained during deployment refit.',
                'label_review': 'Visual review; owner confirmed raised hatch blocked, shut hatch clear.'}
     payload = {'schema_version': 1, 'feature_schema': FEATURE_SCHEMA, 'classes': list(CLASSES),
                'input': INPUT, 'model_id': 'garage-scene-'+timestamp[:19].replace(':', '').replace('-', ''),
@@ -100,6 +103,12 @@ def main():
                'weights': model.coef_.tolist(), 'bias': model.intercept_.tolist(),
                'references': z.tolist(), 'thresholds': {'min_confidence': .8, 'max_reference_rms': threshold},
                'training': summary}
+    if args.door_model is not None:
+        from door_state import DoorStateClassifier
+        door_payload = json.loads(args.door_model.read_text(encoding='utf-8'))
+        door_head = DoorStateClassifier.from_dict(door_payload)
+        payload['door_model'] = door_payload
+        summary['door_position_head'] = door_head.metadata()
     classifier = LinearSceneClassifier.from_dict(payload)
     results, totals = [], defaultdict(Counter)
     for row in rows:
@@ -118,7 +127,9 @@ def main():
         # explicitly in-sample and must never be reported as test accuracy.
         final_x = np.array([features[r['filename']] for r in selected])
         final_y = np.array([CLASSES.index(r['label']) for r in selected])
-        final_mean, final_scale = final_x.mean(0), np.maximum(final_x.std(0), .1)
+        # The rejection threshold was calibrated in these coordinates. Changing
+        # normalization here would silently change the meaning of that gate.
+        final_mean, final_scale = mean, scale
         final_z = (final_x-final_mean)/final_scale
         final_model = LogisticRegression(C=regularization, class_weight='balanced', max_iter=1000,
                                          solver='lbfgs', random_state=0).fit(final_z, final_y)

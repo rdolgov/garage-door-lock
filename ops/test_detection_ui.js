@@ -84,13 +84,40 @@ test("four door states have distinct text and closed stays silent",async()=>{
 
 test("stale, missing model or inconsistent clear results cannot display clear",async()=>{
   const page=app();
-  for (const overrides of [{frame_age_seconds:6},{frame_age_seconds:null},{can_close:false},
+  for (const overrides of [{frame_age_seconds:3.1},{frame_age_seconds:null},{can_close:false},
     {model:{available:false,error:"Install a model"}}]) {
     await page.show(status("open_clear",overrides));
     assert.equal(page.element("detection-result")["data-state"],"unknown");
     assert.match(page.element("detection-description").textContent,/No happy cue/);
   }
   assert.equal(page.element("detection-error").textContent,"Install a model");
+});
+
+test("unfamiliar obstruction stays red without implying a calibrated safety score",async()=>{
+  const page=app();
+  const note="Possible obstruction; this view differs from training. Check the live view.";
+  await page.show(status("open_blocked",{confidence:.99,decision_basis:"conservative_obstruction",
+    raw_model_state:"unknown",candidate_state:"open_blocked",view_match:false,assessment_note:note}));
+  assert.equal(page.element("detection-state").textContent,"Possible obstruction");
+  assert.equal(page.element("detection-result")["data-state"],"open_blocked");
+  assert.equal(page.element("detection-description").textContent,note);
+  assert.equal(page.element("detection-confidence").textContent,"Clearance not confirmed");
+  assert.doesNotMatch(page.element("detection-audio-status").textContent,/silent/);
+});
+
+test("unknown prominently explains rejection and marks detection as needing attention",async()=>{
+  const page=app();
+  const rejected=status("unknown",{confidence:.99,error:"This view differs from training."});
+  rejected.capture.running=true; // A conflicting collector status must not hide attention.
+  await page.show(rejected);
+  assert.equal(page.element("run-state-text").textContent,"Detection needs attention");
+  assert.equal(page.element("run-state").classes.has("needs-attention"),true);
+  assert.equal(page.element("run-state").classes.has("collecting"),false);
+  assert.match(page.element("detection-description").textContent,/This view differs from training/);
+  assert.equal(page.element("detection-confidence").textContent,"Clearance not confirmed");
+  await page.show(status("closed"));
+  assert.equal(page.element("run-state").classes.has("needs-attention"),false);
+  assert.equal(page.element("run-state-text").textContent,"Detection running");
 });
 
 test("losing the Pi immediately replaces the previous clear assessment",async()=>{

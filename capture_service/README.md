@@ -235,6 +235,10 @@ Manual snapshots remain available in both modes.
 - **Open, appears clear:** three distinct fresh clear frames are required before
   a short original happy motif plays.
 - **Open, blocked:** a short original ominous motif plays on the state change.
+- **Possible obstruction:** a fresh, valid frame appears open but differs from
+  training. Warn conservatively and show "Clearance not confirmed"; this does
+  not claim the model has reliably identified the object. Both blocked and
+  clear open-door candidates can trigger this warning when the view is unfamiliar.
 - **Unknown:** insufficient match, stale/missing video, changed rotation, corrupt
   input or unusable model. No happy cue. It is not permission to close.
 
@@ -244,9 +248,13 @@ without changing the user's spoken-status preference. Detection music has its
 own checkbox. The speaker's existing two-second Bluetooth warm-up remains, so
 audio is slower than the visual assessment.
 
-The classifier uses a 16 x 28 RGB view plus luminance gradients and regularized
-linear weights. Reference-feature distance rejects substantially unfamiliar
-views. Its score is not a calibrated probability of safety; small or previously
+The clearance classifier uses a 16 x 28 RGB view plus luminance gradients and
+regularized linear weights. A separate door-position model uses a 12 x 18 crop
+of the upper-left door/sky region, excluding the car and floor. Confirmed closed
+doors stay silent even when the parked-car context changes. Confirmed open doors
+require a matched clearance result for the happy cue; unconfirmed clearance
+produces a possible-obstruction warning. Reference-feature distance rejects
+substantially unfamiliar views. Scores are not calibrated probabilities of safety; small or previously
 unseen obstacles may be missed. This is a fixed-view advisory prototype, trained
 on one daylight session with this car and raised hatch. There is no connection
 to the opener. Do not use this prototype as an automatic door interlock.
@@ -258,7 +266,7 @@ for ambiguous examples. Preserve independent events across splits. If only one
 closure is available, the explicit time-holdout override records that limitation.
 
 ```sh
-python tools/train_scene_model.py --dataset data/recordings/EXPORT --labels data/recordings/EXPORT/labels.csv --output data/models/PROTOTYPE --allow-single-event-time-holdout --refit-reviewed
+python tools/train_scene_model.py --dataset data/recordings/EXPORT --labels data/recordings/EXPORT/labels.csv --output data/models/PROTOTYPE --allow-single-event-time-holdout --refit-reviewed --door-model data/models/door-state-v1/door-model.json
 ```
 
 Hyperparameters and novelty threshold use validation frames only. Development
@@ -273,6 +281,16 @@ The current deployment model was refit on 78 reviewed frames (22 clear,
 frames rejected as unknown in replay. All source images, labels, weights and
 reports remain in ignored local `data/` directories; reference features contain
 private scene information and must not be committed.
+
+The independent door-position head uses 141 reviewed position labels. Its
+development validation accepted 56/57 correctly and abstained once. A later,
+empty-garage closure and both captured person-obstruction frames also passed
+position checks. These are small development checks, not multi-day safety
+validation. `tools/train_door_state_model.py` reproduces the current reviewed
+batch and its failure-case probes. Class-specific reference gates keep open-door
+foreground variation from weakening closed-door recognition. Both training
+tools freeze the training normalization before calibrating familiarity gates
+and retain it during final refit.
 
 Runtime weights live at `/var/lib/garage-capture/models/active.json`. The detector
 reloads atomically replaced weights every two seconds. `ops/install_scene_model.py`

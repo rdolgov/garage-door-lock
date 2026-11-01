@@ -34,7 +34,11 @@ class DetectionManager:
         self._state = 'unknown'
         self._error = None
         self._confidence = self._reference_rms = self._inference_ms = None
+        self._raw_confidence = None
         self._probabilities = {}
+        self._raw_model_state = self._candidate_state = self._view_match = None
+        self._assessment_note = self._decision_basis = None
+        self._door_state = self._door_confidence = self._door_view_match = None
         self._frame_timestamp = self._last_processed = None
         self._clear_count = 0
         self._generation = 0
@@ -102,10 +106,15 @@ class DetectionManager:
         if self.cues is not None:
             self.cues.close()
 
-    def _unknown_locked(self, message=None):
+    def _unknown_locked(self, message=None, *, preserve_prediction=False):
         self._clear_count = 0
         self._state = 'unknown'
         self._error = message
+        self._assessment_note = self._decision_basis = None
+        if not preserve_prediction:
+            self._raw_model_state = self._candidate_state = self._view_match = None
+            self._door_state = self._door_confidence = self._door_view_match = None
+            self._raw_confidence = self._confidence = None
         if self.cues is not None:
             self.cues.set_state('unknown')
 
@@ -261,12 +270,72 @@ class DetectionManager:
             self._last_processed = self._frame_timestamp = timestamp
             self._inference_ms = elapsed
             self._confidence = prediction['confidence']
+            self._raw_confidence = self._confidence
             self._probabilities = dict(prediction['probabilities'])
             self._reference_rms = prediction['reference_rms']
             state = prediction['state']
+            self._raw_model_state = state
+            self._candidate_state = prediction.get('candidate_state')
+            self._view_match = prediction.get('view_match')
+            self._door_state = prediction.get('door_state')
+            self._door_confidence = prediction.get('door_confidence')
+            self._door_view_match = prediction.get('door_view_match')
+            self._assessment_note = self._decision_basis = None
             if self._clock() - timestamp > MAX_FRAME_AGE:
                 self._unknown_locked('Camera frame became stale during inference.')
                 return
+            # An unfamiliar open-door view can contain a person or other novel
+            # obstruction even when the candidate class is clear. Warn that
+            # clearance is unconfirmed; never bypass the clear acceptance gate.
+            # Keep the raw model rejection visible in status.
+            threshold = getattr(model, 'min_confidence', None)
+            conservative_block = (state == 'unknown'
+                                  and prediction.get('rejection_reason') == 'unfamiliar_view'
+                                  and prediction.get('candidate_state') in ('open_clear', 'open_blocked')
+                                  and prediction.get('view_match') is False
+                                  and isinstance(threshold, (int, float)) and not isinstance(threshold, bool)
+                                  and math.isfinite(threshold) and .5 <= threshold <= 1
+                                  and isinstance(self._confidence, (int, float))
+                                  and not isinstance(self._confidence, bool)
+                                  and math.isfinite(self._confidence)
+                                  and threshold <= self._confidence <= 1)
+            model_error = prediction.get('error')
+            has_door_model = prediction.get('door_model_available') is True
+            door_threshold = prediction.get('door_min_confidence')
+            door_valid = (has_door_model and self._door_state in ('open', 'closed')
+                          and self._door_view_match is True
+                          and prediction.get('rejection_reason') != 'invalid_frame'
+                          and isinstance(door_threshold, (int, float)) and not isinstance(door_threshold, bool)
+                          and math.isfinite(door_threshold) and .5 <= door_threshold <= 1
+                          and isinstance(self._door_confidence, (int, float))
+                          and not isinstance(self._door_confidence, bool)
+                          and math.isfinite(self._door_confidence)
+                          and door_threshold <= self._door_confidence <= 1)
+            if has_door_model:
+                if door_valid and self._door_state == 'closed':
+                    # Door position is independent of parked-vehicle appearance.
+                    state, conservative_block = 'closed', False
+                    self._confidence = self._door_confidence
+                    self._decision_basis = 'door_model'
+                elif door_valid and self._door_state == 'open':
+                    if state not in ('open_clear', 'open_blocked') or self._view_match is not True:
+                        state, conservative_block = 'open_blocked', True
+                elif not conservative_block:
+                    state = 'unknown'
+                    model_error = 'Door position could not be confirmed.'
+            if conservative_block:
+                state = 'open_blocked'
+                if door_valid and self._door_state == 'open' and self._view_match is True:
+                    self._assessment_note = ('Door is open, but clearance cannot be confirmed. '
+                                             'Check the live view.')
+                elif prediction.get('candidate_state') == 'open_clear' or (
+                        door_valid and self._door_state == 'open'):
+                    self._assessment_note = ('Door appears open, but this view differs from training. '
+                                             'Clearance cannot be confirmed.')
+                else:
+                    self._assessment_note = ('Possible obstruction; this view differs from training. '
+                                             'Check the live view.')
+                self._decision_basis = 'conservative_obstruction'
             if state == 'open_clear':
                 self._clear_count += 1
                 if self._clear_count < CLEAR_SAMPLES:
@@ -274,11 +343,15 @@ class DetectionManager:
                     self._error = 'Confirming a clear doorway with fresh frames.'
                 else:
                     self._state, self._error = state, None
+                    self._decision_basis = 'model_match'
             elif state in ('closed', 'open_blocked'):
                 self._clear_count = 0
                 self._state, self._error = state, None
+                if not conservative_block and self._decision_basis is None:
+                    self._decision_basis = 'model_match'
             else:
-                self._unknown_locked(prediction.get('error') or 'Model could not determine the doorway state.')
+                self._unknown_locked(model_error or 'Model could not determine the doorway state.',
+                                     preserve_prediction=prediction.get('rejection_reason') != 'invalid_frame')
             if self.cues is not None:
                 self.cues.set_state(self._state)
 
@@ -310,7 +383,13 @@ class DetectionManager:
             return {'operation_mode': self._mode, 'state': self._state,
                     'can_close': True if self._state == 'open_clear' else
                                  False if self._state == 'open_blocked' else None,
-                    'confidence': self._confidence, 'probabilities': dict(self._probabilities),
+                    'confidence': self._confidence, 'raw_confidence': self._raw_confidence,
+                    'probabilities': dict(self._probabilities),
+                    'raw_model_state': self._raw_model_state, 'candidate_state': self._candidate_state,
+                    'view_match': self._view_match, 'assessment_note': self._assessment_note,
+                    'decision_basis': self._decision_basis,
+                    'door_state': self._door_state, 'door_confidence': self._door_confidence,
+                    'door_view_match': self._door_view_match,
                     'reference_rms': self._reference_rms, 'frame_age_seconds': age,
                     'frame_timestamp': datetime.fromtimestamp(self._frame_timestamp, timezone.utc).isoformat()
                     if self._frame_timestamp is not None else None,

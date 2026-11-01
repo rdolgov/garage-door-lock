@@ -12,6 +12,11 @@ cue), **open and blocked** (short danger cue), and **unknown** (silent, never a
 clear indication). The model is a prototype for this camera position, parked
 car and raised hatch. Night lighting, other vehicles, people, bikes and arbitrary
 obstacles are not validated. A model score is not a probability of safety.
+An unfamiliar view that still appears to show an open door triggers a
+**possible obstruction** warning. It cannot produce a happy clearance cue.
+Door position is recognized separately from clearance, using an upper-left
+image region that excludes the car and floor. Removing the car therefore does
+not invalidate a matched closed-door result.
 
 ## Camera collector
 

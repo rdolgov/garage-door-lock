@@ -28,6 +28,46 @@ def model_payload():
 
 
 class ClassifierTests(unittest.TestCase):
+    def test_optional_embedded_head_loads_with_detached_metadata_and_legacy_still_works(self):
+        from door_state import FEATURE_SCHEMA as DOOR_SCHEMA, FEATURE_COUNT as DOOR_FEATURES, ROI, extract_door_features
+        payload = model_payload()
+        self.assertFalse(LinearSceneClassifier.from_dict(payload).metadata()['door_model']['available'])
+        reference = extract_door_features(jpeg()).tolist()
+        payload['door_model'] = {
+            'schema_version': 1, 'feature_schema': DOOR_SCHEMA, 'classes': ['closed', 'open'],
+            'input': dict(INPUT), 'roi': list(ROI), 'mean': [0.] * DOOR_FEATURES,
+            'scale': [1.] * DOOR_FEATURES, 'weights': [0.] * DOOR_FEATURES, 'bias': -8.,
+            'references': [reference, reference], 'reference_labels': [0, 1],
+            'thresholds': {'min_confidence': .9, 'max_reference_rms_by_class': {'closed': .1, 'open': .1}},
+            'model_id': 'fixture-door', 'trained_at': '2026-11-01T00:00:00Z', 'training': {}}
+        classifier = LinearSceneClassifier.from_dict(payload)
+        self.assertTrue(classifier.metadata()['door_model']['available'])
+        result = classifier.predict(jpeg(), rotation_degrees=90)
+        self.assertTrue(result['door_model_available'])
+        self.assertEqual(result['door_state'], 'closed')
+        self.assertGreater(result['door_confidence'], .99)
+        self.assertTrue(result['door_view_match'])
+
+    def test_optional_door_head_gets_only_valid_calibrated_frames(self):
+        class FakeDoor:
+            min_confidence = .9
+            calls = 0
+            def predict(self, data, *, rotation_degrees):
+                self.calls += 1
+                return {'state': 'closed', 'confidence': .99, 'view_match': True}
+        classifier = LinearSceneClassifier.from_dict(model_payload())
+        classifier.door_model = FakeDoor()
+        result = classifier.predict(jpeg(), rotation_degrees=90)
+        self.assertEqual(result['door_state'], 'closed')
+        self.assertTrue(result['door_view_match'])
+        self.assertEqual(result['door_confidence'], .99)
+        for data, rotation in [(jpeg(), 270), (jpeg(size=(1280, 720)), 90), (b'invalid', 90)]:
+            result = classifier.predict(data, rotation_degrees=rotation)
+            self.assertEqual(result['state'], 'unknown')
+            self.assertEqual(result['door_state'], 'unknown')
+            self.assertIsNone(result['door_confidence'])
+        self.assertEqual(classifier.door_model.calls, 1)
+
     def test_features_deterministic_shape_and_color_gradient_layout(self):
         features = extract_features(jpeg())
         self.assertEqual(features.shape, (FEATURE_COUNT,))
@@ -39,6 +79,9 @@ class ClassifierTests(unittest.TestCase):
         result = classifier.predict(jpeg(), rotation_degrees=90)
         self.assertEqual(result['state'], 'open_clear')
         self.assertGreater(result['confidence'], .99)
+        self.assertEqual(result['candidate_state'], 'open_clear')
+        self.assertIs(result['view_match'], True)
+        self.assertIsNone(result['rejection_reason'])
         self.assertAlmostEqual(sum(result['probabilities'].values()), 1.)
         self.assertEqual(classifier.predict(jpeg((255, 0, 0)), rotation_degrees=90)['state'], 'unknown')
 
@@ -49,6 +92,18 @@ class ClassifierTests(unittest.TestCase):
             self.assertEqual(result['state'], 'unknown')
             self.assertIsNone(result['confidence'])
             self.assertTrue(result['error'])
+            self.assertIsNone(result['candidate_state'])
+            self.assertIs(result['view_match'], False)
+            self.assertEqual(result['rejection_reason'], 'invalid_frame')
+
+    def test_unfamiliar_view_retains_candidate_without_accepting_it(self):
+        payload = model_payload()
+        payload['bias'] = [0., 0., 8.]
+        result = LinearSceneClassifier.from_dict(payload).predict(jpeg((255, 0, 0)), rotation_degrees=90)
+        self.assertEqual(result['state'], 'unknown')
+        self.assertEqual(result['candidate_state'], 'open_blocked')
+        self.assertIs(result['view_match'], False)
+        self.assertEqual(result['rejection_reason'], 'unfamiliar_view')
 
     def test_low_confidence_abstains(self):
         payload = model_payload()

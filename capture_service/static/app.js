@@ -132,11 +132,14 @@
       "Save examples for training. Switching to Detection pauses collection and starts the installed model.";
     const finite = value => typeof value === "number" && Number.isFinite(value);
     const stale = !state.ready || data.camera?.connected !== true ||
-      !finite(detector?.frame_age_seconds) || detector.frame_age_seconds < 0 || detector.frame_age_seconds > 5;
+      !finite(detector?.frame_age_seconds) || detector.frame_age_seconds < 0 || detector.frame_age_seconds > 3;
     const known = detector?.state === "closed" ||
       (detector?.state === "open_clear" && detector.can_close === true) ||
       (detector?.state === "open_blocked" && detector.can_close === false);
     const effective = detecting && !stale && known && detector.model?.available === true ? detector.state : "unknown";
+    const conservative = effective === "open_blocked" && detector.decision_basis === "conservative_obstruction";
+    const assessmentNote = typeof detector?.assessment_note === "string" ? detector.assessment_note : "";
+    const assessmentError = typeof detector?.error === "string" ? detector.error : "";
     const states = {
       closed:["—", "Door closed", "No closing assessment is needed. Detection music is silent."],
       open_clear:["✓", "Open · appears clear", "The model recognizes the clear view. A happy cue plays when this state changes."],
@@ -145,13 +148,16 @@
     };
     const [symbol, title, description] = states[effective];
     $("detection-result").setAttribute("data-state", effective);
+    $("detection-result").setAttribute("data-active", String(detecting && state.ready));
     $("detection-symbol").textContent = symbol;
     $("detection-label").textContent = detecting ? "LIVE DOOR ASSESSMENT" : "DOOR ASSESSMENT";
-    $("detection-state").textContent = !state.ready ? "Pi disconnected" : !detector ? "Detection unavailable" : !detecting ? "Collection mode" : title;
+    $("detection-state").textContent = !state.ready ? "Pi disconnected" : !detector ? "Detection unavailable" : !detecting ? "Collection mode" : conservative ? "Possible obstruction" : title;
     $("detection-description").textContent = !state.ready ? "Waiting to reconnect. The last assessment is no longer current." : !detector ?
       "The collection controls and saved images remain available." : !detecting ?
-      "The model is idle. Select Detection when you want live assessments and music cues." : description;
-    $("detection-confidence").textContent = detecting && !stale && finite(detector?.confidence) ?
+      "The model is idle. Select Detection when you want live assessments and music cues." : conservative ?
+      assessmentNote || "Possible obstruction; this view differs from training. Check the live view." : effective === "unknown" ?
+      `${assessmentNote || assessmentError || "The model cannot confidently assess this view."} Clearance is not confirmed. No happy cue will play.` : assessmentNote || description;
+    $("detection-confidence").textContent = detecting && state.ready && (effective === "unknown" || conservative) ? "Clearance not confirmed" : detecting && !stale && finite(detector?.confidence) ?
       `Model score ${Math.round(100*Math.max(0, Math.min(1, detector.confidence)))}%` : "Model score —";
     const age = finite(detector?.frame_age_seconds) ? `Frame ${Math.max(0,detector.frame_age_seconds).toFixed(1)}s old` : "Waiting for a frame";
     $("detection-timing").textContent = !state.ready ? "No current connection" : !detecting ? "Detection idle" :
@@ -169,8 +175,10 @@
     $("detection-audio-status").textContent = audio.error ? `Music unavailable: ${audio.error}` : !detector?.audio_enabled ?
       "Detection music is muted." : !detecting ? "Music starts with Detection. Closed and unknown views stay silent." :
       effective === "closed" ? "Door closed · music silent." : effective === "unknown" ? "Unknown view · music silent." :
-      audio.busy ? "Playing a short state-change cue…" : "Short happy or danger cues on state changes. Closed stays silent.";
+      audio.busy ? "Playing a short state-change cue…" : effective === "open_blocked" ?
+      "Danger cue on obstruction state changes. Check the live view." : "Happy cue on clear state changes. Closed stays silent.";
     $("detection-audio-status").classList.toggle("speaker-error", Boolean(audio.error));
+    return effective;
   }
   function setPreviewAspect(width, height) {
     const w = Number(width), h = Number(height);
@@ -188,9 +196,11 @@
     $("connection-status").lastChild.textContent = "Pi connected";
     const running = Boolean(capture.running), connected = Boolean(camera.connected);
     const detecting = data.detection?.operation_mode === "detect";
-    $("run-state").classList.toggle("collecting", (running || detecting) && connected);
+    const assessment = renderDetection(data), needsAttention = detecting && assessment === "unknown";
+    $("run-state").classList.toggle("collecting", (detecting ? !needsAttention : running) && connected);
+    $("run-state").classList.toggle("needs-attention", needsAttention && connected);
     $("run-state").classList.toggle("unavailable", !connected);
-    $("run-state-text").textContent = !connected ? (running || detecting ? "Waiting for camera" : "Camera unavailable") : detecting ? "Detection running" : running ? "Collecting images" : "Preview only";
+    $("run-state-text").textContent = !connected ? (running || detecting ? "Waiting for camera" : "Camera unavailable") : needsAttention ? "Detection needs attention" : detecting ? "Detection running" : running ? "Collecting images" : "Preview only";
     $("camera-description").textContent = camera.width && camera.height ? `NexiGo camera · ${camera.width} × ${camera.height} · ${camera.height > camera.width ? "Portrait" : "Landscape"}` : connected ? "NexiGo camera connected" : "Waiting for a camera connection";
     setPreviewAspect(camera.width, camera.height);
     $("preview-mode").textContent = detecting ? "Detection on · not saving" : running ? "Collection on" : "Preview only · not saving";
@@ -224,7 +234,6 @@
     $("storage-meter").setAttribute("aria-valuenow", String(Math.round(percent)));
     $("storage-meter").classList.toggle("warning", percent >= 85);
     $("storage-free").textContent = storage.free_bytes !== undefined ? `${bytes(storage.free_bytes)} available on the Pi` : "Storage information unavailable";
-    renderDetection(data);
     if (!state.settingsLoaded || !state.dirty) applyFormSettings(data.settings || capture);
     updateControls();
   }
@@ -249,6 +258,7 @@
           $("connection-error").textContent = error.message;
           $("connection-error").hidden = false;
           $("run-state").classList.remove("collecting");
+          $("run-state").classList.remove("needs-attention");
           $("run-state").classList.add("unavailable");
           $("run-state-text").textContent = "Pi disconnected";
           $("connection-status").classList.remove("connected");

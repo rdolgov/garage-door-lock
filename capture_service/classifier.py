@@ -83,6 +83,10 @@ class LinearSceneClassifier:
                 raise ValueError('Invalid model threshold '+key+'.')
         result.min_confidence = float(thresholds['min_confidence'])
         result.max_reference_rms = float(thresholds['max_reference_rms'])
+        result.door_model = None
+        if 'door_model' in payload:
+            from door_state import DoorStateClassifier
+            result.door_model = DoorStateClassifier.from_dict(payload['door_model'])
         for key in ('model_id', 'trained_at', 'scene_id'):
             if not isinstance(payload.get(key), str) or not 1 <= len(payload[key]) <= 200:
                 raise ValueError('Model requires a short '+key+'.')
@@ -96,7 +100,9 @@ class LinearSceneClassifier:
         result._metadata.update({'available': True, 'schema_version': 1,
                                  'feature_schema': FEATURE_SCHEMA, 'classes': list(CLASSES),
                                  'input': dict(INPUT), 'training': training,
-                                 'thresholds': dict(thresholds), 'error': None})
+                                 'thresholds': dict(thresholds), 'error': None,
+                                 'door_model': result.door_model.metadata() if result.door_model is not None
+                                 else {'available': False}})
         return result
 
     def metadata(self):
@@ -104,13 +110,24 @@ class LinearSceneClassifier:
         return json.loads(json.dumps(self._metadata))
 
     def predict(self, jpeg, *, rotation_degrees):
+        door = {'door_model_available': self.door_model is not None,
+                'door_state': 'unknown' if self.door_model is not None else None,
+                'door_confidence': None, 'door_view_match': False,
+                'door_min_confidence': self.door_model.min_confidence if self.door_model is not None else None}
         if type(rotation_degrees) is not int or rotation_degrees != INPUT['rotation_degrees']:
-            return {'state': 'unknown', 'confidence': None, 'probabilities': {},
-                    'reference_rms': None, 'error': 'Camera rotation differs from model calibration.'}
+            return {**door, 'state': 'unknown', 'confidence': None, 'probabilities': {},
+                    'reference_rms': None, 'candidate_state': None, 'view_match': False,
+                    'rejection_reason': 'invalid_frame',
+                    'error': 'Camera rotation differs from model calibration.'}
         try:
             with Image.open(BytesIO(jpeg)) as image:
                 if image.size != (INPUT['width'], INPUT['height']):
                     raise ValueError('Camera dimensions differ from model calibration.')
+            if self.door_model is not None:
+                door_prediction = self.door_model.predict(jpeg, rotation_degrees=rotation_degrees)
+                door.update(door_state=door_prediction['state'],
+                            door_confidence=door_prediction['confidence'],
+                            door_view_match=door_prediction['view_match'])
             z = (extract_features(jpeg) - self.mean) / self.scale
             with np.errstate(over='raise', invalid='raise'):
                 logits = self.weights @ z + self.bias
@@ -123,13 +140,24 @@ class LinearSceneClassifier:
             confidence = float(probabilities[index])
             error = None
             state = CLASSES[index]
+            candidate_state = state
+            view_match = distance <= self.max_reference_rms
+            rejection_reason = None
             if distance > self.max_reference_rms:
                 state, error = 'unknown', 'View differs from the calibrated training examples.'
+                rejection_reason = 'unfamiliar_view'
             elif confidence < self.min_confidence:
                 state, error = 'unknown', 'Model confidence is below the acceptance threshold.'
-            return {'state': state, 'confidence': confidence,
+                rejection_reason = 'low_confidence'
+            return {**door, 'state': state, 'confidence': confidence,
                     'probabilities': dict(zip(CLASSES, map(float, probabilities))),
-                    'reference_rms': distance, 'error': error}
+                    'reference_rms': distance, 'error': error, 'candidate_state': candidate_state,
+                    'view_match': view_match, 'rejection_reason': rejection_reason}
         except (ValueError, OSError, FloatingPointError, Image.DecompressionBombError) as exc:
-            return {'state': 'unknown', 'confidence': None, 'probabilities': {},
-                    'reference_rms': None, 'error': str(exc)[:300] or 'Invalid camera frame.'}
+            # Neither head can make a claim from an invalid/corrupt input.
+            door.update(door_state='unknown' if self.door_model is not None else None,
+                        door_confidence=None, door_view_match=False)
+            return {**door, 'state': 'unknown', 'confidence': None, 'probabilities': {},
+                    'reference_rms': None, 'candidate_state': None, 'view_match': False,
+                    'rejection_reason': 'invalid_frame',
+                    'error': str(exc)[:300] or 'Invalid camera frame.'}

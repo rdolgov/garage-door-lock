@@ -60,12 +60,28 @@ class FakeCues:
 class FakeModel:
     state = 'open_clear'
     callback = None
+    min_confidence = .8
+    confidence = .99
+    candidate_state = None
+    view_match = True
+    rejection_reason = None
+    door_model_available = False
+    door_state = None
+    door_confidence = None
+    door_view_match = False
+    door_min_confidence = .9
 
     def predict(self, data, *, rotation_degrees):
         if self.callback:
             self.callback()
-        return {'state': self.state, 'confidence': .99, 'probabilities': {self.state: .99},
-                'reference_rms': .01, 'error': 'Uncertain view' if self.state == 'unknown' else None}
+        return {'state': self.state, 'confidence': self.confidence,
+                'probabilities': {self.state: self.confidence},
+                'reference_rms': .01, 'error': 'Uncertain view' if self.state == 'unknown' else None,
+                'candidate_state': self.candidate_state or self.state,
+                'view_match': self.view_match, 'rejection_reason': self.rejection_reason,
+                'door_model_available': self.door_model_available, 'door_state': self.door_state,
+                'door_confidence': self.door_confidence, 'door_view_match': self.door_view_match,
+                'door_min_confidence': self.door_min_confidence}
 
     def metadata(self):
         return {'available': True, 'model_id': 'fixture'}
@@ -226,6 +242,158 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual(status['operation_mode'], 'collect')
         self.assertEqual(status['state'], 'unknown')
         self.assertTrue(self.manager.running)
+
+    def test_high_confidence_unfamiliar_blocked_candidate_warns_with_explicit_uncertainty(self):
+        self.detector.set_mode('detect')
+        self.model.state, self.model.candidate_state = 'unknown', 'open_blocked'
+        self.model.view_match, self.model.rejection_reason = False, 'unfamiliar_view'
+        status = self.fresh()
+        self.assertEqual(status['state'], 'open_blocked')
+        self.assertIs(status['can_close'], False)
+        self.assertEqual(status['raw_model_state'], 'unknown')
+        self.assertEqual(status['candidate_state'], 'open_blocked')
+        self.assertIs(status['view_match'], False)
+        self.assertEqual(status['decision_basis'], 'conservative_obstruction')
+        self.assertIn('Possible obstruction', status['assessment_note'])
+        self.assertEqual(self.cues.states[-1], 'open_blocked')
+        self.now += 4
+        stale = self.detector.status()
+        for field in ('assessment_note', 'decision_basis', 'candidate_state', 'raw_model_state', 'view_match'):
+            self.assertIsNone(stale[field])
+        self.assertIsNone(stale['can_close'])
+
+    def test_unfamiliar_clear_candidate_warns_clearance_unconfirmed_and_never_plays_happy(self):
+        self.detector.set_mode('detect')
+        self.model.state, self.model.candidate_state = 'unknown', 'open_clear'
+        self.model.view_match, self.model.rejection_reason = False, 'unfamiliar_view'
+        for _ in range(3):
+            status = self.fresh()
+        self.assertEqual(status['state'], 'open_blocked')
+        self.assertIs(status['can_close'], False)
+        self.assertEqual(status['raw_model_state'], 'unknown')
+        self.assertEqual(status['candidate_state'], 'open_clear')
+        self.assertIs(status['view_match'], False)
+        self.assertEqual(status['decision_basis'], 'conservative_obstruction')
+        self.assertIn('Clearance cannot be confirmed.', status['assessment_note'])
+        self.assertEqual(self.cues.states[-1], 'open_blocked')
+        self.assertNotIn('open_clear', self.cues.states)
+
+    def test_unfamiliar_closed_candidate_remains_unknown_silent(self):
+        self.detector.set_mode('detect')
+        self.model.state, self.model.candidate_state = 'unknown', 'closed'
+        self.model.view_match, self.model.rejection_reason = False, 'unfamiliar_view'
+        status = self.fresh()
+        self.assertEqual(status['state'], 'unknown')
+        self.assertIsNone(status['can_close'])
+        self.assertIsNone(status['assessment_note'])
+        self.assertNotIn('open_blocked', self.cues.states)
+        self.assertNotIn('closed', self.cues.states)
+
+    def test_low_confidence_unfamiliar_blocked_and_invalid_frames_stay_unknown(self):
+        self.detector.set_mode('detect')
+        self.model.state, self.model.candidate_state = 'unknown', 'open_blocked'
+        self.model.view_match, self.model.rejection_reason = False, 'unfamiliar_view'
+        self.model.confidence = .79
+        for candidate in ('open_clear', 'open_blocked'):
+            self.model.candidate_state = candidate
+            self.assertEqual(self.fresh()['state'], 'unknown')
+        self.model.confidence, self.model.rejection_reason = .99, 'invalid_frame'
+        status = self.fresh()
+        self.assertEqual(status['state'], 'unknown')
+        self.assertIsNone(status['candidate_state'])
+        self.assertIsNone(status['can_close'])
+        self.assertNotIn('open_blocked', self.cues.states)
+
+    def test_matched_closed_stays_silent_and_normal_blocked_has_no_uncertainty_note(self):
+        self.detector.set_mode('detect')
+        for state in ('open_blocked', 'closed'):
+            self.model.state = state
+            status = self.fresh()
+            self.assertEqual(status['state'], state)
+            self.assertEqual(status['decision_basis'], 'model_match')
+            self.assertIsNone(status['assessment_note'])
+        self.assertEqual(self.cues.states[-1], 'closed')
+
+    def enable_door_head(self, state):
+        self.model.door_model_available = True
+        self.model.door_state = state
+        self.model.door_confidence = .99
+        self.model.door_view_match = True
+
+    def test_independent_closed_head_overrides_full_scene_ood_empty_garage(self):
+        self.detector.set_mode('detect')
+        self.enable_door_head('closed')
+        self.model.state, self.model.candidate_state = 'unknown', 'closed'
+        self.model.view_match, self.model.rejection_reason = False, 'unfamiliar_view'
+        self.model.confidence = .61
+        status = self.fresh()
+        self.assertEqual(status['state'], 'closed')
+        self.assertEqual(status['raw_model_state'], 'unknown')
+        self.assertEqual(status['door_state'], 'closed')
+        self.assertEqual(status['decision_basis'], 'door_model')
+        self.assertEqual(status['confidence'], .99)
+        self.assertEqual(status['raw_confidence'], .61)
+        self.assertIsNone(status['can_close'])
+        self.assertIsNone(status['assessment_note'])
+        self.assertEqual(self.cues.states[-1], 'closed')
+
+    def test_independent_open_head_prevents_false_silent_full_scene_closed(self):
+        self.detector.set_mode('detect')
+        self.enable_door_head('open')
+        self.model.state = 'closed'
+        status = self.fresh()
+        self.assertEqual(status['state'], 'open_blocked')
+        self.assertEqual(status['raw_model_state'], 'closed')
+        self.assertEqual(status['door_state'], 'open')
+        self.assertIs(status['can_close'], False)
+        self.assertEqual(status['decision_basis'], 'conservative_obstruction')
+        self.assertIn('clearance cannot be confirmed', status['assessment_note'])
+        self.assertNotIn('closed', self.cues.states)
+
+    def test_open_head_warns_when_clearance_is_low_confidence_or_unfamiliar(self):
+        self.detector.set_mode('detect')
+        self.enable_door_head('open')
+        self.model.state, self.model.candidate_state, self.model.confidence = 'unknown', 'closed', .6
+        for reason, matched in [('low_confidence', True), ('unfamiliar_view', False)]:
+            self.model.rejection_reason, self.model.view_match = reason, matched
+            status = self.fresh()
+            self.assertEqual(status['state'], 'open_blocked')
+            self.assertIs(status['can_close'], False)
+            self.assertEqual(status['decision_basis'], 'conservative_obstruction')
+
+    def test_unknown_or_unmatched_head_never_accepts_full_scene_clear(self):
+        self.detector.set_mode('detect')
+        self.enable_door_head('unknown')
+        for _ in range(3):
+            self.assertIsNone(self.fresh()['can_close'])
+        self.model.door_state, self.model.door_confidence = 'open', .8
+        self.assertEqual(self.fresh()['state'], 'unknown')
+        self.model.door_confidence, self.model.door_view_match = .99, False
+        self.assertEqual(self.fresh()['state'], 'unknown')
+        self.assertNotIn('open_clear', self.cues.states)
+
+    def test_open_head_matched_clear_still_requires_three_and_stale_clears_head(self):
+        self.detector.set_mode('detect')
+        self.enable_door_head('open')
+        for _ in range(2):
+            self.assertEqual(self.fresh()['state'], 'unknown')
+        self.assertTrue(self.fresh()['can_close'])
+        self.now += 4
+        status = self.detector.status()
+        self.assertEqual(status['state'], 'unknown')
+        for field in ('door_state', 'door_confidence', 'door_view_match'):
+            self.assertIsNone(status[field])
+
+    def test_invalid_frame_cannot_be_overridden_by_open_or_closed_head(self):
+        self.detector.set_mode('detect')
+        self.model.state, self.model.candidate_state = 'unknown', 'closed'
+        self.model.rejection_reason = 'invalid_frame'
+        for state in ('open', 'closed'):
+            self.enable_door_head(state)
+            status = self.fresh()
+            self.assertEqual(status['state'], 'unknown')
+            self.assertIsNone(status['can_close'])
+            self.assertIsNone(status['door_state'])
 
 
 class DetectionHTTPTests(unittest.TestCase):

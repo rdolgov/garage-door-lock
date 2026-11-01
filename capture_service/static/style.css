@@ -45,6 +45,10 @@ dialog.portrait-dialog{width:min(620px,calc(100vw - 32px))}
 .detection-result[data-state="open_clear"]{background:#f0f8f3;--result-bg:#d9ede1;--result-ink:#23704d;border-color:#d9eadd}
 .detection-result[data-state="open_blocked"]{background:#fff2ef;--result-bg:#f5dad3;--result-ink:#a33e31;border-color:#f0d7cf}
 .detection-result[data-state="closed"]{background:#f0f5fc;--result-bg:#dee9f8;--result-ink:#3c6091;border-color:#dfe7f1}
+.detection-result[data-state="unknown"][data-active="true"]{background:#fff8e9;--result-bg:#f6e7bf;--result-ink:#8a5c13;border-color:#eddfbd}
+.detection-result[data-state="unknown"][data-active="true"] .detection-copy p:last-child{color:#80602b;font-size:12px;font-weight:550}
+.state-pill.needs-attention{background:#fff8e9;border-color:#eadbb6;color:#8a5c13}
+.state-pill.needs-attention .state-dot{background:#b78024;box-shadow:0 0 0 3px #b7802416}
 .detection-details{display:flex;justify-content:space-between;gap:28px;padding:15px 22px 17px}
 .detection-details>div:first-child{flex:1;min-width:0}
 .detection-details .subtle{font-size:10px;margin:0;overflow-wrap:anywhere}
