@@ -1,0 +1,113 @@
+{
+  "project_sha256": "d590a7ffc57ecf42c52d61e4827b09be591009b2379320c737d551e47f198af0",
+  "gcode_sha256": "fc3e1547231f1a15b4e323e0e400cf7479b5b03447d2c27e60a405b8820ce314",
+  "native_result": {
+    "error_string": "Success.",
+    "export_time": 711,
+    "layer_height": 0.20000000298023224,
+    "plate_index": 0,
+    "prepare_time": 27,
+    "return_code": 0,
+    "sliced_plates": [
+      {
+        "feature_type_times": {
+          "Bottom surface": 187.83642578125,
+          "Bridge": 294.83392333984375,
+          "Custom": 284.34576416015625,
+          "Flush": 29.0,
+          "Gap infill": 89.01403045654297,
+          "Inner wall": 3557.260986328125,
+          "Internal solid infill": 505.5404052734375,
+          "Outer wall": 1378.207763671875,
+          "Overhang wall": 79.28331756591797,
+          "Sparse infill": 6744.869140625,
+          "Support": 639.309326171875,
+          "Support interface": 36.73770523071289,
+          "Top surface": 171.4097442626953,
+          "Travel": 1589.4417724609375,
+          "Undefined": 1584.725830078125
+        },
+        "filament_change_times": 0,
+        "filaments": [
+          {
+            "filament_id": "GFA00",
+            "id": 1,
+            "main_used_g": 148.05055236816406,
+            "total_used_g": 148.05055236816406
+          }
+        ],
+        "generate_support_material_time": 437,
+        "id": 1,
+        "infill_time": 253,
+        "layer_filament_change": 0,
+        "main_predication": 15241.8310546875,
+        "make_perimeters_time": 95,
+        "obj_cached_cnt": 0,
+        "objects": [
+          {
+            "bbox": {
+              "depth": 100.45584106445312,
+              "height": 45.0,
+              "width": 199.0,
+              "x": 28.5,
+              "y": 38.044158935546875,
+              "z": 0.0
+            },
+            "id": 5,
+            "name": "nexigo_arm.stl",
+            "triangle_count": 4636
+          },
+          {
+            "bbox": {
+              "depth": 37.19999694824219,
+              "height": 65.0,
+              "width": 110.0,
+              "x": 73.0,
+              "y": 181.3000030517578,
+              "z": 0.0
+            },
+            "id": 9,
+            "name": "nexigo_clip50.stl",
+            "triangle_count": 7598
+          }
+        ],
+        "sliced_time": 2823,
+        "sliced_time_with_cache": 1827,
+        "total_predication": 15579.4609375,
+        "triangle_count": 12234,
+        "warning_message": ""
+      }
+    ],
+    "sparse_infill_density": 40.0,
+    "upward_compatible_machine": [
+      "Bambu Lab A1 0.4 nozzle",
+      "Bambu Lab P2S 0.4 nozzle",
+      "Bambu Lab H2S 0.4 nozzle",
+      "Bambu Lab H2D 0.4 nozzle",
+      "Bambu Lab H2D Pro 0.4 nozzle",
+      "Bambu Lab H2C 0.4 nozzle",
+      "Bambu Lab A2L 0.4 nozzle"
+    ],
+    "wall_loops": 5
+  },
+  "gcode_matches_native_archive_and_md5": true,
+  "indexed_parts": [
+    {
+      "part": "nexigo_arm.stl",
+      "raw_indexed_watertight": true,
+      "body_count": 1,
+      "vertices": 2306,
+      "triangles": 4636
+    },
+    {
+      "part": "nexigo_clip50.stl",
+      "raw_indexed_watertight": true,
+      "body_count": 1,
+      "vertices": 3793,
+      "triangles": 7598
+    }
+  ],
+  "cad_geometry_changed": false,
+  "snapshot_note": "Onlyexactvertexindexsharingchanged;primarySTEP/STLgeometryandvisibleCADunchanged.",
+  "all_checks_passed": true
+}

@@ -1,7 +1,7 @@
 {
-  "created_at_utc": "2026-10-31T21:18:43.882867+00:00",
+  "created_at_utc": "2026-11-01T20:20:08.107840+00:00",
   "project": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-remaining\\camera-mount-remaining-X2D-PLA.3mf",
-  "project_sha256": "daf1acd4a348da81ace6b527e87a8c9ef326ee7ebf338d3e472aa12090a3ef12",
+  "project_sha256": "d590a7ffc57ecf42c52d61e4827b09be591009b2379320c737d551e47f198af0",
   "template": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-fit-b14\\camera-fit-b14-X2D-PLA.3mf",
   "template_sha256": "7e12fd719b303bdfae5dee3db1582d81d365bb7e09fa0b70743a887d5faa29d7",
   "native_process_source_chain": [
@@ -214,5 +214,8 @@
     "Stale thumbnails intentionally removed; native UI can regenerate them on save."
   ],
   "uploaded": false,
-  "print_started": false
+  "print_started": false,
+  "native_slice_review_pending": false,
+  "native_slice_success": true,
+  "native_slice_report": "reports/indexed-native-slice-qa.json"
 }

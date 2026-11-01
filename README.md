@@ -55,9 +55,11 @@ its side. The portrait camera socket sits nominally **100 mm past the end of
 the 110 mm back plate**, aimed perpendicular to that plate's long axis and
 downward. The earlier landscape carrier's socket position is 75 mm past the end.
 
-- [Portrait-carrier print project](print/camera-mount-portrait/portrait-platform-X2D-PLA.3mf):
+- [Portrait-carrier v2 print project](print/camera-mount-portrait/portrait-platform-v2-X2D-PLA.3mf):
   one replacement carrier, using the same M5 tilt hardware. Print this instead
-  of the landscape camera platform when mounting the camera sideways.
+  of the landscape camera platform when mounting the camera sideways. Revision 2
+  opens the full M5 passage and fixes the native mesh export so slicing retains
+  the bolt hole.
 - [Clip-and-arm print project](print/camera-mount-remaining/camera-mount-remaining-X2D-PLA.3mf):
   the full rail clip and side arm together, with their receiver, adapter and tilt
   fork integrated. These parts work with either camera carrier.
@@ -92,3 +94,12 @@ not by itself provision the CAD skill's command-line tools or viewer.
 Runtime captures, credentials, caches and machine-specific review/export
 archives stay local. Authored software, setup scripts, design sources and
 printable STEP/STL/3MF artifacts are retained in the repository.
+
+Check native print-mesh exports with the CAD dependencies installed:
+
+```sh
+python -m unittest discover -s print -p 'test_native_mesh.py' -v
+```
+
+These regression checks verify shared 3MF vertex indices, a closed indexed
+mesh and an open bolt bore without silently repairing the exported mesh.

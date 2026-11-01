@@ -1,5 +1,5 @@
 {
-  "created_at_utc": "2026-10-31T21:45:27.241269+00:00",
+  "created_at_utc": "2026-11-01T20:23:41.757755+00:00",
   "command": [
     "C:\\Program Files\\Bambu Studio\\bambu-studio.exe",
     "--slice",
@@ -9,13 +9,13 @@
     "--debug",
     "2",
     "--outputdir",
-    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-portrait\\slice-check",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-portrait\\slice-check-v2",
     "--export-3mf",
-    "portrait-platform-sliced.3mf",
-    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-portrait\\portrait-platform-X2D-PLA.3mf"
+    "portrait-platform-v2-sliced.3mf",
+    "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-portrait\\portrait-platform-v2-X2D-PLA.3mf"
   ],
-  "project_sha256": "f6cf6ad17fae9260ceb2a6f99551afe7acdcae2bde6960acfdec51f689e98881",
-  "source_sha256": "dbcd049e2b074d7cc4638a170f94f981de125ecc82973cf063248ce9a0257d06",
+  "project_sha256": "d4085b4b24d9287f3d72d28b9ce641c8a95096cf6fc15f352e11287120efd2a0",
+  "source_sha256": "d4f3bf1fdb9ca015c40a6e8e82e4c99ed10bfca051d7a0e78464c989c3523be7",
   "profile": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-portrait\\native-profile.json",
   "executed": true,
   "printer_actions": "None; local slicer only."

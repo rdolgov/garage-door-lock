@@ -1,13 +1,13 @@
 {
-  "created_at_utc": "2026-10-31T21:45:26.950663+00:00",
+  "created_at_utc": "2026-11-01T20:23:41.463755+00:00",
   "source": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\portrait_platform.stl",
-  "source_sha256": "dbcd049e2b074d7cc4638a170f94f981de125ecc82973cf063248ce9a0257d06",
-  "project": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-portrait\\portrait-platform-X2D-PLA.3mf",
-  "project_sha256": "f6cf6ad17fae9260ceb2a6f99551afe7acdcae2bde6960acfdec51f689e98881",
+  "source_sha256": "d4f3bf1fdb9ca015c40a6e8e82e4c99ed10bfca051d7a0e78464c989c3523be7",
+  "project": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-portrait\\portrait-platform-v2-X2D-PLA.3mf",
+  "project_sha256": "d4085b4b24d9287f3d72d28b9ce641c8a95096cf6fc15f352e11287120efd2a0",
   "template": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-remaining\\camera-mount-remaining-X2D-PLA.3mf",
-  "template_sha256": "daf1acd4a348da81ace6b527e87a8c9ef326ee7ebf338d3e472aa12090a3ef12",
+  "template_sha256": "d590a7ffc57ecf42c52d61e4827b09be591009b2379320c737d551e47f198af0",
   "quantity": 1,
-  "triangle_count": 1692,
+  "triangle_count": 1696,
   "size_mm": [
     60.0,
     49.0,
@@ -35,6 +35,35 @@
     128.0,
     23.5
   ],
+  "m5_support_blocker": {
+    "subtype": "support_blocker",
+    "radius_mm": 4.3,
+    "source_bounds_mm": [
+      [
+        -22.3,
+        13.7,
+        0.0
+      ],
+      [
+        -13.7,
+        22.3,
+        47.0
+      ]
+    ],
+    "world_bounds_mm": [
+      [
+        105.7,
+        139.2,
+        0.0
+      ],
+      [
+        114.3,
+        147.8,
+        47.0
+      ]
+    ],
+    "schema_source": "https://github.com/bambulab/BambuStudio/blob/master/src/libslic3r/Model.cpp"
+  },
   "profile": {
     "printer_model": "Bambu Lab X2D",
     "printer_settings_id": "Bambu Lab X2D 0.4 nozzle",
@@ -63,7 +92,10 @@
     "sparse_infill_density": "40%",
     "sparse_infill_pattern": "gyroid",
     "enable_support": "1",
-    "support_type": "tree(auto)",
+    "support_type": "normal(auto)",
+    "support_style": "default",
+    "raft_first_layer_expansion": "0",
+    "support_object_first_layer_gap": "3",
     "support_on_build_plate_only": "1",
     "brim_type": "auto_brim"
   },
@@ -71,11 +103,16 @@
     "archive_crc_ok": true,
     "one_printable_object": true,
     "one_plate_instance": true,
+    "one_model_part_one_support_blocker": true,
+    "support_blocker_is_closed_indexed_mesh": true,
     "old_mesh_removed": true,
-    "native_profile_unchanged": true,
+    "native_profile_preserved_except_support_strategy": true,
+    "open_bore_support_strategy": true,
     "copied_stl_identical": true,
     "translation_only_exact_mesh": true,
     "triangles_unchanged": true,
+    "triangle_coordinates_unchanged": true,
+    "raw_indexed_mesh_watertight": true,
     "watertight_positive_single_body": true,
     "consistent_winding": true,
     "bed_z_zero": true,

@@ -1,8 +1,8 @@
 {
-  "checked_at_utc": "2026-10-31T21:45:18.095510+00:00",
+  "checked_at_utc": "2026-11-01T20:16:55.080601+00:00",
   "scope": "Static CAD and nominal hardware only; camera envelope unmeasured; no physical load test.",
-  "source_sha256": "8df4f92d4044a14755876f1d29e13cde86426b27cca1c896fd75af503586c647",
-  "stl_sha256": "dbcd049e2b074d7cc4638a170f94f981de125ecc82973cf063248ce9a0257d06",
+  "source_sha256": "006abe12af424fb2c635160cf06c996b7360634a3523348ce5c423f1993daa91",
+  "stl_sha256": "d4f3bf1fdb9ca015c40a6e8e82e4c99ed10bfca051d7a0e78464c989c3523be7",
   "dimensions": {
     "slot_width": {
       "solid_intervals_mm": [
@@ -36,10 +36,12 @@
         -19.0
       ]
     ],
-    "m5_tip_well_front_web": [
+    "m5_full_axis_material_intervals": [],
+    "m5_clearance_cylinder_intersection_mm3": 0,
+    "m5_lug_wall_outside_bore": [
       [
-        -25.0,
-        -22.599999999999998
+        -7.4,
+        7.4
       ]
     ],
     "unchanged_lug_difference_mm3": 0.0,
@@ -464,7 +466,8 @@
     "same_m5_bearing_crown_and_lower_neck": true,
     "slot_6p6_by_18": true,
     "camera_seat_6mm": true,
-    "m5_well_front_web_2p4mm": true,
+    "m5_full_length_through_passage": true,
+    "m5_rounded_lug_still_has_bearing_wall": true,
     "on_print_bed": true,
     "stl_valid_and_matches": true,
     "all_12_poses_pass": true,

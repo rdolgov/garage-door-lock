@@ -22,9 +22,12 @@ plate's long axis and can tilt down toward the door.
 - Assign the same physical PLA spool you used for the successful fit prints.
 
 Native Bambu Studio 02.08.02.61 sliced this exact project successfully, with no
-reported slicer warnings: **4 h 19 min 48 s, approximately 148 g, 325 layers**.
+reported slicer warnings: **4 h 19 min 39 s, approximately 148 g, 325 layers**.
 These are slicer estimates. The optional `camera-mount-remaining-sliced.3mf`
 contains the generated preview. The editable project above is the main file.
+
+The corrected native 3MF uses shared vertex indices so its holes survive
+slicing. Reopen the current project rather than reusing an older loaded copy.
 
 Supports are required under the clip's receiver ledge; leave them enabled.
 After printing, remove brim/supports and clean the key, nut pockets, M4 access

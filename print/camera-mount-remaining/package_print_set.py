@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 CAD = ROOT / 'cad' / 'camera_mount'
 REVIEW = ROOT / 'review' / 'camera-mount-remaining'
-SLICE = HERE / 'slice-check-v2'
+SLICE = HERE / 'slice-check-indexed'
 
 
 def sha(data):

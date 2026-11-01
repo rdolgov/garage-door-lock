@@ -1,5 +1,5 @@
 {
-  "created_at_utc": "2026-10-31T21:22:52.413983+00:00",
+  "created_at_utc": "2026-11-01T20:21:45.806744+00:00",
   "quantity": {
     "nexigo_arm.stl": 1,
     "nexigo_clip50.stl": 1
@@ -11,21 +11,21 @@
   "printer": "Bambu Lab X2D 0.4 mm main nozzle",
   "material": "same PLA as successful fit prints; native Bambu PLA Basic profile",
   "native_slice_return_code": 0,
-  "estimated_seconds": 15588.5947265625,
-  "estimated_grams": 147.93861389160156,
+  "estimated_seconds": 15579.4609375,
+  "estimated_grams": 148.05055236816406,
   "printer_handoff": "No upload or print start performed.",
   "files": {
     "README.md": {
-      "size_bytes": 4978,
-      "sha256": "c39267fcb5b5a8a5930c8591f8041bad821bfd46d2f986fc8df13022505988dc"
+      "size_bytes": 5130,
+      "sha256": "ec7685a2658311368e24f680837864cb8d01c14434673a7139c23069195e4e82"
     },
     "camera-mount-remaining-X2D-PLA.3mf": {
-      "size_bytes": 347303,
-      "sha256": "daf1acd4a348da81ace6b527e87a8c9ef326ee7ebf338d3e472aa12090a3ef12"
+      "size_bytes": 175039,
+      "sha256": "d590a7ffc57ecf42c52d61e4827b09be591009b2379320c737d551e47f198af0"
     },
     "camera-mount-remaining-sliced.3mf": {
-      "size_bytes": 4820941,
-      "sha256": "7dca92e84305c8f7f98bfc26555b0e3b31fcd8d66cd6298e344c258359cd8aad"
+      "size_bytes": 4683190,
+      "sha256": "24180c851a1faf528401d6989016a4ac30e4a1b8a65273b66e35cc8f4aba900d"
     },
     "nexigo_arm.stl": {
       "size_bytes": 231884,
@@ -100,28 +100,36 @@
       "sha256": "194094d2ef7d7eb39999d26dea887fa3c1869b87b303e0a2e0f88abe161502ea"
     },
     "checks/project-qa.json": {
-      "size_bytes": 6818,
-      "sha256": "41523abc00eae4a367410b7d5eae3408c1a41a4279cd911ab545432c70e054d1"
+      "size_bytes": 6958,
+      "sha256": "85b090225e87ba131204db36983fcbd4ad0ed3438ff91b2b0ffac1ca99aee4dd"
     },
     "checks/native-slice-result.json": {
-      "size_bytes": 3152,
-      "sha256": "53a1012e69efad652414e80e7701c0e98bed12e3458b58859150f3ede1c1102b"
+      "size_bytes": 3156,
+      "sha256": "628ff8544af9d469abb64a0d263df5e30b96e4eb762bf16f89c3d050e461405c"
     },
     "checks/native-cli-result.json": {
-      "size_bytes": 2933,
-      "sha256": "71d6e78eb664bb3f2871a20e982169bb4f79babda5732659294475cc0e4c9a97"
+      "size_bytes": 2813,
+      "sha256": "3c0a62d0f4adbb090bc41ecad4ac9bcb0960fa2da38e27e0a9bc829de8d23f4c"
     },
     "checks/gcode-support-audit.json": {
-      "size_bytes": 16576,
-      "sha256": "8c94548a10dd3f1e3d754f312f2c0dcdfb5f8d4bf24cd0ee31720cd4eafa9172"
+      "size_bytes": 16699,
+      "sha256": "b236ff8beb665d8004f1e29f17d171a15ea513a8923153b93dab32c53f7ec6bc"
     },
     "checks/generic-validator-result.json": {
       "size_bytes": 106,
       "sha256": "3e8e91472b2af59d55786507e74db6eed8c03322f68d55d11a0455a186429898"
     },
+    "checks/indexed-native-bore-check.json": {
+      "size_bytes": 3113,
+      "sha256": "7b36280a312831c598fec6a2704218f2d2727d4c27de3c63f2731ad9a8d87753"
+    },
+    "checks/indexed-native-slice-qa.json": {
+      "size_bytes": 3477,
+      "sha256": "6db67dd1db9fef3beaf72e3d000e3a63272c206af182be840695bdd653a4fbd4"
+    },
     "checks/native-gcode-integrity.json": {
-      "size_bytes": 199,
-      "sha256": "3977648d915b6b1697ca4d5eede8cb8381c6ef547b3e82c801a6f8530b49c957"
+      "size_bytes": 322,
+      "sha256": "863b8082b7897b216f268f654fd84119ea31b9e9160c2f1f4a2041a12d73566e"
     },
     "checks/native-profile-for-static-validation.json": {
       "size_bytes": 630,

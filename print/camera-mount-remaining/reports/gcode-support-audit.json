@@ -799,5 +799,7 @@
     "G2/G3 XY arcs were sampled with <=2-degree/0.5mm steps for support-zone intersections and bounds; native maintenance commands outside G0-G3 are not interpreted.",
     "Positive support paths beneath the ledge confirm generated material, not contact strength, interface removal or complete surface coverage."
   ],
-  "main_print_extrusion_inside_native_printable_bounds": true
+  "main_print_extrusion_inside_native_printable_bounds": true,
+  "superseded_by": "indexed-native-slice-qa.json",
+  "superseded_reason": "Native3MFindexedtopologyrepairandfreshslice"
 }

@@ -1,0 +1,37 @@
+{
+  "gcode": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-portrait\\slice-check-v2\\plate_1.gcode",
+  "sha256": "aaca6fad0e6273325063a0a7bcc40ae551c990afd809ec65851a9967abd9a34c",
+  "project_sha256": "d4085b4b24d9287f3d72d28b9ce641c8a95096cf6fc15f352e11287120efd2a0",
+  "source_sha256": "d4f3bf1fdb9ca015c40a6e8e82e4c99ed10bfca051d7a0e78464c989c3523be7",
+  "bore_center_xy_mm": [
+    110.0,
+    143.5
+  ],
+  "audited_radius_mm": 2.5,
+  "full_part_z_mm": [
+    0,
+    47.0
+  ],
+  "checked_paths": {
+    "linear": 47249,
+    "arcs": 52888
+  },
+  "minimum_model_path_radius_mm": 2.947941672710304,
+  "minimum_support_path_radius_mm": 4.193665721457259,
+  "minimum_model_nominal_road_inner_radius_mm": 2.731272118700624,
+  "minimum_support_nominal_road_inner_radius_mm": 3.9836657214572586,
+  "model_crossings": [],
+  "support_crossings": [],
+  "support_cleanup_required": false,
+  "unsupported_arc_lines": [],
+  "checks": {
+    "model_does_not_cross_5mm_column": true,
+    "nominal_model_road_edges_clear_5mm_column": true,
+    "all_extrusion_arcs_supported": true,
+    "linear_and_arc_paths_checked": true,
+    "support_does_not_cross_5mm_column": true,
+    "nominal_support_road_edges_clear_5mm_column": true
+  },
+  "all_checks_passed": true,
+  "method": "Exact XY line-segment and I/J arc distances for positive-E model and all three native support features; nominal road edges use declared LINE_WIDTH (0.45 fallback). No firmware or physical extrusion simulation."
+}

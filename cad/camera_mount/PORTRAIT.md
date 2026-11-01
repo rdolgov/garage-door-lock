@@ -1,7 +1,12 @@
-# Portrait camera carrier
+# Portrait camera carrier — revision 2, open M5 passage
+
+Revision 2 has a **continuous 5.5 mm through-hole** on the tilt-bolt axis,
+through the rounded hinge eyelet and the camera-seat plate behind it. The
+earlier blind tip well and its 2.4 mm end wall have been removed. Use the
+revised files together; the outside dimensions and existing fork fit are unchanged.
 
 Print **one new carrier** using the
-[Bambu PLA project](../../print/camera-mount-portrait/portrait-platform-X2D-PLA.3mf),
+[Bambu PLA v2 project](../../print/camera-mount-portrait/portrait-platform-v2-X2D-PLA.3mf),
 or the separate [portrait_platform.stl](portrait_platform.stl).
 It replaces the horizontal camera platform. Keep the existing 50 mm rail clip,
 side arm, M4 attachment and M5 tilt hardware; their geometry is unchanged.
@@ -22,10 +27,11 @@ images. If your real camera's view is upside down, select 270° instead.
 - Supplied print bounds: **60 x 49 x 47 mm**, with the broad 60 x 44 mm
   camera-contact face on the bed at Z0. Keep that orientation.
 - The portrait Bambu project uses 0.20 mm layers, five walls and 40% gyroid,
-  with supports and brim. Native slice estimate: 1 h 4 min 13 s, 31.7 g.
+  with supports and brim. Use its current slice estimate in Bambu Studio.
 - Supports are needed beneath the transverse hinge-lug projection. Remove them
   before fitting the lug between the existing fork ears. Clean the 5.5 mm
-  hinge bore, camera slot and M5 tip well.
+  hinge bore and camera slot. The M5 axis should be visibly open at both ends
+  after removable support material is taken off.
 
 The old two-part clip/arm project remains usable. It does not need another clip
 or arm added for this portrait carrier.
@@ -55,9 +61,9 @@ Reuse the previous hardware stack:
    side, with an outside washer under its head. Put the second outside washer
    and nyloc nut on the outboard side. There is a 7 mm open gap beyond that
    fork ear for the washer/nut; hold the nut radially with an open-end wrench.
-4. The M5 x 35 tip enters the small blind well in the back of the vertical
-   seat. The well leaves a 2.4 mm wall toward the camera; it is not another
-   mounting hole. Do not substitute a longer M5 bolt.
+4. The M5 x 35 tip aligns with the through-hole in the vertical seat. There is
+   no printed end cap or blind well. Keep the specified bolt length so its tip
+   remains clear of the actual camera base.
 5. Aim the lens down toward the doorway and tighten gently enough to retain
    the angle. Recheck clip retention and moving-door/roller clearance before
    adding the USB cable's strain relief and secondary tether.
@@ -80,8 +86,8 @@ and nominal packaging; it does not establish the exact real camera clearance.
 No physical strength, PLA creep or completed-mount retention test is implied.
 
 `reports/portrait-geometry.json` records closed-solid/STEP/STL agreement,
-the preserved M5 bearing geometry, 6 mm seat, 6.6 x 18 mm slot, 2.4 mm tip-well
-wall, and twelve static poses (0/30/45/60 degrees, slot centred and at both
+the preserved M5 bearing geometry, 6 mm seat, 6.6 x 18 mm slot, full-length
+empty M5 clearance passage, and twelve static poses (0/30/45/60 degrees, slot centred and at both
 ends). Checks include printed parts, nominal M4/M5 and camera screw/washer
 envelopes, the 12 mm tripod-driver corridor and camera roll/optical axes.
 

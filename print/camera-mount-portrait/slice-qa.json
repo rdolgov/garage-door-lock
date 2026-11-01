@@ -1,49 +1,50 @@
 {
-  "completed_at_utc": "2026-10-31T21:45:29.920097+00:00",
-  "source_sha256": "dbcd049e2b074d7cc4638a170f94f981de125ecc82973cf063248ce9a0257d06",
-  "project_sha256": "f6cf6ad17fae9260ceb2a6f99551afe7acdcae2bde6960acfdec51f689e98881",
+  "completed_at_utc": "2026-11-01T20:23:43.410801+00:00",
+  "source_sha256": "d4f3bf1fdb9ca015c40a6e8e82e4c99ed10bfca051d7a0e78464c989c3523be7",
+  "project_sha256": "d4085b4b24d9287f3d72d28b9ce641c8a95096cf6fc15f352e11287120efd2a0",
   "native_exit_code": 0,
   "native_result": {
     "error_string": "Success.",
-    "export_time": 689,
+    "export_time": 261,
     "layer_height": 0.20000000298023224,
     "plate_index": 0,
-    "prepare_time": 23,
+    "prepare_time": 17,
     "return_code": 0,
     "sliced_plates": [
       {
         "feature_type_times": {
-          "Bottom surface": 78.88050079345703,
-          "Bridge": 151.93667602539062,
-          "Custom": 285.18328857421875,
+          "Bottom surface": 77.81600952148438,
+          "Bridge": 105.8351821899414,
+          "Custom": 285.205078125,
           "Flush": 29.0,
-          "Gap infill": 2.539821147918701,
-          "Inner wall": 927.649169921875,
-          "Internal solid infill": 216.94105529785156,
-          "Outer wall": 339.986083984375,
-          "Overhang wall": 25.822751998901367,
-          "Sparse infill": 1129.002685546875,
-          "Support": 164.05897521972656,
-          "Support interface": 10.640522956848145,
-          "Top surface": 70.56546783447266,
-          "Travel": 426.215576171875,
-          "Undefined": 420.5995788574219
+          "Gap infill": 4.419998645782471,
+          "Inner wall": 967.11962890625,
+          "Internal solid infill": 190.2922821044922,
+          "Outer wall": 354.0408020019531,
+          "Overhang wall": 37.865230560302734,
+          "Sparse infill": 1087.1019287109375,
+          "Support": 50.81085205078125,
+          "Support interface": 5.032474994659424,
+          "Support transition": 3.8685061931610107,
+          "Top surface": 56.381526947021484,
+          "Travel": 368.23193359375,
+          "Undefined": 362.6159362792969
         },
         "filament_change_times": 0,
         "filaments": [
           {
             "filament_id": "GFA00",
             "id": 1,
-            "main_used_g": 31.7012996673584,
-            "total_used_g": 31.70130157470703
+            "main_used_g": 31.341224670410156,
+            "total_used_g": 31.341224670410156
           }
         ],
-        "generate_support_material_time": 136,
+        "generate_support_material_time": 43,
         "id": 1,
         "infill_time": 84,
         "layer_filament_change": 0,
-        "main_predication": 3515.150634765625,
-        "make_perimeters_time": 38,
+        "main_predication": 3279.73779296875,
+        "make_perimeters_time": 45,
         "obj_cached_cnt": 0,
         "objects": [
           {
@@ -57,13 +58,13 @@
             },
             "id": 5,
             "name": "portrait_platform.stl",
-            "triangle_count": 1692
+            "triangle_count": 1696
           }
         ],
-        "sliced_time": 750,
-        "sliced_time_with_cache": 463,
-        "total_predication": 3852.718017578125,
-        "triangle_count": 1692,
+        "sliced_time": 647,
+        "sliced_time_with_cache": 441,
+        "total_predication": 3617.326904296875,
+        "triangle_count": 1696,
         "warning_message": ""
       }
     ],
@@ -79,59 +80,48 @@
     ],
     "wall_loops": 5
   },
-  "elapsed_seconds": 2.672,
-  "gcode_sha256": "ccef108b7d5115474871fa6d557135e42d41b2f73430773a09ee28f901522db9",
+  "elapsed_seconds": 1.656,
+  "gcode_sha256": "aaca6fad0e6273325063a0a7bcc40ae551c990afd809ec65851a9967abd9a34c",
   "gcode_matches_native_archive_and_md5": true,
   "feature_extrusion_moves": {
     "Custom": 1,
-    "Support": 2712,
-    "Inner wall": 15639,
-    "Outer wall": 4842,
-    "Gap infill": 261,
-    "Bottom surface": 391,
-    "Internal solid infill": 3444,
-    "Sparse infill": 23968,
-    "Floating vertical shell": 1484,
-    "Bridge": 1392,
-    "Overhang wall": 41,
-    "Top surface": 744,
-    "Support interface": 109
+    "Support": 884,
+    "Outer wall": 4285,
+    "Inner wall": 15374,
+    "Gap infill": 329,
+    "Bottom surface": 382,
+    "Internal solid infill": 3363,
+    "Sparse infill": 22512,
+    "Floating vertical shell": 245,
+    "Support transition": 67,
+    "Bridge": 621,
+    "Support interface": 118,
+    "Overhang wall": 42,
+    "Top surface": 584
   },
   "feature_extrusion_bounds_mm": {
     "Custom": [
       [
-        95.197,
-        130.304,
+        119.307,
+        150.955,
         0.2
       ],
       [
-        95.197,
-        130.304,
+        119.307,
+        150.955,
         0.2
       ]
     ],
     "Support": [
       [
-        89.403,
-        127.279,
+        99.229,
+        120.039,
         0.2
       ],
       [
         152.823,
-        156.507,
-        17.0
-      ]
-    ],
-    "Inner wall": [
-      [
-        98.602,
-        103.874,
-        0.2
-      ],
-      [
-        157.398,
-        148.824,
-        46.8
+        153.894,
+        16.6
       ]
     ],
     "Outer wall": [
@@ -142,56 +132,68 @@
       ],
       [
         157.79,
-        149.073,
+        147.29,
         47.0
+      ]
+    ],
+    "Inner wall": [
+      [
+        98.21,
+        104.102,
+        0.2
+      ],
+      [
+        157.398,
+        147.836,
+        46.8
       ]
     ],
     "Gap infill": [
       [
-        91.969,
+        98.477,
         104.226,
         0.2
       ],
       [
         157.046,
         151.529,
-        47.0
+        32.4
       ]
     ],
     "Bottom surface": [
       [
-        100.411,
-        105.974,
+        100.617,
+        106.117,
         0.2
       ],
       [
-        155.383,
-        145.027,
-        0.2
+        155.589,
+        146.135,
+        0.4
       ]
     ],
     "Internal solid infill": [
       [
-        92.004,
+        99.987,
         105.488,
         0.4
       ],
       [
         156.013,
-        150.355,
-        46.8
+        151.318,
+        47.0
       ]
     ],
     "Sparse infill": [
       [
-        92.133,
+        100.171,
         105.672,
         0.8
       ],
       [
         155.829,
-        150.575,
-        46.0
+        151.186,
+        46.2
       ]
     ],
     "Floating vertical shell": [
@@ -202,20 +204,44 @@
       ],
       [
         155.814,
-        150.196,
+        148.423,
         46.4
+      ]
+    ],
+    "Support transition": [
+      [
+        99.229,
+        120.057,
+        5.06
+      ],
+      [
+        152.823,
+        153.894,
+        17.0
       ]
     ],
     "Bridge": [
       [
-        95.397,
+        99.99,
         105.49,
         5.2
       ],
       [
-        156.01,
+        155.807,
         150.331,
         31.6
+      ]
+    ],
+    "Support interface": [
+      [
+        99.934,
+        120.057,
+        5.33
+      ],
+      [
+        152.823,
+        153.894,
+        17.4
       ]
     ],
     "Overhang wall": [
@@ -226,8 +252,8 @@
       ],
       [
         152.009,
-        145.221,
-        27.0
+        144.362,
+        17.8
       ]
     ],
     "Top surface": [
@@ -240,18 +266,6 @@
         157.583,
         152.079,
         47.0
-      ]
-    ],
-    "Support interface": [
-      [
-        100.019,
-        127.323,
-        17.2
-      ],
-      [
-        152.823,
-        152.468,
-        17.4
       ]
     ]
   },
@@ -266,5 +280,7 @@
     "Generic gcode validator does not support the native Bambu backend; no substitute profile was invented."
   ],
   "uploaded": false,
-  "print_started": false
+  "print_started": false,
+  "hinge_bore_toolpath_qa": "hinge-bore-toolpath-qa.json",
+  "hinge_bore_model_and_support_clear": true
 }

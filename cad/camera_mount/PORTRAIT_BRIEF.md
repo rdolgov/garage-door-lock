@@ -18,9 +18,12 @@
   and packaging review. It is not a dimensional reproduction of the NexiGo.
 - Preserve 6 mm camera screw seat thickness and at least 13 mm diameter knob
   space behind the central slot. Camera attaches with carrier detached.
+- Revision 2: make the M5 axis a continuous 5.5 mm through-hole, including the
+  rounded hinge lug and camera seat; remove the earlier solid cap/blind tip
+  well. Verify the full cylindrical bolt passage, not only coaxial bore faces.
 - Preserve the complete M5 x 35 hardware stack: 7 mm space beyond the fork's
-  outboard face holds its washer/nut; a 6 mm diameter blind tip well leaves
-  2.4 mm of camera-seat wall. M5 nut is held radially with an open-end wrench.
+  outboard face holds its washer/nut. M5 nut is held radially with an open-end
+  wrench. Keep the tested rail clip, arm and portrait aim unchanged.
 - New paths: portrait_parts.py, portrait_platform.step.py,
   portrait_assembly.step.py, portrait_camera_review.step.py and corresponding
   STEP/STL exports. No old generator or print project is overwritten.

@@ -5,11 +5,11 @@
       "mode": "view",
       "outputs": [
         {
-          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-iso.png",
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-v2-iso.png",
           "camera": "iso"
         },
         {
-          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-opposite.png",
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-v2-opposite.png",
           "camera": {
             "direction": [
               -1,
@@ -19,12 +19,22 @@
           }
         },
         {
-          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-top.png",
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-v2-top.png",
           "camera": "top"
         },
         {
-          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-front.png",
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-v2-front.png",
           "camera": "front"
+        },
+        {
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-v2-bore-bottom.png",
+          "camera": {
+            "direction": [
+              0,
+              0,
+              -1
+            ]
+          }
         }
       ],
       "theme": "snapshot",
@@ -39,11 +49,11 @@
       "mode": "view",
       "outputs": [
         {
-          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-iso.png",
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-v2-iso.png",
           "camera": "iso"
         },
         {
-          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-opposite.png",
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-v2-opposite.png",
           "camera": {
             "direction": [
               -1,
@@ -53,11 +63,11 @@
           }
         },
         {
-          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-top.png",
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-v2-top.png",
           "camera": "top"
         },
         {
-          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-front.png",
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-v2-front.png",
           "camera": "front"
         }
       ],
@@ -73,11 +83,11 @@
       "mode": "view",
       "outputs": [
         {
-          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-iso.png",
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-v2-iso.png",
           "camera": "iso"
         },
         {
-          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-opposite.png",
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-v2-opposite.png",
           "camera": {
             "direction": [
               -1,
@@ -87,11 +97,11 @@
           }
         },
         {
-          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-top.png",
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-v2-top.png",
           "camera": "top"
         },
         {
-          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-front.png",
+          "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-v2-front.png",
           "camera": "front"
         }
       ],

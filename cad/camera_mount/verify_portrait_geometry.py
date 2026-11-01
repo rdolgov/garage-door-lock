@@ -28,7 +28,10 @@ def main():
         'slot_width': gap_between_two(local, (-12, -22, 0), (12, -22, 0), 0),
         'slot_length': gap_between_two(local, (0, -22, -16), (0, -22, 16), 2),
         'camera_seat_thickness': intervals(local, (10, -30, 10), (10, -10, 10), 1),
-        'm5_tip_well_front_web': intervals(local, (-18, -27, -18), (-18, -18, -18), 1),
+        'm5_full_axis_material_intervals': intervals(local, (-18, -50, -18), (-18, 50, -18), 1),
+        'm5_clearance_cylinder_intersection_mm3': overlap(
+            local, old.y_cylinder(old.PIVOT_BORE/2-.05, 100, -18, 0, -18)),
+        'm5_lug_wall_outside_bore': intervals(local, (-15.2, -7.4, -18), (-15.2, 7.4, -18), 1),
         'unchanged_lug_difference_mm3': lug_delta,
         'print_bbox_mm': list(printed.bounding_box().size),
         'print_min_z_mm': printed.bounding_box().min.Z,
@@ -40,7 +43,10 @@ def main():
         'slot_6p6_by_18': abs(dimensions['slot_width']['clear_gap_mm']-6.6) < 1e-6
                            and abs(dimensions['slot_length']['clear_gap_mm']-18) < 1e-6,
         'camera_seat_6mm': any(abs(b-a-6) < 1e-5 for a,b in dimensions['camera_seat_thickness']),
-        'm5_well_front_web_2p4mm': any(abs(b-a-2.4) < 1e-5 for a,b in dimensions['m5_tip_well_front_web']),
+        'm5_full_length_through_passage': not dimensions['m5_full_axis_material_intervals']
+            and dimensions['m5_clearance_cylinder_intersection_mm3'] < 1e-7,
+        'm5_rounded_lug_still_has_bearing_wall': any(abs(b-a-14.8) < 1e-5
+            for a,b in dimensions['m5_lug_wall_outside_bore']),
         'on_print_bed': abs(printed.bounding_box().min.Z) < 1e-6,
     }
     poses = []

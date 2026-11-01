@@ -1,0 +1,128 @@
+{
+  "checked_at_utc": "2026-11-01T20:21:17.440274+00:00",
+  "gcode": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\print\\camera-mount-remaining\\slice-check-indexed\\plate_1.gcode",
+  "sha256": "fc3e1547231f1a15b4e323e0e400cf7479b5b03447d2c27e60a405b8820ce314",
+  "method": "Positive-extrusion G0/G1 exact segment-cylinder intersection; G2/G3 XY/helical paths tessellated at <=0.15mm chord travel and<=0.02rad. Support is reported separately. Safe inner radii avoid bore-wall bead overlap.",
+  "model_and_support_moves": 583658,
+  "positive_arc_moves": 341390,
+  "arcs_tested_near_bores": 254,
+  "max_tested_arc_endpoint_radius_discrepancy_mm": 0.0015599343778797126,
+  "unhandled_relevant_arcs": [],
+  "cores": [
+    {
+      "name": "arm_M5_inboard_ear",
+      "axis": 0,
+      "range": [
+        201.5,
+        205.5
+      ],
+      "center": [
+        0,
+        50.0441589,
+        23.0
+      ],
+      "radius": 2.5,
+      "model_crossing_moves": 0,
+      "support_crossing_moves": 0,
+      "model_examples": [],
+      "support_examples": []
+    },
+    {
+      "name": "arm_M5_outboard_ear",
+      "axis": 0,
+      "range": [
+        221.5,
+        225.5
+      ],
+      "center": [
+        0,
+        50.0441589,
+        23.0
+      ],
+      "radius": 2.5,
+      "model_crossing_moves": 0,
+      "support_crossing_moves": 0,
+      "model_examples": [],
+      "support_examples": []
+    },
+    {
+      "name": "clip_M4_left_receiver",
+      "axis": 1,
+      "range": [
+        182.5,
+        189.5
+      ],
+      "center": [
+        79.0,
+        0,
+        32.5
+      ],
+      "radius": 1.95,
+      "model_crossing_moves": 0,
+      "support_crossing_moves": 78,
+      "model_examples": [],
+      "support_examples": [
+        {
+          "line": 526673,
+          "feature": "Support",
+          "z": 31.6,
+          "command": "G3"
+        },
+        {
+          "line": 526674,
+          "feature": "Support",
+          "z": 31.6,
+          "command": "G3"
+        },
+        {
+          "line": 529172,
+          "feature": "Support",
+          "z": 31.8,
+          "command": "G3"
+        }
+      ]
+    },
+    {
+      "name": "clip_M4_right_receiver",
+      "axis": 1,
+      "range": [
+        182.5,
+        189.5
+      ],
+      "center": [
+        177.0,
+        0,
+        32.5
+      ],
+      "radius": 1.95,
+      "model_crossing_moves": 0,
+      "support_crossing_moves": 74,
+      "model_examples": [],
+      "support_examples": [
+        {
+          "line": 526615,
+          "feature": "Support",
+          "z": 31.6,
+          "command": "G3"
+        },
+        {
+          "line": 529113,
+          "feature": "Support",
+          "z": 31.8,
+          "command": "G3"
+        },
+        {
+          "line": 529114,
+          "feature": "Support",
+          "z": 31.8,
+          "command": "G3"
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "all_four_model_bore_cores_empty": true,
+    "no_unhandled_relevant_arcs": true
+  },
+  "all_checks_passed": true
+}

@@ -11,6 +11,7 @@ SEAT_Y = -25.0
 ROLL_DEGREES = 90.0
 GUSSET_T = 4.0
 KNOB_CLEARANCE_D = 13.0
+PIVOT_THROUGH_LENGTH = 100.0
 
 
 def socket_local_pose():
@@ -43,11 +44,10 @@ def make_portrait_platform_local():
             (SEAT_Y+PLATE_T-.2, 18), (4, -.2), align=None)
         ribs.append(Pos(x, 0, 0)*extrude(profile, amount=GUSSET_T/2, both=True))
     body = seat.fuse(deck, lug, *ribs)
-    body = body.cut(y_cylinder(PIVOT_BORE/2, 40, px, py, pz))
-    # Keep the original M5x35: its outboard tip enters this blind well rather
-    # than the camera base. A 2.4 mm web remains behind the camera-seat face.
-    body = body.cut(y_cylinder(3.0, 3.9, px, -20.65, pz))
-    return paint(body, 'portrait_carrier_vertical_tripod_seat_same_m5_lug', '#E97824')
+    # Drill after every union, through the rounded lug AND the camera seat.
+    # The earlier finite cutter/blind tip well left a cap across this axis.
+    body = body.cut(y_cylinder(PIVOT_BORE/2, PIVOT_THROUGH_LENGTH, px, py, pz))
+    return paint(body, 'portrait_carrier_v2_full_length_5p5mm_m5_through_hole', '#E97824')
 
 
 def portrait_print_pose():

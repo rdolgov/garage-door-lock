@@ -1,74 +1,80 @@
 {
-  "checked_at_utc": "2026-10-31T21:46:34.048079+00:00",
-  "source_sha256": "8df4f92d4044a14755876f1d29e13cde86426b27cca1c896fd75af503586c647",
-  "image_count": 12,
+  "revision": 2,
+  "checked_at_utc": "2026-11-01T20:18:35.365508+00:00",
+  "source_sha256": "006abe12af424fb2c635160cf06c996b7360634a3523348ce5c423f1993daa91",
+  "image_count": 13,
   "result": "pass",
   "images": [
     {
-      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-front_20261031T214601Z.png",
-      "sha256": "5f0080ef596ca3d6a13ede3fadd96858516733736dc86fa79c57b46a4ea11360",
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-v2-front_20261101T201741Z.png",
+      "sha256": "6d50a6b7b9d8f41247dce24b3a118093d780435497d3664c8fb6385853d73eaa",
       "reviewed_with": "view_image"
     },
     {
-      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-iso_20261031T214601Z.png",
-      "sha256": "f7270f9feac89ae5080a0419dcb35111c4f360a69ecfb1206e15b50f4c085f8e",
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-v2-iso_20261101T201741Z.png",
+      "sha256": "93146e619249af8a3d9d9fa8740f4f94f8fc343cc4377e9e9a72af303ce74b7b",
       "reviewed_with": "view_image"
     },
     {
-      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-opposite_20261031T214601Z.png",
-      "sha256": "a03e12307bc2c48283e678b0cd6acd7c0cc48a276beca08c5285979f1b961f6a",
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-v2-opposite_20261101T201741Z.png",
+      "sha256": "3cfbc541c97c71f140f0eebba9659af8ab57a783ddd32afec3f96bfce4c0f514",
       "reviewed_with": "view_image"
     },
     {
-      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-top_20261031T214601Z.png",
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_assembly-v2-top_20261101T201741Z.png",
       "sha256": "03e039e1f1947ed284b981cb22015d7427a0155c0fb6169bbaf2eab16f719e8a",
       "reviewed_with": "view_image"
     },
     {
-      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-front_20261031T214601Z.png",
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-v2-front_20261101T201741Z.png",
       "sha256": "c4963707009bad1f94c361bfa6be73ac229488b4d2644f753ea18187af124176",
       "reviewed_with": "view_image"
     },
     {
-      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-iso_20261031T214601Z.png",
-      "sha256": "6573f784f2d59202ab29797c740c0ff229654e0ec5f7f8db410614e89b292798",
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-v2-iso_20261101T201741Z.png",
+      "sha256": "379c23bbae33933b937d565b5682a45839fdf6a4f64f5591e12063ef5469df01",
       "reviewed_with": "view_image"
     },
     {
-      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-opposite_20261031T214601Z.png",
-      "sha256": "d05789d744022ca27a73fb3444dce5e7a86f27e9c60145ead51032ea1f840174",
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-v2-opposite_20261101T201741Z.png",
+      "sha256": "da27bf7b13757285b76ee4fac1b9aa18b84d6d81c89989595c3ac556c7fe3530",
       "reviewed_with": "view_image"
     },
     {
-      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-top_20261031T214601Z.png",
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_camera_review-v2-top_20261101T201741Z.png",
       "sha256": "1e53945c3c5694bb7636aee0ae5640d6774c1f7bc783c8fe12842e6691458e87",
       "reviewed_with": "view_image"
     },
     {
-      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-front_20261031T214601Z.png",
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-v2-bore-bottom_20261101T201741Z.png",
+      "sha256": "7ea3fa3508cd3af6bb7600a6bd21a52f9fe274a36c8526145d66bf3cfed71c02",
+      "reviewed_with": "view_image"
+    },
+    {
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-v2-front_20261101T201741Z.png",
       "sha256": "45f5e193443fe94c17f686a2017254aff16a32c7e1ea62abc3ea4d96436a2f47",
       "reviewed_with": "view_image"
     },
     {
-      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-iso_20261031T214601Z.png",
-      "sha256": "fc9bc979b5fe99240d74f37c831dd53a49bc8d1b868eabc8e92104fc9cd1e5fd",
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-v2-iso_20261101T201741Z.png",
+      "sha256": "de587ca921aec90ccf1eb51f720ab24c367e4118b446c5a2b850fd2849dd73d0",
       "reviewed_with": "view_image"
     },
     {
-      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-opposite_20261031T214601Z.png",
-      "sha256": "ac47bb980fe715d96d49cabc912be33bd5e4be80a8d7f8f9aaa0fe0ec21e940e",
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-v2-opposite_20261101T201741Z.png",
+      "sha256": "3c36fc4fec46676a9bc9eef5075f4c5872f4ae55ead15f727b165f1d2c8004ce",
       "reviewed_with": "view_image"
     },
     {
-      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-top_20261031T214601Z.png",
-      "sha256": "531da2f6245ed9ac62224dc309bb7c55db14b4f33d1e1bd722bc598ae53e2f04",
+      "path": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\camera_mount\\review\\portrait\\portrait_platform-v2-top_20261101T201741Z.png",
+      "sha256": "759321fd8a504861565e67d1a7ab20d80c82cad635b7adbb5040c0a334590322",
       "reviewed_with": "view_image"
     }
   ],
   "observations": [
-    "Portrait camera seat and gussets are continuous; no floating geometry or occluded tripod slot.",
-    "M5 lug is aligned between unchanged fork ears; camera carrier lies outside the fork with hardware clearance supported by the geometry report.",
-    "Camera body long axis is rotated90degrees in the plane normal to lens direction; lens remains perpendicular to back plate and aimed downward.",
-    "Camera proxy remains illustrative and unmeasured; no real camera fit or load claim."
+    "Top and bottom end-on views show background through the same M5 axis; the former camera-seat end wall is gone.",
+    "Rounded hinge eyelet and 14.8mm bearing width remain; sourcecylinder clearancetests and all12hardwareposes independentlypass.",
+    "No new carrier/arm/clip or illustrativecamera collision; camera roll and optical direction unchanged.",
+    "Userphysicalfit remains tobe checked; no printer actionperformed."
   ]
 }

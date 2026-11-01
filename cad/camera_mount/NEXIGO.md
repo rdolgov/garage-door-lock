@@ -92,8 +92,8 @@ same PLA as those prints. The two remaining parts are prepared together in
 full clip plus side arm; reuse the platform. The receiver, adapter and fork are
 integrated into those two parts. Native Bambu Studio slicing succeeded using
 the X2D 0.4 mm/PLA Basic/textured PEI profile, 0.20 mm layers, five walls, 40%
-gyroid, build-plate tree supports and automatic brim. Estimate: 4 h 19 min 48 s,
-147.94 g. Complete assembly/printing instructions are in that folder's README.
+gyroid, build-plate tree supports and automatic brim. Estimate: 4 h 19 min 39 s,
+148.05 g. Complete assembly/printing instructions are in that folder's README.
 
 Keep the arm on its broad beam undersides and the clip upright. The clip's
 receiver ledge needs supports. Remove support remnants from the mating key,

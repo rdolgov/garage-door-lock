@@ -4,3 +4,4 @@ ocp-gordon==0.1.17
 cadgen==0.4.21
 pillow
 trimesh
+rtree

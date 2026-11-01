@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 from zipfile import ZipFile
 
@@ -18,8 +19,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 EXE = Path(r'C:\Program Files\Bambu Studio\bambu-studio.exe')
 SKILL = Path(r'C:\Users\roman\.codex\plugins\cache\text-to-cad\cad\0.4.21\skills\gcode')
-PROJECT = HERE / 'portrait-platform-X2D-PLA.3mf'
-OUT = HERE / 'slice-check'
+PROJECT = HERE / 'portrait-platform-v2-X2D-PLA.3mf'
+OUT = HERE / 'slice-check-v2'
+SLICED = 'portrait-platform-v2-sliced.3mf'
 WORDS = re.compile(r'([A-Z])([-+]?\d*\.?\d+)')
 
 
@@ -41,7 +43,7 @@ def main():
     wrapper = HERE / 'native-profile.json'
     wrapper.write_text(json.dumps(profile, indent=2)+'\n')
     command = [str(EXE), '--slice', '0', '--arrange', '0', '--debug', '2',
-               '--outputdir', str(OUT), '--export-3mf', 'portrait-platform-sliced.3mf', str(PROJECT)]
+               '--outputdir', str(OUT), '--export-3mf', SLICED, str(PROJECT)]
     plan = {'created_at_utc': datetime.now(timezone.utc).isoformat(), 'command': command,
             'project_sha256': qa['project_sha256'], 'source_sha256': qa['source_sha256'],
             'profile': str(wrapper), 'executed': bool(args.execute),
@@ -63,12 +65,13 @@ def main():
     assert len(plate['objects']) == 1, plate['objects']
     code = OUT / 'plate_1.gcode'
     raw = code.read_bytes()
-    with ZipFile(OUT / 'portrait-platform-sliced.3mf') as archive:
+    with ZipFile(OUT / SLICED) as archive:
         assert archive.read('Metadata/plate_1.gcode') == raw
         assert hashlib.md5(raw).hexdigest() == archive.read('Metadata/plate_1.gcode.md5').decode().strip().lower()
         (HERE / 'bambu-preview.png').write_bytes(archive.read('Metadata/plate_1.png'))
     # Preserve an optional sliced preview beside the editable project.
-    (HERE / 'portrait-platform-sliced.3mf').write_bytes((OUT / 'portrait-platform-sliced.3mf').read_bytes())
+    (HERE / SLICED).write_bytes((OUT / SLICED).read_bytes())
+    (HERE / 'portrait-platform-sliced.3mf').write_bytes((OUT / SLICED).read_bytes())
     # Parse model-feature positive extrusion, not maintenance/purge moves.
     pos = {'X': 0., 'Y': 0., 'Z': 0., 'E': 0.}
     absolute, relative_e, feature = True, False, None
@@ -117,6 +120,12 @@ def main():
                               'Feature bounds sample positive-extrusion G0/G1 endpoints; arcs are not included.',
                               'Generic gcode validator does not support the native Bambu backend; no substitute profile was invented.'],
               'uploaded': False, 'print_started': False}
+    bore_audit = subprocess.run([sys.executable, str(HERE/'audit_hinge_bore.py'), '--require-no-support'],
+                                capture_output=True, text=True, timeout=30)
+    if bore_audit.returncode:
+        raise RuntimeError('M5 bore toolpath check failed: '+bore_audit.stdout+bore_audit.stderr)
+    report['hinge_bore_toolpath_qa'] = 'hinge-bore-toolpath-qa.json'
+    report['hinge_bore_model_and_support_clear'] = True
     (HERE / 'slice-qa.json').write_text(json.dumps(report, indent=2)+'\n')
     qa['native_slice_review_pending'] = False
     qa['native_slice_qa'] = 'slice-qa.json'

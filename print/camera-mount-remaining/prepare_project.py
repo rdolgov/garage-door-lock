@@ -78,7 +78,24 @@ def native_process(name, chain=None):
     return settings, sources
 
 
+def indexed_mesh(mesh):
+    """Share exact STL vertex coordinates so native 3MF topology is closed.
+
+    STL repeats vertices per triangle. A 3MF must share their indices; testing
+    a repaired/welded copy would miss disconnected exported triangles.
+    """
+    vertices, inverse = np.unique(mesh.vertices, axis=0, return_inverse=True)
+    result = trimesh.Trimesh(vertices=vertices, faces=inverse[mesh.faces], process=False)
+    if not (result.is_watertight and result.is_winding_consistent
+            and result.volume > 0 and result.body_count == 1):
+        raise ValueError('Printable mesh must have one closed, positive indexed body')
+    if not np.array_equal(result.vertices[result.faces], mesh.vertices[mesh.faces]):
+        raise ValueError('Indexing changed triangle geometry')
+    return result
+
+
 def mesh_xml(part, mesh, centre):
+    mesh = indexed_mesh(mesh)
     model = ET.Element(f'{{{CORE}}}model', {'unit': 'millimeter',
                        '{http://www.w3.org/XML/1998/namespace}lang': 'en-US',
                        'requiredextensions': 'p'})
@@ -147,7 +164,7 @@ def main():
         source = ROOT/'cad'/'camera_mount'/part['name']
         copy = HERE/part['name']
         shutil.copy2(source, copy)
-        mesh = trimesh.load_mesh(source, process=False)
+        mesh = indexed_mesh(trimesh.load_mesh(source, process=False))
         centre = mesh.bounds.mean(axis=0)
         pos = np.asarray(part['translation'])+centre
         files[part['mesh_path']] = mesh_xml(part, mesh, centre)
@@ -193,13 +210,13 @@ def main():
     with ZipFile(TARGET) as package:
         checks['archive_crc_ok'] = package.testzip() is None
         for record, part in zip(records, PARTS):
-            source = trimesh.load_mesh(record['source'], process=False)
+            source = indexed_mesh(trimesh.load_mesh(record['source'], process=False))
             model = ET.fromstring(package.read(part['mesh_path']))
             v = np.asarray([[float(e.get(a)) for a in 'xyz'] for e in model.findall(f'.//{{{CORE}}}vertex')])
             f = np.asarray([[int(e.get(a)) for a in ('v1', 'v2', 'v3')] for e in model.findall(f'.//{{{CORE}}}triangle')])
             world = v+np.asarray(record['native_build_translation_mm'])
             expected = source.vertices+np.asarray(part['translation'])
-            welded = trimesh.Trimesh(vertices=world, faces=f, process=True)
+            welded = trimesh.Trimesh(vertices=world, faces=f, process=False)
             bounds = welded.bounds
             delta = float(np.max(np.abs(world-expected)))
             part_checks = {'copy_is_byte_identical': sha(record['source']) == sha(record['copied_stl']),
