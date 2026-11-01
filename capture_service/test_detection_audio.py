@@ -144,17 +144,19 @@ class DetectionWavTests(unittest.TestCase):
         class Process:
             returncode = None
             terminated = False
+            stopped = threading.Event()
             def communicate(self, **kwargs):
-                if not self.terminated:
-                    cancel.set()
-                    raise subprocess.TimeoutExpired('aplay', .1)
+                cancel.set()
+                self.stopped.wait(1)
                 return b'', b''
             def terminate(self):
                 self.terminated = True
                 self.returncode = -15
+                self.stopped.set()
             def kill(self):
                 self.terminated = True
                 self.returncode = -9
+                self.stopped.set()
             def poll(self):
                 return self.returncode
         process = Process()
@@ -193,18 +195,25 @@ class DetectionWavTests(unittest.TestCase):
             'sys.exit(0 if total=='+str(len(data))+' else 7)\n'
         )
         real_popen = subprocess.Popen
-        observed = []
         def consumer(argv, **kwargs):
-            source = kwargs['stdin']
-            self.assertNotEqual(source, subprocess.PIPE)
-            self.assertTrue(source.readable())
-            self.assertEqual(source.tell(), 0)
-            observed.append(source)
+            self.assertEqual(kwargs['stdin'], subprocess.PIPE)
             return real_popen([sys.executable, '-c', child], **kwargs)
         with patch('audio.shutil.which', return_value='/usr/bin/aplay'), \
              patch('audio.subprocess.Popen', side_effect=consumer):
             self.assertTrue(output.play_detection_cue('open_clear', threading.Event()))
-        self.assertTrue(observed[0].closed)
+        self.assertFalse(output._play_lock.locked())
+
+    def test_timeout_retains_real_child_stderr_and_releases_speaker(self):
+        output = SpeakerOutput('garage_speaker')
+        child = 'import sys,time; sys.stderr.write("transport diagnostic"); sys.stderr.flush(); time.sleep(10)'
+        real_popen = subprocess.Popen
+        def stalled(argv, **kwargs):
+            return real_popen([sys.executable, '-c', child], **kwargs)
+        with patch('audio.shutil.which', return_value='/usr/bin/aplay'), \
+             patch('audio.subprocess.Popen', side_effect=stalled), \
+             patch('audio.DETECTION_PLAYBACK_TIMEOUT', .25):
+            with self.assertRaisesRegex(RuntimeError, 'timed out: transport diagnostic'):
+                output.play_detection_cue('open_clear', threading.Event())
         self.assertFalse(output._play_lock.locked())
 
 

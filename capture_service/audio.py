@@ -6,8 +6,8 @@ import math
 import shutil
 import subprocess
 import sys
-import tempfile
 import threading
+import time
 import wave
 
 SPOKEN_MESSAGES = frozenset({
@@ -19,6 +19,7 @@ SPOKEN_MESSAGES = frozenset({
     'Image collection paused. Disk space is low.',
     'Image collection paused. Check the dashboard.',
 })
+DETECTION_PLAYBACK_TIMEOUT = 10.0
 
 
 def prepare_speech_wav(data):
@@ -259,7 +260,8 @@ class SpeakerOutput:
         if not self._play_lock.acquire(blocking=False):
             raise RuntimeError('Audio playback is already running.')
         process = None
-        source = None
+        io_worker = None
+        finished, result = threading.Event(), {}
         try:
             data = self._cue_cache.get(state)
             if data is None:
@@ -267,43 +269,53 @@ class SpeakerOutput:
                 self._cue_cache[state] = data
             if cancel_event.is_set():
                 return False
-            # aplay consumes PCM at playback speed. A repeated communicate()
-            # timeout does not resume partially written stdin on POSIX when
-            # called again without input. Give it a complete seekable stream
-            # instead, so cancellation polling cannot starve the audio pipe.
-            source = tempfile.TemporaryFile()
-            source.write(data)
-            source.seek(0)
             process = subprocess.Popen([self._tool, '-q', '-D', self.device, '-t', 'wav', '-'],
-                                       stdin=source, stdout=subprocess.PIPE,
+                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                        stderr=subprocess.PIPE)
-            for _ in range(100):
+            # Feed the pipe with one communicate() call, matching normal test
+            # and speech playback. Repeated communicate timeouts on POSIX can
+            # leave the input pipe partially written. A separate I/O thread
+            # lets us cancel without stopping the feed or changing WAV input.
+            def communicate_once():
+                try:
+                    _, result['stderr'] = process.communicate(input=data)
+                except Exception as exc:
+                    result['error'] = exc
+                finally:
+                    finished.set()
+            io_worker = threading.Thread(target=communicate_once, name='detection-audio-io', daemon=True)
+            io_worker.start()
+            deadline = time.monotonic()+DETECTION_PLAYBACK_TIMEOUT
+            while not finished.is_set():
                 if cancel_event.is_set():
                     process.terminate()
-                    try:
-                        process.communicate(timeout=.5)
-                    except subprocess.TimeoutExpired:
+                    if not finished.wait(.5):
                         process.kill()
-                        process.communicate(timeout=.5)
+                        finished.wait(.5)
                     return False
-                try:
-                    _, stderr = process.communicate(timeout=.1)
-                    if process.returncode:
-                        detail = stderr.decode('utf-8', 'replace').strip()[:400]
-                        raise RuntimeError('Detection audio failed'+(': '+detail if detail else '.'))
-                    return not cancel_event.is_set()
-                except subprocess.TimeoutExpired:
-                    pass
-            process.kill()
-            process.communicate(timeout=.5)
-            raise RuntimeError('Detection audio timed out.')
+                remaining = deadline-time.monotonic()
+                if remaining <= 0:
+                    process.kill()
+                    finished.wait(.5)
+                    detail = result.get('stderr', b'').decode('utf-8', 'replace').strip()[:400]
+                    raise RuntimeError('Detection audio timed out'+(': '+detail if detail else '.'))
+                finished.wait(min(.1, remaining))
+            if cancel_event.is_set():
+                return False
+            if result.get('error'):
+                raise RuntimeError('Detection audio I/O failed: '+str(result['error'])[:300])
+            if process.returncode:
+                detail = result.get('stderr', b'').decode('utf-8', 'replace').strip()[:400]
+                raise RuntimeError('Detection audio failed'+(': '+detail if detail else '.'))
+            return True
         finally:
-            if process is not None and process.poll() is None:
-                process.kill()
-                process.communicate(timeout=.5)
-            if source is not None:
-                source.close()
-            self._play_lock.release()
+            try:
+                if process is not None and process.poll() is None:
+                    process.kill()
+                if io_worker is not None:
+                    io_worker.join(timeout=1)
+            finally:
+                self._play_lock.release()
 
     def _failed(self, message):
         with self._state_lock:
