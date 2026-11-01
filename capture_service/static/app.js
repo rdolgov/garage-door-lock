@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const PAGE_SIZE = 24;
   const state = {status:null, ready:false, busy:false, dirty:false, settingsLoaded:false,
+    statusPromise:null, statusTimer:null, statusRefreshQueued:false, statusGeneration:0,
     gallery:[], galleryTotal:0, offset:0, galleryLoading:false, gallerySignature:"", galleryRequest:0,
     selected:0, previewBusy:false, previewUrl:null, previewLoaded:false, toastTimer:null, speakerBusy:false, voiceBusy:false};
   const dateTime = new Intl.DateTimeFormat(undefined, {month:"short", day:"numeric", hour:"numeric", minute:"2-digit", second:"2-digit"});
@@ -57,7 +58,10 @@
   }
   async function post(path, payload) {
     if (!state.status?.csrf_token) throw new Error("Waiting for the Pi connection. Please try again.");
-    return jsonRequest(path, {method:"POST", headers:{"Content-Type":"application/json", "X-CSRF-Token":state.status.csrf_token}, body:JSON.stringify(payload)});
+    const result = await jsonRequest(path, {method:"POST", headers:{"Content-Type":"application/json", "X-CSRF-Token":state.status.csrf_token}, body:JSON.stringify(payload)});
+    // A status poll issued before this successful change may now be stale.
+    state.statusGeneration += 1;
+    return result;
   }
 
   function syncModeFields() {
@@ -167,19 +171,42 @@
     if (!state.settingsLoaded || !state.dirty) applyFormSettings(data.settings || capture);
     updateControls();
   }
-  async function refreshStatus() {
-    try { renderStatus(await jsonRequest("/api/status")); }
-    catch (error) {
-      state.ready = false;
-      $("connection-error").textContent = error.message;
-      $("connection-error").hidden = false;
-      $("run-state").classList.remove("collecting");
-      $("run-state").classList.add("unavailable");
-      $("run-state-text").textContent = "Pi disconnected";
-      $("connection-status").classList.remove("connected");
-      $("connection-status").lastChild.textContent = "Reconnecting to Pi…";
-      updateControls();
+  function refreshStatus(requireFresh=false) {
+    clearTimeout(state.statusTimer);
+    if (state.statusPromise) {
+      // Controls and reconnect events share one follow-up request instead of
+      // accepting a pre-control result or starting competing network requests.
+      if (requireFresh) state.statusRefreshQueued = true;
+      return state.statusPromise;
     }
+    state.statusPromise = (async () => {
+      do {
+        state.statusRefreshQueued = false;
+        const generation = state.statusGeneration;
+        try {
+          const data = await jsonRequest("/api/status");
+          if (generation === state.statusGeneration) renderStatus(data);
+        } catch (error) {
+          if (generation !== state.statusGeneration) continue;
+          state.ready = false;
+          $("connection-error").textContent = error.message;
+          $("connection-error").hidden = false;
+          $("run-state").classList.remove("collecting");
+          $("run-state").classList.add("unavailable");
+          $("run-state-text").textContent = "Pi disconnected";
+          $("connection-status").classList.remove("connected");
+          $("connection-status").lastChild.textContent = "Reconnecting to Pi…";
+          updateControls();
+        }
+      } while (state.statusRefreshQueued);
+    })().finally(() => {
+      state.statusPromise = null;
+      // A control can finish between the final response and this cleanup.
+      if (state.statusRefreshQueued) return refreshStatus();
+      // Poll after completion, so a slow/offline Pi cannot accumulate requests.
+      if (!document.hidden) state.statusTimer = setTimeout(() => refreshStatus(),3000);
+    });
+    return state.statusPromise;
   }
   async function action(path, payload, success, settingsChanged=false) {
     if (state.busy) return;
@@ -188,7 +215,7 @@
       await post(path,payload);
       if (settingsChanged) state.dirty = false;
       toast(success);
-      await refreshStatus();
+      await refreshStatus(true);
       if (path !== "/api/settings") await loadGallery(true);
     } catch (error) { toast(error.message,true); }
     finally { state.busy = false; updateControls(); }
@@ -230,7 +257,7 @@
     } catch (error) { toast(error.message, true); }
     finally {
       state.speakerBusy = false;
-      await refreshStatus();
+      await refreshStatus(true);
       updateControls();
     }
   }
@@ -246,7 +273,7 @@
     finally {
       state.voiceBusy = false;
       $("spoken-status-enabled").checked = Boolean(state.status?.announcements?.enabled);
-      await refreshStatus();
+      await refreshStatus(true);
       updateControls();
     }
   }
@@ -342,11 +369,11 @@
   $("dialog-next").addEventListener("click",() => openImage(state.selected+1));
   $("image-dialog").addEventListener("click",event => { if (event.target !== $("image-dialog")) return; const r = $("image-dialog").getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) $("image-dialog").close(); });
   $("image-dialog").addEventListener("keydown",event => { if (event.key === "ArrowLeft") { event.preventDefault(); openImage(state.selected-1); } if (event.key === "ArrowRight") { event.preventDefault(); openImage(state.selected+1); } });
-  document.addEventListener("visibilitychange",() => { if (!document.hidden) { refreshStatus(); refreshPreview(); loadGallery(); } });
+  document.addEventListener("visibilitychange",() => { if (!document.hidden) { refreshStatus(true); refreshPreview(); loadGallery(); } else clearTimeout(state.statusTimer); });
+  window.addEventListener("online",() => { refreshStatus(true); refreshPreview(); loadGallery(); });
   window.addEventListener("pagehide",() => { if (state.previewUrl) URL.revokeObjectURL(state.previewUrl); });
   syncModeFields();
   refreshStatus(); loadGallery(true); refreshPreview();
-  setInterval(refreshStatus,3000);
   setInterval(refreshPreview,1000);
   setInterval(() => { if (!document.hidden) loadGallery(); },5000);
 })();

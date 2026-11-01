@@ -1,6 +1,7 @@
 """LAN dashboard and capture controls. Python stdlib HTTP, no cloud or GPIO."""
 import argparse
 from datetime import datetime, timezone
+import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
@@ -48,6 +49,36 @@ class CaptureServer(ThreadingHTTPServer):
         return {**self.manager.status(), 'camera': self.camera.status(), 'speaker': self.speaker.status(),
                 'announcements': announcements,
                 'time': utc(), 'csrf_token': self.csrf_token}
+
+
+class DualStackCaptureServer(CaptureServer):
+    """One IPv6 wildcard listener also accepts IPv4-mapped connections."""
+    address_family = socket.AF_INET6
+
+    def server_bind(self):
+        # Set this explicitly: the OS default differs between platforms.
+        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        super().server_bind()
+
+
+def create_server(host, port, camera, manager, speaker=None, announcements=None):
+    """Choose a listener without silently hiding a busy port or denied bind."""
+    args = (camera, manager, speaker, announcements)
+    if host in ('auto', ''):
+        if socket.has_ipv6:
+            try:
+                return DualStackCaptureServer(('::', port), *args)
+            except OSError as exc:
+                unsupported = {errno.EAFNOSUPPORT, errno.EPROTONOSUPPORT,
+                               errno.ENOPROTOOPT, errno.EOPNOTSUPP,
+                               errno.EADDRNOTAVAIL, errno.ENOSYS}
+                if exc.errno not in unsupported:
+                    raise
+                LOG.warning('IPv6 listener unavailable; using IPv4: %s', exc)
+        return CaptureServer(('0.0.0.0', port), *args)
+    if ':' in host:
+        return DualStackCaptureServer((host, port), *args)
+    return CaptureServer((host, port), *args)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -284,7 +315,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--host', default='0.0.0.0')
+    parser.add_argument('--host', default='auto',
+                        help='auto serves IPv4 and IPv6 when available; or bind an explicit address')
     parser.add_argument('--port', type=int, default=8080)
     parser.add_argument('--data-dir', type=Path, default=Path.home()/'garage-capture-data')
     parser.add_argument('--device', default='/dev/video0')
@@ -300,7 +332,7 @@ def main():
     camera = manager.camera
     speaker = SpeakerOutput(args.audio_device)
     announcements = StatusAnnouncer(camera, manager, speaker, args.data_dir)
-    server = CaptureServer((args.host, args.port), camera, manager, speaker, announcements)
+    server = create_server(args.host, args.port, camera, manager, speaker, announcements)
     def shutdown(signum, frame):
         threading.Thread(target=server.shutdown, daemon=True).start()
     signal.signal(signal.SIGINT, shutdown)

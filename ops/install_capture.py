@@ -76,7 +76,7 @@ SupplementaryGroups=video audio
 Environment=GARAGE_AUDIO_DEVICE=
 EnvironmentFile=-/etc/garage-capture/audio.env
 WorkingDirectory=/opt/garage-capture/current
-ExecStart=/usr/bin/python3 /opt/garage-capture/current/server.py --host 0.0.0.0 --port 8080 --data-dir /var/lib/garage-capture --device {device} --width 1280 --height 720 --fps 3 --audio-device=${{GARAGE_AUDIO_DEVICE}}
+ExecStart=/usr/bin/python3 /opt/garage-capture/current/server.py --host auto --port 8080 --data-dir /var/lib/garage-capture --device {device} --width 1280 --height 720 --fps 3 --audio-device=${{GARAGE_AUDIO_DEVICE}}
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=35

@@ -125,10 +125,10 @@ class SpeakerOutputTests(unittest.TestCase):
             with self.subTest(args=args), patch.object(sys, 'argv', ['server.py', *args]), \
                  patch('server.CameraStream'), patch('server.CaptureManager'), \
                  patch('server.StatusAnnouncer'), \
-                 patch('server.CaptureServer') as capture_server, patch('server.signal.signal'), \
+                 patch('server.create_server') as capture_server, patch('server.signal.signal'), \
                  patch('server.logging.basicConfig'), patch('audio.subprocess.run') as run:
                 server.main()
-                speaker = capture_server.call_args.args[3]
+                speaker = capture_server.call_args.args[4]
                 self.assertFalse(speaker.status()['configured'])
                 run.assert_not_called()
 

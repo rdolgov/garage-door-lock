@@ -38,9 +38,20 @@ and NumPy installed:
 python -m unittest discover -s capture_service -p 'test*.py' -v
 ```
 
-The current suite has 76 tests. Tests use fake cameras, temporary data and
+The current suite has 83 tests. Tests use fake cameras, temporary data and
 mocked audio playback. A separate normal Pi reboot verified automatic startup,
 camera recovery, startup speech and preservation of existing captures.
+
+The WebUI listens on both IPv4 and IPv6 by default and reconnects after
+temporary network failures. On this Pi, a scoped networkd setting retains its
+addresses during brief mesh Wi-Fi handoffs. Use the explicit HTTP dashboard
+link above; port 8080 does not serve HTTPS. See the collector guide for details.
+
+Dashboard polling recovery tests run with Node.js:
+
+```sh
+node --test ops/test_status_polling.js
+```
 
 Image orientation is configurable in the WebUI and persists across reboots.
 The current setup uses a 90° clockwise rotation for a 720 x 1280 portrait

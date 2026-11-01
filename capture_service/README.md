@@ -9,6 +9,31 @@ Open on your home network:
 - http://pi3-robot.local:8080/
 - http://192.168.1.47:8080/ (the Pi's current address)
 
+Use the explicit **http://** link. Port 8080 serves HTTP on the home network;
+an HTTPS attempt on that port cannot complete a TLS connection.
+
+## Connection reliability
+
+The service's default `--host auto` listens on IPv4 and IPv6 together, so a
+browser can use either address advertised by `pi3-robot.local`. It falls back
+to IPv4 when IPv6 is unavailable. It still starts at boot and restarts after
+a process failure.
+
+The dashboard keeps one status request in flight, retries after a failed
+request, and requests fresh status when the browser reconnects or the page
+becomes visible. A late response from before a successful control action
+cannot replace the newer state. Unsaved form values are retained during
+reconnection. After updating the service, refresh an already-open page once
+to load the new JavaScript.
+
+The existing Pi uses netplan with systemd-networkd. Its wlan0 drop-in at
+`/etc/systemd/network/10-netplan-wlan0.network.d/80-garage-roaming.conf` sets
+`IgnoreCarrierLoss=5s`, retaining DHCP/SLAAC configuration during brief mesh
+access-point handoffs. Longer link losses still trigger normal network
+reconfiguration. `ops/configure_network_reliability.py` installs this scoped
+setting without changing Wi-Fi credentials or pinning an access point. See
+the [systemd setting documentation](https://www.freedesktop.org/software/systemd/man/255/systemd.network.html#IgnoreCarrierLoss=).
+
 ## Use
 
 1. Mount/aim the camera and check the live preview.
