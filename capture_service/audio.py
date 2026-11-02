@@ -20,6 +20,11 @@ SPOKEN_MESSAGES = frozenset({
     'Image collection paused. Check the dashboard.',
 })
 DETECTION_PLAYBACK_TIMEOUT = 10.0
+DETECTION_MESSAGES = {
+    'closed': 'Door closed.',
+    'open_blocked': 'Door open and blocked.',
+    'open_clear': 'Door open and clear.',
+}
 
 
 def prepare_speech_wav(data):
@@ -184,15 +189,7 @@ class SpeakerOutput:
         if not self._play_lock.acquire(blocking=False):
             raise RuntimeError('Audio playback is already running.')
         try:
-            data = self._speech_cache.get(text)
-            if data is None:
-                result = subprocess.run([self._speech_tool, '--stdout', '-v', 'en-us',
-                                         '-s', '165', '-a', '100', text],
-                                        capture_output=True, timeout=5, check=False)
-                if result.returncode:
-                    raise RuntimeError('English speech synthesis failed.')
-                data = prepare_speech_wav(result.stdout)
-                self._speech_cache[text] = data
+            data = self._speech_wav(text)
             result = subprocess.run([self._tool, '-q', '-D', self.device, '-t', 'wav', '-'],
                                     input=data, capture_output=True, timeout=12, check=False)
             if result.returncode:
@@ -244,6 +241,38 @@ class SpeakerOutput:
             self._play_lock.release()
         return self.status()
 
+    def _speech_wav(self, text):
+        """Called only with the shared playback lock held; cached and local."""
+        if not shutil.which(self._speech_tool):
+            raise RuntimeError('English speech playback tools are not installed.')
+        data = self._speech_cache.get(text)
+        if data is None:
+            result = subprocess.run([self._speech_tool, '--stdout', '-v', 'en-us',
+                                     '-s', '165', '-a', '100', text],
+                                    capture_output=True, timeout=5, check=False)
+            if result.returncode:
+                raise RuntimeError('English speech synthesis failed.')
+            data = prepare_speech_wav(result.stdout)
+            self._speech_cache[text] = data
+        return data
+
+    def play_detection_status(self, state, cancel_event):
+        """Speak one fixed state phrase with the same cancellation as beeps."""
+        if state not in DETECTION_MESSAGES:
+            raise ValueError('Unknown spoken detection state.')
+        text = DETECTION_MESSAGES[state]
+        try:
+            completed = self._play_cancellable_wav(lambda: self._speech_wav(text), cancel_event)
+            if completed:
+                with self._state_lock:
+                    self._last_spoken_at = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
+                    self._last_spoken_text, self._speech_error = text, None
+            return completed
+        except Exception as exc:
+            with self._state_lock:
+                self._speech_error = str(exc) or type(exc).__name__
+            raise
+
     def play_detection_cue(self, state, cancel_event):
         """Play a fixed motif; cancel stale audio without interrupting other uses.
 
@@ -252,6 +281,15 @@ class SpeakerOutput:
         """
         if state not in ('open_clear', 'open_blocked'):
             raise ValueError('Unknown detection cue.')
+        def make_data():
+            data = self._cue_cache.get(state)
+            if data is None:
+                data = detection_chime(state)
+                self._cue_cache[state] = data
+            return data
+        return self._play_cancellable_wav(make_data, cancel_event)
+
+    def _play_cancellable_wav(self, make_data, cancel_event):
         if cancel_event.is_set():
             return False
         if not self.device:
@@ -264,10 +302,7 @@ class SpeakerOutput:
         io_worker = None
         finished, result = threading.Event(), {}
         try:
-            data = self._cue_cache.get(state)
-            if data is None:
-                data = detection_chime(state)
-                self._cue_cache[state] = data
+            data = make_data()
             if cancel_event.is_set():
                 return False
             process = subprocess.Popen([self._tool, '-q', '-D', self.device, '-t', 'wav', '-'],

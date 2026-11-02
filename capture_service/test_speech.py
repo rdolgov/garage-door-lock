@@ -11,7 +11,8 @@ from unittest.mock import patch
 import wave
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from audio import SpeakerOutput, prepare_speech_wav
+from audio import SpeakerOutput, prepare_speech_wav, DETECTION_MESSAGES
+import threading
 
 
 def voice_wav(rate=8000, channels=1, width=2, silent=False):
@@ -29,6 +30,52 @@ def voice_wav(rate=8000, channels=1, width=2, silent=False):
 
 
 class SpeechTests(unittest.TestCase):
+    def test_detection_phrases_use_cached_local_synthesis_and_cancellable_output(self):
+        speaker = SpeakerOutput('garage_speaker')
+        synthesis = SimpleNamespace(returncode=0, stdout=voice_wav(), stderr=b'')
+        cancel = threading.Event()
+        def playback(make_data, event):
+            self.assertIs(event, cancel)
+            self.assertTrue(make_data().startswith(b'RIFF'))
+            return True
+        with patch('audio.shutil.which', return_value='/tool'), \
+             patch('audio.subprocess.run', return_value=synthesis) as run, \
+             patch.object(speaker, '_play_cancellable_wav', side_effect=playback):
+            for state, phrase in DETECTION_MESSAGES.items():
+                self.assertTrue(speaker.play_detection_status(state, cancel))
+                self.assertTrue(speaker.play_detection_status(state, cancel))
+                self.assertEqual(speaker.status()['last_spoken_text'], phrase)
+            self.assertEqual(run.call_count, 3)
+            self.assertEqual([call.args[0][-1] for call in run.call_args_list], list(DETECTION_MESSAGES.values()))
+
+    def test_cancelled_detection_speech_never_launches_audio_or_records_completion(self):
+        speaker = SpeakerOutput('garage_speaker')
+        cancel = threading.Event()
+        def synthesis(*args, **kwargs):
+            cancel.set()  # State changed while the local synthesizer was running.
+            return SimpleNamespace(returncode=0, stdout=voice_wav(), stderr=b'')
+        with patch('audio.shutil.which', return_value='/tool'), \
+             patch('audio.subprocess.run', side_effect=synthesis), \
+             patch('audio.subprocess.Popen') as popen:
+            self.assertFalse(speaker.play_detection_status('closed', cancel))
+            popen.assert_not_called()
+            self.assertIsNone(speaker.status()['last_spoken_text'])
+            self.assertFalse(speaker._play_lock.locked())
+
+    def test_detection_voice_rejects_arbitrary_text_and_shares_audio_lock(self):
+        speaker = SpeakerOutput('garage_speaker')
+        with patch('audio.shutil.which', return_value='/tool'), patch('audio.subprocess.run') as run:
+            for state in ('unknown', '--help', 'Say anything'):
+                with self.assertRaises(ValueError):
+                    speaker.play_detection_status(state, threading.Event())
+            speaker._play_lock.acquire()
+            try:
+                with self.assertRaisesRegex(RuntimeError, 'already running'):
+                    speaker.play_detection_status('closed', threading.Event())
+            finally:
+                speaker._play_lock.release()
+            run.assert_not_called()
+
     def test_pcm_has_quiet_nonzero_prime_gap_voice_and_tail_with_bounded_peak(self):
         for channels in (1, 2):
             with self.subTest(channels=channels):

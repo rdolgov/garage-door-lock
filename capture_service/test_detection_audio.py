@@ -1,4 +1,4 @@
-"""Detection audio stays local, serialized, bounded and silent when closed."""
+"""State speech and tones stay local, serialized, bounded and cancellable."""
 from array import array
 from io import BytesIO
 from pathlib import Path
@@ -11,14 +11,16 @@ from unittest.mock import patch
 import wave
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from audio import SpeakerOutput, detection_chime
+from audio import SpeakerOutput, detection_chime, DETECTION_MESSAGES
 from detection_audio import DetectionAudio, WARNING_REPEAT_SECONDS, WARNING_RETRY_SECONDS
 
 
 class FakeSpeaker:
     def __init__(self):
         self.calls = []
+        self.messages = []
         self.action = None
+        self.speech_action = None
 
     def status(self):
         return {'available': True}
@@ -28,6 +30,10 @@ class FakeSpeaker:
         if self.action:
             return self.action(state, cancel)
         return True
+
+    def play_detection_status(self, state, cancel):
+        self.messages.append(DETECTION_MESSAGES[state])
+        return self.speech_action(state, cancel) if self.speech_action else True
 
 
 class DetectionAudioTests(unittest.TestCase):
@@ -39,7 +45,7 @@ class DetectionAudioTests(unittest.TestCase):
     def tearDown(self):
         self.audio.close()
 
-    def test_only_distinct_current_open_states_queue_and_closed_is_silent(self):
+    def test_only_distinct_states_queue_and_closed_has_voice_only(self):
         self.audio.set_active(True)
         self.audio.set_state('open_clear')
         self.audio.set_state('open_clear')
@@ -48,8 +54,11 @@ class DetectionAudioTests(unittest.TestCase):
         self.assertEqual(self.speaker.calls, ['open_clear'])
         self.audio.set_state('open_blocked')
         self.audio.set_state('closed')
+        self.speaker.action = None
+        self.assertTrue(self.audio._deliver_one())
         self.assertFalse(self.audio._deliver_one())
         self.assertEqual(self.speaker.calls, ['open_clear'])
+        self.assertEqual(self.speaker.messages, ['Door open and clear.', 'Door closed.'])
 
     def test_newest_state_replaces_queued_cue_and_unknown_cancels_clear(self):
         self.audio.set_active(True)
@@ -102,6 +111,7 @@ class DetectionAudioTests(unittest.TestCase):
         self.audio._deliver_one()
         self.assertEqual(self.audio.status()['pending'], 'open_clear')
         self.audio.set_state('closed')
+        self.assertTrue(self.audio._deliver_one())
         self.assertFalse(self.audio._deliver_one())
         self.assertIsNone(self.audio.status()['pending'])
 
@@ -121,10 +131,10 @@ class DetectionAudioTests(unittest.TestCase):
         self.assertFalse(self.audio._deliver_one())
         self.assertFalse(self.audio.status()['warning_repeating'])
         self.assertEqual(self.speaker.calls, ['open_blocked']*3+['open_clear'])
+        self.assertEqual(self.speaker.messages, ['Door open and blocked.', 'Door open and clear.'])
 
     def test_closed_unknown_mute_collection_and_shutdown_cancel_delayed_repeats(self):
-        for action in (lambda: self.audio.set_state('closed'),
-                       lambda: self.audio.set_state('unknown'),
+        for action in (lambda: self.audio.set_state('unknown'),
                        lambda: self.audio.set_enabled(False),
                        lambda: self.audio.set_active(False), lambda: self.audio.close()):
             with self.subTest(action=action):
@@ -167,7 +177,49 @@ class DetectionAudioTests(unittest.TestCase):
         self.assertEqual(self.audio.status()['next_cue_in_seconds'], WARNING_RETRY_SECONDS)
         self.audio.set_state('closed')
         self.now += WARNING_RETRY_SECONDS
+        self.assertTrue(self.audio._deliver_one())
         self.assertFalse(self.audio._deliver_one())
+
+    def test_speech_failure_does_not_prevent_warning_and_does_not_repeat_speech(self):
+        self.audio.set_active(True)
+        self.audio.set_state('open_blocked')
+        self.speaker.speech_action = lambda *args: (_ for _ in ()).throw(RuntimeError('TTS unavailable'))
+        self.audio._deliver_one()
+        self.now += WARNING_REPEAT_SECONDS
+        self.audio._deliver_one()
+        self.assertEqual(self.speaker.messages, ['Door open and blocked.'])
+        self.assertEqual(self.speaker.calls, ['open_blocked', 'open_blocked'])
+        self.assertEqual(self.audio.status()['speech_error'], 'TTS unavailable')
+        self.assertIsNone(self.audio.status()['last_message'])
+
+    def test_closed_voice_replaces_repeating_warning_without_a_closed_tone(self):
+        self.audio.set_active(True)
+        self.audio.set_state('open_blocked')
+        self.audio._deliver_one()
+        self.audio.set_state('closed')
+        self.audio._deliver_one()
+        self.now += 100
+        self.assertFalse(self.audio._deliver_one())
+        self.assertEqual(self.speaker.calls, ['open_blocked'])
+        self.assertEqual(self.speaker.messages, ['Door open and blocked.', 'Door closed.'])
+        self.assertEqual(self.audio.status()['last_message'], 'Door closed.')
+        self.assertFalse(self.audio.status()['warning_repeating'])
+
+    def test_stale_spoken_status_cancels_before_its_tone_and_latest_state_wins(self):
+        self.audio.set_active(True)
+        self.audio.set_state('open_clear')
+        def speak(state, cancel):
+            self.audio.set_state('open_blocked')
+            self.assertTrue(cancel.is_set())
+            return False
+        self.speaker.speech_action = speak
+        self.audio._deliver_one()
+        self.assertEqual(self.speaker.calls, [])
+        self.assertIsNone(self.audio.status()['last_message'])
+        self.speaker.speech_action = None
+        self.audio._deliver_one()
+        self.assertEqual(self.speaker.calls, ['open_blocked'])
+        self.assertEqual(self.audio.status()['last_message'], 'Door open and blocked.')
 
     def test_worker_interrupts_warning_then_plays_happy_without_stale_repeat(self):
         entered, cancelled, happy = threading.Event(), threading.Event(), threading.Event()

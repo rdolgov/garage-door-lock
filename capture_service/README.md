@@ -136,7 +136,8 @@ and interval images do not produce chatter. Motion remains a scene-change
 heuristic, not an obstruction verdict or garage-door safety interlock.
 
 Spoken status is enabled by default and the checkbox preference persists in
-`/var/lib/garage-capture/audio-status.json`. Muting affects speech, while
+`/var/lib/garage-capture/audio-status.json`. Muting this checkbox affects collection
+speech; Detection's state speech and tones use **Detection sounds**. Meanwhile,
 **Test speaker** remains available. The page shows the last spoken phrase/time
 and any speech error. Speech runs in the background; saving, the preview and
 **Stop** remain available. A failed speech command does not stop collection.
@@ -262,10 +263,11 @@ restores collection's earlier running/paused state. Mode and sound preferences
 persist across restarts. Installing weights alone does not select Detection.
 Manual snapshots remain available in both modes.
 
-- **Door closed:** no closing assessment, no detection sound.
+- **Door closed:** say “Door closed.” once, then stay quiet; no closing assessment.
 - **Open, appears clear:** three distinct fresh clear frames are required before
-  a short original happy motif plays.
-- **Open, blocked:** three warning beeps repeat with a one-second pause after
+  “Door open and clear.” is spoken, followed by a short original happy motif.
+- **Open, blocked:** say “Door open and blocked.” once, then three warning beeps
+  repeat with a one-second pause after
   each group until the state changes. Each group includes the Bluetooth warm-up,
   giving roughly five seconds between groups.
 - **Possible obstruction:** a fresh, valid frame appears open but differs from
@@ -275,14 +277,18 @@ Manual snapshots remain available in both modes.
 - **Unknown:** insufficient match, stale/missing video, changed rotation, corrupt
   input or unusable model. No happy cue. It is not permission to close.
 
-The happy chime plays once on entering confirmed open/clear. A blocked warning
+Speech and the happy chime play once on entering their confirmed state. A blocked warning
 repeats; changing to clear cancels the warning before the happy chime starts.
-Closed/unknown, muting **Detection sounds**, or leaving Detection cancels queued
-and in-flight detection sounds. Speaker failures retry warnings with a five-second
+Closed cancels the old warning and speaks its status once. Unknown, muting
+**Detection sounds**, or leaving Detection cancels queued and in-flight speech
+and tones. Speaker failures retry warnings with a five-second
 backoff, without blocking inference or the WebUI. Collection speech is suspended
 in Detection without changing the user's spoken-status preference. Detection
 sounds have their own checkbox. The speaker's existing two-second Bluetooth warm-up remains, so
-audio is slower than the visual assessment.
+audio is slower than the visual assessment. Detection uses the same local
+`espeak-ng` voice with three fixed phrases; no cloud speech service is used.
+Spoken updates do not repeat with each warning group. Speech synthesis failures
+are shown separately and do not prevent warning beeps or the happy chime.
 
 Legacy 16 x 28 model files remain readable for audit compatibility. The live
 bundle contains only the door-position and clear-path models. The replacement

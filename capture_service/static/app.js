@@ -244,9 +244,9 @@
     const assessmentNote = typeof detector?.assessment_note === "string" ? detector.assessment_note : "";
     const assessmentError = typeof detector?.error === "string" ? detector.error : "";
     const states = {
-      closed:["—", "Door closed", "No closing assessment is needed. Detection sounds are silent."],
-      open_clear:["✓", "Open · appears clear", "The model recognizes the clear view. A happy cue plays when this state changes."],
-      open_blocked:["!", "Open · blocked", "The model sees a possible obstruction. Warning beeps repeat while blocked."],
+      closed:["—", "Door closed", "Door closed is announced once. No closing assessment is needed."],
+      open_clear:["✓", "Open · appears clear", "The model recognizes the clear view. A spoken update and happy chime play once."],
+      open_blocked:["!", "Open · blocked", "The model sees a possible obstruction. A spoken update plays once; warning beeps repeat while blocked."],
       unknown:["?", "Unable to assess", "The model cannot confidently assess this view. No happy cue will play."]
     };
     const [symbol, title, description] = states[effective];
@@ -291,11 +291,12 @@
     if (!state.detectionAudioBusy) $("detection-audio-enabled").checked = !clearanceDisabled && Boolean(detector?.audio_enabled);
     const audio = detector?.audio || {};
     $("detection-audio-status").textContent = clearanceDisabled ? "Clearance cues disabled. Door-position status does not assess obstacles." : audio.error ? `Sound unavailable: ${audio.error}` : !detector?.audio_enabled ?
-      "Detection sounds are muted." : !detecting ? "Sounds start with Detection. Closed and unknown views stay silent." :
-      effective === "closed" ? "Door closed · sound silent." : effective === "unknown" ? "Unknown view · sound silent." :
-      effective === "open_blocked" ? "Warning beeps repeat while blocked. Check the live view." :
-      audio.busy ? "Playing the clear chime…" : "Happy chime once confirmed clear. Closed stays silent.";
-    $("detection-audio-status").classList.toggle("speaker-error", Boolean(audio.error));
+      "Detection sounds are muted." : !detecting ? "State speech and sounds start with Detection. Unknown views stay silent." :
+      audio.speech_error ? `Voice unavailable: ${audio.speech_error}. Open-door tones remain enabled.` :
+      effective === "closed" ? (audio.busy ? "Announcing door closed…" : "Door closed · announced once, then quiet.") : effective === "unknown" ? "Unknown view · sound silent." :
+      effective === "open_blocked" ? "Door open and blocked · spoken once, with repeating warning beeps." :
+      audio.busy ? "Announcing clear and playing the happy chime…" : "Door open and clear · spoken once with a happy chime.";
+    $("detection-audio-status").classList.toggle("speaker-error", Boolean(audio.error || audio.speech_error));
     return effective;
   }
   function setPreviewAspect(width, height) {
