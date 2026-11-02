@@ -1,5 +1,9 @@
 # Nighttime model update — November 1, 2026
 
+This records the previous v10 update. The current
+[completed-review update](RETRAINING_REVIEWED_V12.md) includes the two final
+dark closed-door labels and retains this update's clearance component.
+
 The selected pipeline keeps the two independent stages: first identify closed
 versus open, then classify clear versus blocked only when open is confirmed.
 Closed skips clearance and music. A supported open view now gets a direct

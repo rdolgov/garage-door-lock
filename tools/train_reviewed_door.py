@@ -148,15 +148,29 @@ def jpeg(image):
     return stream.getvalue()
 
 
+def quality_rejection_probes():
+    """Deterministic consumed calibration inputs, never physical observations."""
+    for name,value in (('black',0),('white',255),('gray',96)):
+        yield name,jpeg(Image.new('RGB',(INPUT['width'],INPUT['height']),(value,)*3))
+    noise=np.random.default_rng(17).integers(0,256,(INPUT['height'],INPUT['width'],3),dtype=np.uint8)
+    yield 'noise',jpeg(Image.fromarray(noise))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--min-confidence', type=float, default=.95)
     parser.add_argument('--expected-pillow', help='Refuse training if the selected preprocessing Pillow differs.')
+    parser.add_argument('--regularization-C', dest='regularization_C', type=float, choices=(.01,.1,1.,10.),
+                        help='Explicit development candidate; replay/rejection checks still must pass.')
     parser.add_argument('--calibrate-view-gates', action='store_true',
                         help='Use consumed rejected views to bound positive-only reference radii.')
+    parser.add_argument('--quality-rejection-probes', action='store_true',
+                        help='Also calibrate against explicit blank/noise rejection probes.')
     args = parser.parse_args()
+    if args.quality_rejection_probes and not args.calibrate_view_gates:
+        parser.error('--quality-rejection-probes requires --calibrate-view-gates.')
     if args.expected_pillow is not None and PILLOW_VERSION != args.expected_pillow:
         raise ValueError('Preprocessing Pillow differs from the requested training profile.')
     if not .9 <= args.min_confidence <= .999:
@@ -168,11 +182,12 @@ def main():
     excluded = [r for r in all_rows if not r['eligible']]
     features = np.array([extract_door_features(Path(r['path']).read_bytes()) for r in rows])
     trials = []
-    for regularization in (.01, .1, 1.):
+    for regularization in sorted(set((.01, .1, 1.) + ((args.regularization_C,) if args.regularization_C else ()))):
         predictions, loss = held_event_checks(features, rows, regularization)
         trials.append({'C':regularization, 'event_weighted_log_loss':loss,
                        'counts':summary(predictions), 'predictions':predictions})
-    chosen = min(trials, key=lambda t:t['event_weighted_log_loss'])
+    chosen = (next(t for t in trials if t['C']==args.regularization_C) if args.regularization_C
+              else min(trials, key=lambda t:t['event_weighted_log_loss']))
     model, mean, scale = fit(features, rows, chosen['C'])
     z = (features-mean)/scale
     labels = np.array([CLASSES.index(r['label']) for r in rows])
@@ -208,6 +223,7 @@ def main():
         'weighting':'Equal total weight per class; equal event mass within each class. Static135 does not outweigh dusk4.',
         'normalization':'Event/class-weighted feature mean and std, scale floor .1; affine-illumination-normalized fixed ROI.',
         'regularization_C':chosen['C'], 'event_development_log_loss':chosen['event_weighted_log_loss'],
+        'regularization_selection':'Explicit development candidate, still subject to all replay gates.' if args.regularization_C else 'Minimum held-event development log loss.',
         'reference_selection':{'count':len(refs), 'selection':'Up to8 farthest-point representatives per event/class; <=256 total.'},
         'preprocessing_environment':{'python':sys.version.split()[0], 'numpy':np.__version__,
             'pillow':PILLOW_VERSION, 'jpeg_codec':PIL_FEATURES.version('jpg'),
@@ -233,6 +249,8 @@ def main():
         reject.append({'id':row['id'], 'filename':row['filename'], 'path':row['path'], 'event_id':row['event_id'],
                        'expected':'unknown', 'source_label':row['label'], **result})
     variations, variant_inputs = [], []
+    quality_inputs=list(quality_rejection_probes()) if args.quality_rejection_probes else []
+    quality=[dict(id='quality-'+name,expected='unknown',**classifier.predict(data)) for name,data in quality_inputs]
     for index in refs:
         row = rows[index]
         with Image.open(row['path']) as image:
@@ -247,20 +265,24 @@ def main():
             variations.append({'id':row['id'], 'filename':row['filename'], 'event_id':row['event_id'],
                                'expected':row['label'], 'variant':name, **result})
     if args.calibrate_view_gates:
-        calibrated, evidence = calibrate_view_gates(gates,replay+variations,reject,args.min_confidence)
+        calibrated, evidence = calibrate_view_gates(gates,replay+variations,reject+quality,args.min_confidence)
         payload['thresholds']['max_reference_rms_by_class'] = calibrated
         payload['training']['rejection_calibration'] = {'method':'Midpoint between furthest fitting/photometric positive and nearest confidently classified rejection; radii can only shrink.',
-            'evidence':evidence,'rejection_ids':[r['id'] for r in excluded],
+            'evidence':evidence,'rejection_ids':[r['id'] for r in excluded]+[r['id'] for r in quality],
+            'quality_probes':[{'id':'quality-'+name,'jpeg_sha256':hashlib.sha256(data).hexdigest()} for name,data in quality_inputs],
             'limitation':'These rejected views calibrate the gate and are no longer independent rejection tests.'}
         classifier = DoorStateClassifier.from_dict(payload)
         replay = [dict(row,**classifier.predict(Path(row['path']).read_bytes())) for row in replay]
         reject = [dict(row,**classifier.predict(Path(row['path']).read_bytes())) for row in reject]
         variations = [dict(id=row['id'],filename=row['filename'],event_id=row['event_id'],expected=row['label'],variant=name,
                            **classifier.predict(data)) for row,name,data in variant_inputs]
+        quality=[dict(id='quality-'+name,expected='unknown',**classifier.predict(data)) for name,data in quality_inputs]
     report = {'model_id':payload['model_id'], 'trained_at':now, 'training':training, 'thresholds':payload['thresholds'],
         'evaluations':{'held_event_development':{'metrics':{'log_loss':chosen['event_weighted_log_loss'], 'counts':chosen['counts']}, 'predictions':chosen['predictions']},
                        'fit_recorded_replay':{'metrics':{'counts':summary(replay)}, 'predictions':replay},
                        'excluded_view_rejection':{'metrics':{'counts':summary(reject)}, 'predictions':reject},
+                       'quality_probe_rejection':{'kind':'consumed_calibration','scope':'Blank/noise gate calibration; not independent validation.',
+                                                  'metrics':{'counts':summary(quality)},'predictions':quality},
                        'lighting_blur_regression':{'metrics':{'counts':summary(variations)}, 'predictions':variations}},
         'regularization_trials':[{k:v for k,v in t.items() if k != 'predictions'} for t in trials],
         'gate_development_distances':group_distances, 'reference_source_ids':[rows[i]['id'] for i in refs],
@@ -271,9 +293,9 @@ def main():
     report.update(bytes=model_path.stat().st_size, sha256=hashlib.sha256(model_path.read_bytes()).hexdigest())
     (args.output/'report.json').write_text(json.dumps(report, indent=2, allow_nan=False)+'\n', encoding='utf-8')
     print(json.dumps({'output':str(model_path), 'sha256':report['sha256'], 'bytes':report['bytes'],
-        'fit_replay':summary(replay), 'excluded':summary(reject), 'perturbations':summary(variations),
+        'fit_replay':summary(replay), 'excluded':summary(reject), 'quality_probes':summary(quality), 'perturbations':summary(variations),
         'selected_C':chosen['C'], 'event_development':chosen['counts'], 'thresholds':payload['thresholds']}))
-    if any(r['state'] != r['expected'] for r in replay) or any(r['state'] != 'unknown' for r in reject):
+    if any(r['state'] != r['expected'] for r in replay) or any(r['state'] != 'unknown' for r in reject+quality):
         raise SystemExit('Door replay or excluded-view rejection failed; do not deploy this candidate.')
 
 

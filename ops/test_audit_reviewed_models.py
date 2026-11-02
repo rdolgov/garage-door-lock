@@ -75,11 +75,13 @@ class AuditReviewedModelsTests(unittest.TestCase):
             common=dict(path=str(image),filename=image.name,image_sha256=hashlib.sha256(image.read_bytes()).hexdigest(),
                 reviewed_by='user',review_status='reviewed',revision=1,event_id='event',door_state='open')
             rows=[dict(common,id=str(i),clearance='clear' if i<9 else 'blocked') for i in range(44)]
+            rows += [dict(common,id='dark-closed-'+str(i),door_state='closed',clearance='not_applicable') for i in range(2)]
             rows.append(dict(common,id='pending',reviewed_by='assistant',review_status='needs_review',
                 door_state='unknown',clearance='uncertain'))
             manifest=root/'manifest.json';manifest.write_text(json.dumps({'items':rows}))
             _,cases=load_reviewed(manifest)
             self.assertEqual(cases[-1]['expected'],'unknown')
+            self.assertEqual(sum(r['reviewed_by']=='user' for r in cases),46)
             rows[-1].update(door_state='open',clearance='clear')
             manifest.write_text(json.dumps({'items':rows}))
             with self.assertRaisesRegex(ValueError,'unreviewed positive'):

@@ -12,8 +12,12 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
-    'door-first-night-v10': ('Night lighting → door first', 'Two-stage pipeline', 'candidate', 'Reviewed nighttime scenes; explicit clear/blocked decisions after the door is confirmed open.'),
-    'door-night-v10-gated': ('Door position · night lighting', 'Door-position component', 'candidate_component', 'Nighttime refit with calibrated rejection of blank and unrelated views.'),
+    'door-first-reviewed-v12': ('Completed reviews → door first', 'Two-stage pipeline', 'candidate', 'All saved reviews included; dark closed-door examples and explicit blank-frame rejection.'),
+    'door-reviewed-v12-final': ('Door position · completed reviews', 'Door-position component', 'candidate_component', 'Refitted with the two user-confirmed dark closed images; blank/noise calibration retained.'),
+    'door-reviewed-v12': ('Completed reviews · weak fit', 'Door-position experiment', 'rejected', 'Default C=0.01 left nine known images uncertain; never deployed.'),
+    'door-reviewed-v12-c1': ('Completed reviews · before quality guard', 'Door-position experiment', 'rejected', 'Matched recorded labels but misclassified blank frames as closed; never deployed.'),
+    'door-first-night-v10': ('Night lighting → door first', 'Previous pipeline', 'superseded', 'Previous night update; replaced after the two final dark-image reviews.'),
+    'door-night-v10-gated': ('Door position · night lighting', 'Door-position component', 'superseded', 'Previous night fit, before the two final dark-image reviews.'),
     'clearance-night-v10-deep80': ('Clear / blocked · night lighting', 'Clearance component', 'candidate_component', '80-tree depth-18 forest; useful recorded coverage, conservative on unfamiliar clear events.'),
     'door-night-v9-linear': ('Door position · broad reference gate', 'Door-position experiment', 'rejected', 'Recognized supported night views but admitted six unrelated or transitional views.'),
     'clearance-night-v9': ('Night clearance · depth 14', 'Clearance experiment', 'rejected', 'Four transformed obstacle views were falsely clear; never deployed.'),

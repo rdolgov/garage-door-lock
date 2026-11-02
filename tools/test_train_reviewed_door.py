@@ -38,6 +38,16 @@ class ReviewedDoorTrainingTests(unittest.TestCase):
             self.assertIn('Preprocessing Pillow differs', result.stderr)
             self.assertFalse((root/'output').exists())
 
+    def test_quality_probe_calibration_requires_explicit_gate_calibration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            result=subprocess.run([sys.executable,str(Path(__file__).with_name('train_reviewed_door.py')),
+                '--manifest',str(root/'missing.json'),'--output',str(root/'output'),'--quality-rejection-probes'],
+                text=True,capture_output=True,timeout=10)
+            self.assertNotEqual(result.returncode,0)
+            self.assertIn('requires --calibrate-view-gates',result.stderr)
+            self.assertFalse((root/'output').exists())
+
     def test_static_frame_count_cannot_dominate_appearance_events(self):
         rows = ([{'label':'closed', 'event_id':'static135'}]*135
                 + [{'label':'closed', 'event_id':'dusk4'}]*4

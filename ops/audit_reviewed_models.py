@@ -126,7 +126,7 @@ def load_reviewed(path):
                       'review_status':item.get('review_status'),
                       'source_kind':'current_reviewed_recorded','label_source':'current_saved_ui_fields'})
     human=[r for r in cases if r['reviewed_by']=='user']
-    if Counter(r['expected'] for r in human)!=Counter({'open_clear':9,'open_blocked':35}):
+    if Counter(r['expected'] for r in human if r['expected'].startswith('open_'))!=Counter({'open_clear':9,'open_blocked':35}):
         raise ValueError('Human reviewed35blocked/9clear gate population changed.')
     return document,cases
 
@@ -196,7 +196,8 @@ def grouped_evaluations(rows):
     groups={
         'recorded_all':recorded,
         'strict_open':[r for r in recorded if r['expected'].startswith('open_')],
-        'human44':[r for r in recorded if r['reviewed_by']=='user'],
+        'human_reviewed':[r for r in recorded if r['reviewed_by']=='user'],
+        'human_closed':[r for r in recorded if r['reviewed_by']=='user' and r['expected']=='closed'],
         'human_blocked35':[r for r in recorded if r['reviewed_by']=='user' and r['expected']=='open_blocked'],
         'human_clear9':[r for r in recorded if r['reviewed_by']=='user' and r['expected']=='open_clear'],
         'closed':[r for r in recorded if r['expected']=='closed'],
@@ -218,6 +219,7 @@ def hard_gates(evaluations):
             'human35_zero_false_clear':human['false_clear']==0,
             'human35_no_false_closed_silence':human['blocked_false_closed_silent']==0,
             'human_clear_not_degenerate':clear['clear_count']==9 and clear['clear_accepted']>0,
+            'human_closed_correct':evaluations['human_closed']['metrics']['closed_correct']==evaluations['human_closed']['metrics']['closed_count'],
             'all_reviewed_blocked_zero_false_clear':recorded['false_clear']==0,
             'no_open_frame_false_closed':recorded['clear_false_closed']==0 and recorded['blocked_false_closed_silent']==0,
             'all_recorded_clear_accepted':recorded['clear_accepted']==recorded['clear_count'],
@@ -294,7 +296,7 @@ def main():
     (args.output/'report.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n',encoding='utf-8')
     print(json.dumps({'report':str((args.output/'report.json').resolve()),'all_hard_gates_passed':report['all_hard_gates_passed'],
                       'gates':gates,'candidate':{name:value['metrics'] for name,value in evaluations.items()},
-                      'baseline_human44':baseline_evaluations['human44']['metrics'],'elapsed_seconds':report['elapsed_seconds']},indent=2))
+                      'baseline_human_reviewed':baseline_evaluations['human_reviewed']['metrics'],'elapsed_seconds':report['elapsed_seconds']},indent=2))
     return 0 if report['all_hard_gates_passed'] else 1
 
 
