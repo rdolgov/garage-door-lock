@@ -92,14 +92,15 @@ def test_chime():
 
 
 def detection_chime(state):
-    """Original short motifs, preceded by the speaker's required warm-up."""
+    """Happy notes or three warning beeps, with the Bluetooth warm-up."""
     if state not in ('open_clear', 'open_blocked'):
         raise ValueError('Unknown detection cue.')
     rate = 24000
     notes = ([(523.25, 659.25), (659.25, 783.99), (783.99, 1046.50)]
              if state == 'open_clear' else
-             [(220., 233.08), (196., 207.65), (164.81, 174.61)])
-    duration = .22 if state == 'open_clear' else .36
+             [(880.,), (880.,), (880.,)])
+    duration = .22 if state == 'open_clear' else .28
+    gap = .10 if state == 'open_clear' else .18
     samples = array('h')
     for index in range(rate*2):
         t = index/rate
@@ -114,7 +115,7 @@ def detection_chime(state):
             tone = sum(math.sin(2*math.pi*frequency*t) for frequency in frequencies)/len(frequencies)
             value = round(32767*.25*envelope*tone)
             samples.extend((value, value))
-        samples.extend([0]*(round(rate*.10)*2))
+        samples.extend([0]*(round(rate*gap)*2))
     samples.extend([0]*(round(rate*.2)*2))
     if sys.byteorder != 'little':
         samples.byteswap()

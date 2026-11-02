@@ -244,9 +244,9 @@
     const assessmentNote = typeof detector?.assessment_note === "string" ? detector.assessment_note : "";
     const assessmentError = typeof detector?.error === "string" ? detector.error : "";
     const states = {
-      closed:["—", "Door closed", "No closing assessment is needed. Detection music is silent."],
+      closed:["—", "Door closed", "No closing assessment is needed. Detection sounds are silent."],
       open_clear:["✓", "Open · appears clear", "The model recognizes the clear view. A happy cue plays when this state changes."],
-      open_blocked:["!", "Open · blocked", "The model sees a possible obstruction. A danger cue plays when this state changes."],
+      open_blocked:["!", "Open · blocked", "The model sees a possible obstruction. Warning beeps repeat while blocked."],
       unknown:["?", "Unable to assess", "The model cannot confidently assess this view. No happy cue will play."]
     };
     const [symbol, title, description] = states[effective];
@@ -259,7 +259,7 @@
       "The collection controls and saved images remain available." : clearanceDisabled ?
       failedVerification ? "Obstacle detection failed verification. More training examples are needed. Clearance cues are disabled." :
       `${disabledReason || "No usable obstacle model is installed."} Clearance cues are disabled.` : !detecting ?
-      "The model is idle. Select Detection when you want live assessments and music cues." : conservative ?
+      "The model is idle. Select Detection when you want live assessments and sound cues." : conservative ?
       assessmentNote || "Possible obstruction; this view differs from training. Check the live view." : effective === "unknown" ?
       `${assessmentNote || assessmentError || "The model cannot confidently assess this view."} Clearance is not confirmed. No happy cue will play.` : assessmentNote || description;
     const doorFirst = detector?.model?.pipeline === "door_position_then_clearance";
@@ -290,11 +290,11 @@
     $("detection-error").textContent = typeof error === "string" ? error : "";
     if (!state.detectionAudioBusy) $("detection-audio-enabled").checked = !clearanceDisabled && Boolean(detector?.audio_enabled);
     const audio = detector?.audio || {};
-    $("detection-audio-status").textContent = clearanceDisabled ? "Clearance cues disabled. Door-position status does not assess obstacles." : audio.error ? `Music unavailable: ${audio.error}` : !detector?.audio_enabled ?
-      "Detection music is muted." : !detecting ? "Music starts with Detection. Closed and unknown views stay silent." :
-      effective === "closed" ? "Door closed · music silent." : effective === "unknown" ? "Unknown view · music silent." :
-      audio.busy ? "Playing a short state-change cue…" : effective === "open_blocked" ?
-      "Danger cue on obstruction state changes. Check the live view." : "Happy cue on clear state changes. Closed stays silent.";
+    $("detection-audio-status").textContent = clearanceDisabled ? "Clearance cues disabled. Door-position status does not assess obstacles." : audio.error ? `Sound unavailable: ${audio.error}` : !detector?.audio_enabled ?
+      "Detection sounds are muted." : !detecting ? "Sounds start with Detection. Closed and unknown views stay silent." :
+      effective === "closed" ? "Door closed · sound silent." : effective === "unknown" ? "Unknown view · sound silent." :
+      effective === "open_blocked" ? "Warning beeps repeat while blocked. Check the live view." :
+      audio.busy ? "Playing the clear chime…" : "Happy chime once confirmed clear. Closed stays silent.";
     $("detection-audio-status").classList.toggle("speaker-error", Boolean(audio.error));
     return effective;
   }
@@ -569,7 +569,7 @@
     state.detectionAudioBusy = true; updateControls();
     try {
       await post("/api/detection/settings", {audio_enabled});
-      toast(audio_enabled ? "Detection music enabled." : "Detection music muted.");
+      toast(audio_enabled ? "Detection sounds enabled." : "Detection sounds muted.");
     } catch (error) { toast(error.message, true); }
     finally {
       state.detectionAudioBusy = false;

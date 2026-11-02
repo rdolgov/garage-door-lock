@@ -124,8 +124,10 @@ evaluation evidence, with their remaining coverage limits.
 
 The WebUI's **Detection** button pauses automatic saving and starts inference.
 **Collection** restores the prior running/paused collection state. The selected
-mode and detection-music preference survive restarts. Snapshots remain available
-in either mode. See the [collector guide](capture_service/README.md) for training,
+mode and detection-sound preference survive restarts. Warning beeps repeat while
+open and blocked; a happy chime plays once confirmed clear. Closed and unknown
+views stay quiet. Snapshots remain available in either mode.
+See the [collector guide](capture_service/README.md) for training,
 installation and interpretation details.
 
 ## Current camera mount

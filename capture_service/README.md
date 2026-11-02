@@ -258,14 +258,16 @@ in the dashboard. The [original audit](OBSTACLE_AUDIT.md) is preserved separatel
 
 Select **Detection** at the top of the dashboard to pause automatic image
 saving and run the installed model on fresh camera frames. **Collection**
-restores collection's earlier running/paused state. Mode and music preferences
+restores collection's earlier running/paused state. Mode and sound preferences
 persist across restarts. Installing weights alone does not select Detection.
 Manual snapshots remain available in both modes.
 
-- **Door closed:** no closing assessment, no detection music.
+- **Door closed:** no closing assessment, no detection sound.
 - **Open, appears clear:** three distinct fresh clear frames are required before
   a short original happy motif plays.
-- **Open, blocked:** a short original ominous motif plays on the state change.
+- **Open, blocked:** three warning beeps repeat with a one-second pause after
+  each group until the state changes. Each group includes the Bluetooth warm-up,
+  giving roughly five seconds between groups.
 - **Possible obstruction:** a fresh, valid frame appears open but differs from
   training. Warn conservatively and show "Clearance not confirmed"; this does
   not claim the model has reliably identified the object. Both blocked and
@@ -273,10 +275,13 @@ Manual snapshots remain available in both modes.
 - **Unknown:** insufficient match, stale/missing video, changed rotation, corrupt
   input or unusable model. No happy cue. It is not permission to close.
 
-Music plays on state changes rather than continuously. Closed/unknown cancels
-queued and in-flight detection music. Collection speech is suspended in Detection
-without changing the user's spoken-status preference. Detection music has its
-own checkbox. The speaker's existing two-second Bluetooth warm-up remains, so
+The happy chime plays once on entering confirmed open/clear. A blocked warning
+repeats; changing to clear cancels the warning before the happy chime starts.
+Closed/unknown, muting **Detection sounds**, or leaving Detection cancels queued
+and in-flight detection sounds. Speaker failures retry warnings with a five-second
+backoff, without blocking inference or the WebUI. Collection speech is suspended
+in Detection without changing the user's spoken-status preference. Detection
+sounds have their own checkbox. The speaker's existing two-second Bluetooth warm-up remains, so
 audio is slower than the visual assessment.
 
 Legacy 16 x 28 model files remain readable for audit compatibility. The live

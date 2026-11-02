@@ -1,4 +1,4 @@
-"""Coalesced, cancellable local music for stable open-door detection states."""
+"""Cancellable warning repeats and a single chime for confirmed clear views."""
 from datetime import datetime, timezone
 import threading
 import time
@@ -6,6 +6,8 @@ import time
 
 STATES = frozenset(('closed', 'open_clear', 'open_blocked', 'unknown'))
 CUE_STATES = frozenset(('open_clear', 'open_blocked'))
+WARNING_REPEAT_SECONDS = 1.0  # Pause after each bounded three-beep warning.
+WARNING_RETRY_SECONDS = 5.0  # A failed/disconnected speaker must not busy-loop.
 
 
 class DetectionAudio:
@@ -32,10 +34,11 @@ class DetectionAudio:
         if self._playing is not None:
             self._playing['cancel'].set()
 
-    def _queue_locked(self):
+    def _queue_locked(self, delay=0):
         if self._active and self._enabled and self._state in CUE_STATES and not self._stop.is_set():
+            now = self._clock()
             self._pending = {'state': self._state, 'generation': self._generation,
-                             'cancel': threading.Event(), 'at': self._clock()}
+                             'cancel': threading.Event(), 'at': now, 'due': now+delay}
             self._condition.notify_all()
 
     def set_active(self, active):
@@ -77,6 +80,10 @@ class DetectionAudio:
             return {'enabled': self._enabled, 'active': self._active,
                     'available': available, 'busy': self._busy,
                     'pending': self._pending['state'] if self._pending else None,
+                    'warning_repeating': (self._active and self._enabled
+                                          and self._state == 'open_blocked' and not self._stop.is_set()),
+                    'next_cue_in_seconds': (round(max(0, self._pending['due']-self._clock()), 2)
+                                            if self._pending else None),
                     'last_cue': self._last_cue, 'last_played_at': self._last_played_at,
                     'error': self._error}
 
@@ -95,7 +102,10 @@ class DetectionAudio:
 
     def _deliver_one(self):
         with self._condition:
-            item, self._pending = self._pending, None
+            item = self._pending
+            if item is not None and item['due'] > self._clock():
+                return False
+            self._pending = None
             if item is None or not self._valid_locked(item):
                 return False
             self._playing, self._busy = item, True
@@ -106,6 +116,11 @@ class DetectionAudio:
                     self._last_cue = item['state']
                     self._last_played_at = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
                     self._error = None
+                    if item['state'] == 'open_blocked':
+                        # Only the current generation may schedule another
+                        # warning. Clear/closed/unknown/mute cancel it together
+                        # with any in-flight playback, without queuing a backlog.
+                        self._queue_locked(WARNING_REPEAT_SECONDS)
         except Exception as exc:
             message = str(exc) or type(exc).__name__
             with self._condition:
@@ -113,11 +128,12 @@ class DetectionAudio:
                     if 'already running' in message.lower() and self._clock()-item['at'] < 8:
                         # A manual test or a final collection phrase owns the
                         # speaker. Retry only while this exact state is current.
+                        item['due'] = self._clock()+.25
                         self._pending = item
                     else:
                         self._error = message[:400]
-            if 'already running' in message.lower():
-                self._stop.wait(.25)
+                        if item['state'] == 'open_blocked':
+                            self._queue_locked(WARNING_RETRY_SECONDS)
         finally:
             with self._condition:
                 if self._playing is item:

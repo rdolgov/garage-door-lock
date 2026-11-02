@@ -12,7 +12,7 @@ import wave
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audio import SpeakerOutput, detection_chime
-from detection_audio import DetectionAudio
+from detection_audio import DetectionAudio, WARNING_REPEAT_SECONDS, WARNING_RETRY_SECONDS
 
 
 class FakeSpeaker:
@@ -33,7 +33,8 @@ class FakeSpeaker:
 class DetectionAudioTests(unittest.TestCase):
     def setUp(self):
         self.speaker = FakeSpeaker()
-        self.audio = DetectionAudio(self.speaker, autostart=False)
+        self.now = 0.0
+        self.audio = DetectionAudio(self.speaker, autostart=False, clock=lambda: self.now)
 
     def tearDown(self):
         self.audio.close()
@@ -104,6 +105,94 @@ class DetectionAudioTests(unittest.TestCase):
         self.assertFalse(self.audio._deliver_one())
         self.assertIsNone(self.audio.status()['pending'])
 
+    def test_blocked_repeats_after_pause_but_clear_chimes_only_once(self):
+        self.audio.set_active(True)
+        self.audio.set_state('open_blocked')
+        for _ in range(3):
+            self.assertTrue(self.audio._deliver_one())
+            self.assertTrue(self.audio.status()['warning_repeating'])
+            self.assertEqual(self.audio.status()['next_cue_in_seconds'], WARNING_REPEAT_SECONDS)
+            self.assertFalse(self.audio._deliver_one())
+            self.now += WARNING_REPEAT_SECONDS
+            self.audio.set_state('open_blocked')  # Fresh observations do not reset the timer.
+        self.audio.set_state('open_clear')
+        self.assertTrue(self.audio._deliver_one())  # Clear does not wait for the warning timer.
+        self.now += 100
+        self.assertFalse(self.audio._deliver_one())
+        self.assertFalse(self.audio.status()['warning_repeating'])
+        self.assertEqual(self.speaker.calls, ['open_blocked']*3+['open_clear'])
+
+    def test_closed_unknown_mute_collection_and_shutdown_cancel_delayed_repeats(self):
+        for action in (lambda: self.audio.set_state('closed'),
+                       lambda: self.audio.set_state('unknown'),
+                       lambda: self.audio.set_enabled(False),
+                       lambda: self.audio.set_active(False), lambda: self.audio.close()):
+            with self.subTest(action=action):
+                self.audio.close()
+                self.audio = DetectionAudio(self.speaker, autostart=False, clock=lambda: self.now)
+                self.audio.set_active(True)
+                self.audio.set_state('open_blocked')
+                self.audio._deliver_one()
+                count = len(self.speaker.calls)
+                action()
+                self.now += 100
+                self.assertFalse(self.audio._deliver_one())
+                self.assertEqual(len(self.speaker.calls), count)
+                self.assertFalse(self.audio.status()['warning_repeating'])
+
+    def test_failed_warning_retries_with_backoff_and_recovers(self):
+        self.audio.set_active(True)
+        self.audio.set_state('open_blocked')
+        self.speaker.action = lambda *args: (_ for _ in ()).throw(RuntimeError('Bluetooth disconnected'))
+        self.audio._deliver_one()
+        self.assertEqual(self.audio.status()['error'], 'Bluetooth disconnected')
+        self.assertEqual(self.audio.status()['next_cue_in_seconds'], WARNING_RETRY_SECONDS)
+        self.assertFalse(self.audio._deliver_one())
+        self.now += WARNING_RETRY_SECONDS
+        self.speaker.action = None
+        self.assertTrue(self.audio._deliver_one())
+        self.assertIsNone(self.audio.status()['error'])
+        self.assertEqual(self.speaker.calls, ['open_blocked', 'open_blocked'])
+
+    def test_busy_warning_retry_budget_then_backoff_is_bounded(self):
+        self.audio.set_active(True)
+        self.audio.set_state('open_blocked')
+        self.speaker.action = lambda *args: (_ for _ in ()).throw(RuntimeError('Audio playback is already running.'))
+        self.audio._deliver_one()
+        self.assertEqual(self.audio.status()['next_cue_in_seconds'], .25)
+        self.assertFalse(self.audio._deliver_one())
+        self.now = 9
+        self.audio._deliver_one()
+        self.assertIn('already running', self.audio.status()['error'])
+        self.assertEqual(self.audio.status()['next_cue_in_seconds'], WARNING_RETRY_SECONDS)
+        self.audio.set_state('closed')
+        self.now += WARNING_RETRY_SECONDS
+        self.assertFalse(self.audio._deliver_one())
+
+    def test_worker_interrupts_warning_then_plays_happy_without_stale_repeat(self):
+        entered, cancelled, happy = threading.Event(), threading.Event(), threading.Event()
+        def playback(state, cancel):
+            if state == 'open_blocked':
+                entered.set()
+                if not cancel.wait(2):
+                    raise AssertionError('Warning was not cancelled')
+                cancelled.set()
+                return False
+            happy.set()
+            return True
+        self.speaker.action = playback
+        self.audio.close()
+        self.audio = DetectionAudio(self.speaker)
+        self.audio.set_active(True)
+        self.audio.set_state('open_blocked')
+        self.assertTrue(entered.wait(2))
+        self.audio.set_state('open_clear')
+        self.assertTrue(cancelled.wait(1))
+        self.assertTrue(happy.wait(1))
+        self.audio.close()
+        self.assertEqual(self.speaker.calls, ['open_blocked', 'open_clear'])
+        self.assertIsNone(self.audio.status()['pending'])
+
     def test_invalid_values_never_play(self):
         for state in ('', 'CLOSED', 'arbitrary text'):
             with self.assertRaises(ValueError):
@@ -115,6 +204,20 @@ class DetectionAudioTests(unittest.TestCase):
 
 
 class DetectionWavTests(unittest.TestCase):
+    def test_warning_has_three_separate_audible_beeps(self):
+        with wave.open(BytesIO(detection_chime('open_blocked')), 'rb') as stream:
+            rate = stream.getframerate()
+            left = array('h', stream.readframes(stream.getnframes()))
+        if sys.byteorder != 'little':
+            left.byteswap()
+        left = left[::2]
+        for slot in range(3):
+            start = 2.4+slot*.46
+            beep = left[round(rate*start):round(rate*(start+.28))]
+            gap = left[round(rate*(start+.28)):round(rate*(start+.46))]
+            self.assertGreater(max(beep), 7000)
+            self.assertFalse(any(gap))
+
     def test_fixed_motifs_are_distinct_bounded_and_include_bluetooth_warmup(self):
         payloads = []
         for state in ('open_clear', 'open_blocked'):
