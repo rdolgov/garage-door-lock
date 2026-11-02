@@ -25,7 +25,8 @@
     </section>
     <nav class="tabs" aria-label="Workbench sections"><button id="images-tab" type="button" class="tab active" aria-current="page">Image library <span id="library-count"></span></button><button id="models-tab" type="button" class="tab">Models & training</button></nav>
     <section id="images-view" aria-labelledby="images-title">
-      <div class="section-heading"><div><h2 id="images-title">A closer look at every frame</h2><p class="muted">Door position and clearance are separate labels. Select an image to review both.</p></div><span id="results-count" class="count-label" aria-live="polite">Loading images…</span></div>
+      <div class="section-heading"><div><h2 id="images-title">A closer look at every frame</h2><p class="muted">One click labels and saves. Open an image for a larger view and keyboard shortcuts.</p></div><span id="results-count" class="count-label" aria-live="polite">Loading images…</span></div>
+      <div class="quick-save-bar"><span id="quick-save-status" role="status">Labels save automatically on this computer.</span><button id="undo-quick-review" class="text-button" type="button" hidden>Undo last label</button></div>
       <form id="filter-form" class="filters" role="search">
         <label class="search-field">Search<input id="filter-search" type="search" placeholder="Filename, notes, event…" autocomplete="off"></label>
         <label>Door position<select id="filter-door"><option value="">All positions</option><option value="open">Open</option><option value="closed">Closed</option><option value="transition">In transition</option><option value="unknown">Unknown</option></select></label>
@@ -56,12 +57,13 @@
     <div class="inspector">
       <div class="image-stage"><img id="detail-image" alt="Selected recorded garage frame"><div class="image-stage-footer"><span id="detail-dimensions"></span><a id="open-original" target="_blank" rel="noopener">Open original ↗</a></div></div>
       <div class="inspector-controls"><div class="detail-meta"><span id="detail-event" class="badge neutral"></span><span id="detail-reviewer" class="badge neutral"></span><span id="detail-captured" class="muted"></span></div>
+        <section class="quick-review" aria-label="Quick labels"><p class="eyebrow">ONE CLICK · SAVED AUTOMATICALLY</p><div id="detail-quick-actions" class="quick-actions"></div><label class="advance-option"><input id="advance-after-label" type="checkbox" checked>Next image after quick label</label><p class="field-help">Keys 1: open / clear · 2: open / blocked · 3: closed · 4: unsure</p><button id="detail-undo-review" class="text-button" type="button" hidden>Undo last label</button></section>
         <form id="review-form">
           <div class="field-pair"><label>Door position<select id="review-door" required><option value="open">Open</option><option value="closed">Closed</option><option value="transition">In transition</option><option value="unknown">Unknown</option></select></label><label>Clearance<select id="review-clearance" required><option value="clear">Clear</option><option value="blocked">Blocked</option><option value="uncertain">Uncertain</option><option value="not_applicable">Not applicable</option></select></label></div>
           <p id="clearance-help" class="field-help">Assess clearance only when the door is open.</p>
           <label>Review status<select id="review-status"><option value="unreviewed">Unreviewed</option><option value="needs_review">Needs review</option><option value="reviewed">Reviewed</option></select></label>
           <label>Review notes<textarea id="review-notes" rows="3" maxlength="4000" placeholder="What makes this frame clear, blocked or uncertain?"></textarea></label>
-          <div class="save-row"><button id="save-review" class="button" type="submit">Save review</button><button id="discard-review" class="text-button" type="button" hidden>Discard changes</button><span id="save-status" class="muted" role="status"></span></div>
+          <div class="save-row"><button id="save-review" class="button secondary" type="submit">Save now / retry</button><button id="discard-review" class="text-button" type="button" hidden>Discard changes</button><span id="save-status" class="muted" role="status">Changes save automatically</span></div>
         </form>
         <section class="provenance-section"><h3>Annotation & provenance</h3><p class="field-help">Imported or assistant labels are evidence to inspect, not automatic human approval.</p><div id="detail-provenance"></div><details><summary>Local source files</summary><div id="detail-sources"></div></details><details><summary>Review history</summary><div id="detail-history"></div></details></section>
       </div>

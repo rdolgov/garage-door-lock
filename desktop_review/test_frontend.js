@@ -56,34 +56,51 @@ class Element {
   remove(){}
 }
 
-function browser({conflict=false,assistantReviewed=false,reportCases=[]}={}){
+function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDetail=false,saveGate=null,detailGate=null,failSecond=false,recordCount=2,hideReviewed=false}={}){
   const html=fs.readFileSync(path.join(ROOT,"static/index.html"),"utf8"),source=fs.readFileSync(path.join(ROOT,"static/app.js"),"utf8");
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
   const elements=new Map(ids.map(id=>[id,new Element()])),calls=[],posts=[];
+  elements.get("advance-after-label").checked=true;
   for(const [id,labels] of [["review-door",helpers.DOOR],["review-clearance",helpers.CLEARANCE],["review-status",helpers.REVIEW]])elements.get(id).options=Object.keys(labels).map(value=>({value,disabled:false}));
   const image={id:ID,filename:"frame.jpg",width:720,height:1280,door_state:"open",clearance:"uncertain",review_status:"unreviewed",notes:"",event_id:"hatch test",revision:1,provenance:[{source:"assistant",reason:"Check the raised hatch",confidence:"moderate"}]};
   if(assistantReviewed){image.review_status="reviewed";image.reviewed_by="assistant";}
   const second={...image,id:SECOND,filename:"second.jpg"};
-  const json=(data,status=200)=>({ok:status<400,status,json:async()=>data});
-  const document={getElementById:id=>{assert.ok(elements.has(id),"Unknown HTML id "+id);return elements.get(id);},createElement:tag=>new Element(tag),body:new Element("body"),addEventListener(){}};
+  const records=[image,second];for(let n=2;n<recordCount;n++)records.push({...image,id:String(n+1).padStart(64,"0"),filename:"frame-"+n+".jpg"});
+  const recordMap=new Map(records.map(record=>[record.id,record]));
+  const json=(data,status=200)=>({ok:status<400,status,json:async()=>JSON.parse(JSON.stringify(data))});
+  const documentListeners=new Map();
+  const document={getElementById:id=>{assert.ok(elements.has(id),"Unknown HTML id "+id);return elements.get(id);},createElement:tag=>new Element(tag),body:new Element("body"),addEventListener(name,fn){documentListeners.set(name,fn);}};
   const fetch=async(url,options={})=>{
     calls.push({url,options});
     if(url==="/api/summary")return json({csrf_token:"local-token",total_images:2,counts:{review_status:{unreviewed:2}},events:[{event_id:"hatch test",count:2}]});
-    if(url.startsWith("/api/images?"))return json({items:[image,second],total:2,offset:0,limit:36});
-    if(url==="/api/images/"+ID)return json(image);
-    if(url==="/api/images/"+SECOND)return json(second);
-    if(url==="/api/images/"+ID+"/review"){
+    if(url.startsWith("/api/images?")){
+      const query=new URLSearchParams(url.split("?")[1]),offset=Number(query.get("offset")||0),limit=Number(query.get("limit")||36);
+      const matching=hideReviewed?records.filter(record=>record.review_status!=="reviewed"):records;
+      return json({items:matching.slice(offset,offset+limit),total:matching.length,offset,limit});
+    }
+    const match=url.match(/^\/api\/images\/([a-f0-9]{64})(\/review)?$/);
+    if(match && !match[2]){
+      if(detailGate)await detailGate;
+      if(failSecond && match[1]===SECOND)return json({error:"Image temporarily unavailable"},503);
+      const target=recordMap.get(match[1]);return json({...target,revision:staleDetail?target.revision+1:target.revision});
+    }
+    if(match?.[2]){
       const data=JSON.parse(options.body);posts.push({data,options});
+      if(saveGate)await saveGate;
       if(conflict)return json({error:"This review changed elsewhere",code:"revision_conflict",current:{...image,revision:2}},409);
-      return json({item:{...image,...data,revision:2}});
+      const target=recordMap.get(match[1]);
+      assert.equal(data.expected_revision,target.revision,"Do not silently overwrite a stale review");
+      Object.assign(target,data,{revision:target.revision+1,reviewed_by:"user"});
+      return json({item:target});
     }
     if(url==="/api/models")return json({items:[{id:"candidate",title:"Local candidate",role:"clearance",status:"experimental",summary:"Development evidence only"},{id:"door-component",model_id:"door-exact",title:"Door-position component",status:"selected_component"}],active_model_id:"candidate",note:"Local reports, not a live Pi connection.",last_verified_at:"2026-11-01T12:00:00Z"});
     if(url==="/api/models/candidate")return json({id:"candidate",title:"Local candidate",role:"clearance",training:{fit_count:14},components:[{name:"Door Model",model_id:"door-exact",features:"door-fixture",thresholds:{min_confidence:.9}}],parameters:[{label:"Threshold",value:.12}],evaluations:[{name:"Development",kind:"development",metrics:[{label:"False clears",value:0},{label:"False warnings",value:3}],cases:reportCases}],limitations:["Three unseen clear frames were rejected."]});
     if(url==="/api/models/door-component")return json({id:"door-component",title:"Door-position component",role:"Door position",training:{fit_count:141},limitations:[]});
     throw new Error("Unexpected URL "+url);
   };
-  vm.runInNewContext(source,{document,fetch,console,Intl,URLSearchParams,Date,AbortController,setTimeout,clearTimeout,TypeError,module:{exports:{}}},{filename:"desktop-review-app.js"});
-  return{element:id=>elements.get(id),calls,posts};
+  const windowListeners=new Map(),window={addEventListener(name,fn){windowListeners.set(name,fn);}};
+  vm.runInNewContext(source,{document,window,fetch,console,Intl,URLSearchParams,Date,AbortController,setTimeout,clearTimeout,TypeError,module:{exports:{}}},{filename:"desktop-review-app.js"});
+  return{element:id=>elements.get(id),calls,posts,card:index=>elements.get("image-grid").children[index],key:event=>documentListeners.get("keydown")(event),unload:event=>windowListeners.get("beforeunload")(event)};
 }
 
 test("actual dashboard boot uses local APIs and renders library and model evidence",async()=>{
@@ -104,7 +121,7 @@ test("actual dashboard boot uses local APIs and renders library and model eviden
 
 test("actual review save sends CSRF and revision and preserves unsaved edits on conflict",async()=>{
   const page=browser({conflict:true});await flush();
-  await page.element("image-grid").children[0].fire("click");await flush();
+  await page.card(0).children[0].fire("click");await flush();
   page.element("review-notes").value="My unsaved observation";page.element("review-status").value="reviewed";
   await page.element("review-form").fire("input");await page.element("review-form").fire("submit",{preventDefault(){}});await flush();
   assert.equal(page.posts.length,1);assert.equal(page.posts[0].data.expected_revision,1);
@@ -117,7 +134,7 @@ test("actual review save sends CSRF and revision and preserves unsaved edits on 
 });
 
 test("changing door to closed automatically removes a positive clearance label",async()=>{
-  const page=browser();await flush();await page.element("image-grid").children[0].fire("click");await flush();
+  const page=browser();await flush();await page.card(0).children[0].fire("click");await flush();
   page.element("review-clearance").value="clear";page.element("review-door").value="closed";await page.element("review-door").fire("change");
   assert.equal(page.element("review-clearance").value,"not_applicable");
   await page.element("review-form").fire("submit",{preventDefault(){}});await flush();
@@ -126,7 +143,7 @@ test("changing door to closed automatically removes a positive clearance label",
 
 test("imported assistant review is visibly distinct from human review",async()=>{
   const page=browser({assistantReviewed:true});await flush();
-  const card=page.element("image-grid").children[0];assert.equal(card.children[0].children[1].textContent,"Assistant reviewed");
+  const card=page.card(0).children[0];assert.equal(card.children[0].children[1].textContent,"Assistant reviewed");
   await card.fire("click");await flush();assert.equal(page.element("detail-reviewer").textContent,"Assistant annotation");
   assert.match(page.element("metric-reviewed-note").textContent,/includes assistant/);
 });
@@ -145,4 +162,106 @@ test("synthetic report checksums do not create nonexistent annotation links",asy
   const indexed=nodes.find(node=>node.tagName==="BUTTON" && node.textContent==="indexed-fixture");
   assert.ok(indexed);await indexed.fire("click");await flush();
   assert.ok(page.calls.some(call=>call.url==="/api/images/"+ID));
+});
+
+test("grid quick labels save without opening a popup and Undo restores the previous labels",async()=>{
+  const page=browser();await flush();
+  assert.equal(page.card(0).tagName,"ARTICLE");
+  assert.equal(page.card(0).children[0].children.some(node=>node.tagName==="BUTTON"),false);
+  await page.card(0).children[1].children[0].fire("click");await flush();
+  assert.equal(page.element("image-dialog").open,false);
+  assert.equal(page.posts.length,1);assert.equal(page.posts[0].data.door_state,"open");
+  assert.equal(page.posts[0].data.clearance,"clear");assert.equal(page.posts[0].data.review_status,"reviewed");
+  assert.match(page.element("quick-save-status").textContent,/Saved:/);
+  await page.element("undo-quick-review").fire("click");await flush();
+  assert.equal(page.posts[1].data.expected_revision,2);assert.equal(page.posts[1].data.clearance,"uncertain");
+  assert.equal(page.posts[1].data.review_status,"unreviewed");assert.equal(page.element("undo-quick-review").hidden,true);
+});
+
+test("stale grid labels are never silently applied over another tab's edit",async()=>{
+  const page=browser({staleDetail:true});await flush();
+  await page.card(0).children[1].children[1].fire("click");await flush();
+  assert.equal(page.posts.length,0);assert.match(page.element("quick-save-status").textContent,/not saved/);
+  assert.match(page.element("global-error").textContent,/another tab/);
+});
+
+test("popup shortcuts save and advance while notes typed before a quick label survive Undo",async()=>{
+  const page=browser();await flush();await page.card(0).children[0].fire("click");await flush();
+  page.element("review-notes").value="Keep my observation";await page.element("review-form").fire("input");
+  await page.key({key:"2",target:{tagName:"BUTTON"},preventDefault(){}});await flush();
+  assert.equal(page.posts[0].data.clearance,"blocked");assert.equal(page.posts[0].data.notes,"Keep my observation");
+  assert.equal(page.element("detail-title").textContent,"second.jpg");
+  await page.element("detail-undo-review").fire("click");await flush();
+  assert.equal(page.posts[1].data.clearance,"uncertain");assert.equal(page.posts[1].data.notes,"Keep my observation");
+  await page.key({key:"1",target:{tagName:"TEXTAREA"},preventDefault(){}});await flush();
+  assert.equal(page.posts.length,2,"Typing a number in notes must not label an image");
+});
+
+test("closing flushes pending notes and does not require a separate Save click",async()=>{
+  const page=browser();await flush();await page.card(0).children[0].fire("click");await flush();
+  page.element("review-notes").value="Saved on close";await page.element("review-notes").fire("input");
+  await page.element("close-detail").fire("click");await flush();
+  assert.equal(page.posts.length,1);assert.equal(page.posts[0].data.notes,"Saved on close");
+  assert.equal(page.element("image-dialog").open,false);
+});
+
+test("duplicate quick labels and close during a pending save create one write and no reopened popup",async()=>{
+  let release;const saveGate=new Promise(resolve=>{release=resolve;});
+  const page=browser({saveGate});await flush();await page.card(0).children[0].fire("click");await flush();
+  const first=page.element("detail-quick-actions").children[0].fire("click");await flush();
+  const duplicate=page.element("detail-quick-actions").children[1].fire("click");
+  const close=page.element("close-detail").fire("click");await flush();
+  assert.equal(page.posts.length,1);release();await Promise.all([first,duplicate,close]);await flush();
+  assert.equal(page.posts.length,1);assert.equal(page.element("image-dialog").open,false);
+  assert.equal(page.card(0).children[1].children[0].disabled,false);
+});
+
+test("a failed next-image load cannot relabel the previously displayed frame",async()=>{
+  const page=browser({failSecond:true});await flush();await page.card(0).children[0].fire("click");await flush();
+  await page.element("next-image").fire("click");await flush();
+  assert.equal(page.element("detail-title").textContent,"Image unavailable");
+  await page.element("detail-quick-actions").children[0].fire("click");await flush();
+  assert.equal(page.posts.length,0);assert.equal(page.element("detail-quick-actions").children[0].disabled,true);
+});
+
+test("closing during an image load restores grid controls when the request finishes",async()=>{
+  let release;const detailGate=new Promise(resolve=>{release=resolve;});
+  const page=browser({detailGate});await flush();const opening=page.card(0).children[0].fire("click");await flush();
+  await page.element("close-detail").fire("click");release();await opening;await flush();
+  assert.equal(page.element("image-dialog").open,false);assert.equal(page.card(0).children[1].children[0].disabled,false);
+});
+
+test("filtered auto-next continues after the old page's last frame and recovers an emptied last page",async()=>{
+  const page=browser({recordCount:37,hideReviewed:true});await flush();
+  await page.card(35).children[0].fire("click");await flush();
+  await page.element("detail-quick-actions").children[0].fire("click");await flush();
+  assert.equal(page.element("detail-title").textContent,"frame.jpg");
+  await page.element("close-detail").fire("click");
+  await page.element("next-page").fire("click");await flush();
+  // There are now exactly 36 matching records: an out-of-range offset returns to page one.
+  assert.equal(page.element("image-grid").children.length,36);
+  assert.ok(page.calls.filter(call=>call.url.startsWith("/api/images?")).at(-1).url.includes("offset=0"));
+});
+
+test("a genuine final unfiltered image does not wrap to the first after quick save",async()=>{
+  const page=browser();await flush();await page.card(1).children[0].fire("click");await flush();
+  await page.element("detail-quick-actions").children[2].fire("click");await flush();
+  assert.equal(page.element("detail-title").textContent,"second.jpg");assert.equal(page.posts[0].data.door_state,"closed");
+});
+
+test("quick review crosses an ordinary page boundary when more images remain",async()=>{
+  const page=browser({recordCount:37});await flush();await page.card(35).children[0].fire("click");await flush();
+  await page.element("detail-quick-actions").children[0].fire("click");await flush();
+  assert.equal(page.element("detail-title").textContent,"frame-36.jpg");
+  assert.equal(page.element("image-grid").children.length,1);
+});
+
+test("dropdowns autosave and a browser close warns only while a draft remains",async()=>{
+  const page=browser();await flush();await page.card(0).children[0].fire("click");await flush();
+  let warned=false;page.unload({preventDefault(){warned=true;}});assert.equal(warned,false);
+  page.element("review-door").value="closed";await page.element("review-door").fire("change");
+  page.unload({preventDefault(){warned=true;}});assert.equal(warned,true);
+  await new Promise(resolve=>setTimeout(resolve,15));await flush();
+  assert.equal(page.posts.length,1);assert.equal(page.posts[0].data.clearance,"not_applicable");
+  warned=false;page.unload({preventDefault(){warned=true;}});assert.equal(warned,false);
 });

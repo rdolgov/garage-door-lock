@@ -23,17 +23,32 @@ The image library deduplicates full JPEGs by their SHA-256 content. Source
 aliases remain visible. Images appear newest first. Filter by door position,
 clearance, review status, recording event, or filename/notes.
 
-Open a frame to see the original image, annotation sources, confidence, notes,
-and edit history. Door position and clearance are separate: a closed door has
+Use the buttons under each image to label it in one click. **Open · clear**,
+**Open · blocked**, and **Closed** save immediately and mark it Reviewed.
+**Unsure** records unknown door position and uncertain clearance, keeping it
+marked Needs review. **Undo last label** restores the previous labels through
+a new saved revision. Saving and failure messages show whether the local server
+confirmed the change; other tabs cannot silently overwrite a newer review.
+
+Open a frame for the original image, larger quick-label buttons, annotation
+sources, confidence, notes, and edit history. Keys **1**, **2**, **3**, and **4**
+apply the same four quick labels when you are not typing in an editor. The
+default **Next image after quick label** moves to the next frame after a
+successful save; switch it off to stay on the image.
+
+Door position and clearance are separate: a closed door has
 clearance **Not applicable**, while an open doorway can be **Clear**, **Blocked**,
 or **Uncertain**. Transition/unknown position cannot establish clearance.
 
 Imported visual annotations are identified as assistant annotations. The
 Reviewed count includes assistant reviews; it does not imply human approval.
-Choose **Needs review** to inspect ambiguous cases first. Save your corrections
-with **Save review** or Ctrl+S; Alt+Left/Right navigates the current results.
-Discard changes restores the last saved revision. Conflicting edits in another
-tab are reported without silently replacing either revision.
+Choose **Needs review** to inspect ambiguous cases first. Detailed label
+changes save automatically; notes save after a short pause. **Save now / retry**
+or Ctrl+S retries immediately. Closing the popup or moving to another image
+finishes a pending save first; a failed save keeps the draft visible. Discard
+changes restores the last saved revision. Alt+Left/Right navigates the current
+results. Conflicting edits in another tab are reported without silently
+replacing either revision.
 
 **Scan local files** imports new files already on this desktop and new seed
 annotations. It does not download new Pi captures. User corrections survive

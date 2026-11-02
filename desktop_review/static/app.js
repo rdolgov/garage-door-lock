@@ -3,6 +3,12 @@
   const DOOR = {open:"Open",closed:"Closed",transition:"In transition",unknown:"Unknown"};
   const CLEARANCE = {clear:"Clear",blocked:"Blocked",uncertain:"Uncertain",not_applicable:"Not applicable"};
   const REVIEW = {unreviewed:"Unreviewed",needs_review:"Needs review",reviewed:"Reviewed"};
+  const QUICK_LABELS = [
+    {label:"Open · clear",door_state:"open",clearance:"clear",review_status:"reviewed",tone:"clear"},
+    {label:"Open · blocked",door_state:"open",clearance:"blocked",review_status:"reviewed",tone:"blocked"},
+    {label:"Closed",door_state:"closed",clearance:"not_applicable",review_status:"reviewed",tone:"closed"},
+    {label:"Unsure",door_state:"unknown",clearance:"uncertain",review_status:"needs_review",tone:"uncertain"}
+  ];
   const humanize = value => String(value ?? "Not recorded").replaceAll("_", " ").replace(/^./, character=>character.toUpperCase());
   const number = value => Number.isFinite(Number(value)) ? new Intl.NumberFormat().format(Number(value)) : "—";
   const date = value => {
@@ -45,13 +51,14 @@
     return cards.find(card=>card.model_id===component.model_id && card.status==="selected_component")
       || cards.find(card=>card.model_id===component.model_id) || null;
   }
-  const helpers={DOOR,CLEARANCE,REVIEW,humanize,number,date,imageQuery,reviewPayload,safeMediaUrl,safeCaseImageUrl,componentTarget};
+  const helpers={DOOR,CLEARANCE,REVIEW,QUICK_LABELS,humanize,number,date,imageQuery,reviewPayload,safeMediaUrl,safeCaseImageUrl,componentTarget};
   if(typeof module!=="undefined" && module.exports)module.exports=helpers;
   if(typeof document==="undefined")return;
 
   const $=id=>document.getElementById(id);
-  const state={summary:null,csrf:null,items:[],total:0,offset:0,limit:36,imageSeq:0,detailSeq:0,
-               selected:null,dirty:false,saving:false,detailLoading:false,modelsLoaded:false,modelSeq:0,modelCards:[]};
+  const state={summary:null,csrf:null,items:[],total:0,offset:0,requestedOffset:0,limit:36,imageSeq:0,detailSeq:0,
+               selected:null,dirty:false,saving:false,detailLoading:false,modelsLoaded:false,modelSeq:0,modelCards:[],
+               savePromise:null,autosaveTimer:null,quickButtons:[],undo:null,closeRequested:false};
   const element=(tag,text,classes)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(classes)node.className=classes;return node;};
   function badge(value,labels=DOOR){return element("span",labels[value] || humanize(value),"badge "+(Object.hasOwn(labels,value)?value:"neutral"));}
   function message(id,text,kind="") {const node=$(id);node.textContent=text || "";node.hidden=!text;if(kind)node.className="notice "+kind;}
@@ -90,8 +97,9 @@
     return summary;
   }
   function renderImageGrid(){
-    const grid=$("image-grid");grid.replaceChildren();
+    const grid=$("image-grid");grid.replaceChildren();state.quickButtons=[];
     for(const image of state.items){
+      const wrapper=element("article",undefined,"review-card");
       const card=element("button",undefined,"image-card");card.type="button";
       card.setAttribute("aria-label",`${image.filename || "Recorded image"}; ${DOOR[image.door_state] || "Unknown door"}; ${CLEARANCE[image.clearance] || "Uncertain"}; ${REVIEW[image.review_status] || "Unreviewed"}. Open review.`);
       const photo=element("div",undefined,"thumbnail"),img=element("img");
@@ -102,7 +110,15 @@
       const info=element("div",undefined,"card-info"),badges=element("div",undefined,"card-badges");
       badges.append(badge(image.door_state,DOOR),badge(image.clearance,CLEARANCE));
       info.append(badges,element("div",image.filename || image.id.slice(0,12),"card-name"),element("div",image.event_id || "No event group","card-event"));
-      card.append(photo,info);card.addEventListener("click",()=>loadDetail(image.id));grid.append(card);
+      card.append(photo,info);card.addEventListener("click",()=>loadDetail(image.id));wrapper.append(card);
+      const actions=element("div",undefined,"quick-card-actions");
+      for(const action of QUICK_LABELS){
+        const button=element("button",action.label,"quick-label "+action.tone);button.type="button";
+        button.setAttribute("aria-label",`Mark ${image.filename || "image"} as ${action.label}`);
+        button.disabled=state.saving;button.addEventListener("click",()=>saveGridLabel(image,action));
+        actions.append(button);state.quickButtons.push(button);
+      }
+      wrapper.append(actions);grid.append(wrapper);
     }
     $("image-empty").hidden=state.total!==0;$("previous-page").disabled=state.offset===0;
     $("next-page").disabled=state.offset+state.items.length>=state.total;
@@ -110,12 +126,14 @@
     $("page-label").textContent=state.total?`${number(state.offset+1)}–${number(state.offset+state.items.length)} of ${number(state.total)}`:"No results";
   }
   async function loadImages(offset=0){
+    state.requestedOffset=offset;
     const sequence=++state.imageSeq;$("image-loading").hidden=false;$("image-empty").hidden=true;
     $("image-grid").setAttribute("aria-busy","true");message("global-error","");
     try{
       const data=await request(imageQuery(filters(),offset,state.limit));if(sequence!==state.imageSeq)return;
-      state.items=Array.isArray(data.items)?data.items:[];state.total=data.total || 0;state.offset=data.offset ?? offset;renderImageGrid();
-    }catch(error){if(sequence===state.imageSeq){message("global-error",error.message);$("results-count").textContent="Could not load this view";}}
+      if(data.total>0 && (data.offset ?? offset)>=data.total)return loadImages(Math.floor((data.total-1)/state.limit)*state.limit);
+      state.items=Array.isArray(data.items)?data.items:[];state.total=data.total || 0;state.offset=data.offset ?? offset;renderImageGrid();return true;
+    }catch(error){if(sequence===state.imageSeq){message("global-error",error.message);$("results-count").textContent="Could not load this view";}return false;}
     finally{if(sequence===state.imageSeq){$("image-loading").hidden=true;$("image-grid").setAttribute("aria-busy","false");}}
   }
   function reviewValues(){return{door_state:$("review-door").value,clearance:$("review-clearance").value,review_status:$("review-status").value,notes:$("review-notes").value};}
@@ -130,11 +148,49 @@
   function checkDirty(){
     if(!state.selected || state.detailLoading)return;
     const values=reviewValues();state.dirty=Object.keys(values).some(key=>values[key]!==String(state.selected[key] ?? ""));
-    $("discard-review").hidden=!state.dirty;$("save-status").textContent=state.dirty?"Unsaved changes":"";
+    $("discard-review").hidden=!state.dirty;$("save-status").textContent=state.dirty?"Waiting to save…":"Saved locally";
   }
   function setEditorBusy(busy){
-    for(const id of ["review-door","review-clearance","review-status","review-notes","discard-review","save-review"])$(id).disabled=busy;
+    const editorBusy=busy || !state.selected;
+    for(const id of ["review-door","review-clearance","review-status","review-notes","discard-review","save-review"])$(id).disabled=editorBusy;
     $("review-form").setAttribute("aria-busy",String(busy));
+    for(const button of state.quickButtons)button.disabled=busy;
+    for(const button of $("detail-quick-actions").children)button.disabled=editorBusy;
+    $("undo-quick-review").disabled=busy;
+    $("detail-undo-review").disabled=busy;
+  }
+  function showUndo(before,saved){state.undo={before,revision:saved.revision};$("undo-quick-review").hidden=false;$("detail-undo-review").hidden=false;}
+  function assertSaved(image,id){if(!image || image.id!==id || !Number.isInteger(image.revision))throw new Error("The server did not confirm this review. Reload the image before trying again.");}
+  async function saveGridLabel(record,action){
+    if(state.saving)return;
+    state.saving=true;setEditorBusy(true);message("global-error","");
+    $("quick-save-status").textContent="Saving "+action.label+"…";
+    try{
+      const before=await request("/api/images/"+record.id);
+      if(before.revision!==record.revision)throw new Error("This image changed in another tab. Open or refresh it before labeling; nothing was overwritten.");
+      const payload=reviewPayload(before,{...before,...action}),data=await post("/api/images/"+record.id+"/review",payload);
+      assertSaved(data.item,record.id);showUndo(before,data.item);
+      await Promise.allSettled([loadSummary(),loadImages(state.requestedOffset)]);
+      $("quick-save-status").textContent="Saved: "+action.label+" · "+record.filename;
+    }catch(error){$("quick-save-status").textContent="Label not saved — try again.";message("global-error",error.message);}
+    finally{state.saving=false;setEditorBusy(false);}
+  }
+  async function undoQuickReview(){
+    if(state.saving || !state.undo)return;
+    if(state.dirty && !(await saveReview()))return;
+    const undo=state.undo;state.saving=true;setEditorBusy(true);$("quick-save-status").textContent="Undoing last label…";
+    try{
+      const data=await post("/api/images/"+undo.before.id+"/review",reviewPayload({...undo.before,revision:undo.revision},undo.before));
+      assertSaved(data.item,undo.before.id);state.undo=null;$("undo-quick-review").hidden=true;$("detail-undo-review").hidden=true;
+      if($("image-dialog").open && state.selected?.id===undo.before.id)populateDetail(data.item);
+      await Promise.allSettled([loadSummary(),loadImages(state.requestedOffset)]);
+      $("quick-save-status").textContent="Previous labels restored and saved.";
+    }catch(error){$("quick-save-status").textContent="Undo not saved.";message($("image-dialog").open?"detail-error":"global-error",error.message);}
+    finally{state.saving=false;setEditorBusy(false);}
+  }
+  function scheduleAutosave(delay=650){
+    checkDirty();clearTimeout(state.autosaveTimer);
+    if(state.dirty)state.autosaveTimer=setTimeout(()=>{if(state.dirty)saveReview();},delay);
   }
   function appendDetails(parent,title,value){if(value===undefined || value===null)return;const details=element("details"),pre=element("pre",typeof value==="string"?value:JSON.stringify(value,null,2));details.append(element("summary",title),pre);parent.append(details);}
   function renderProvenance(image){
@@ -176,40 +232,67 @@
     const index=state.items.findIndex(item=>item.id===image.id);$("previous-image").disabled=index<=0;$("next-image").disabled=index<0 || index>=state.items.length-1;
   }
   async function loadDetail(id){
-    if(state.saving)return;
-    if(state.dirty){$("save-status").textContent="Save or discard your changes before switching images.";return;}
+    if(state.saving){if(!state.savePromise || !(await state.savePromise))return;}
+    if(state.dirty && !(await saveReview()))return;
     const sequence=++state.detailSeq;state.detailLoading=true;setEditorBusy(true);message("detail-error","");
+    state.selected=null;state.dirty=false;$("detail-image").removeAttribute("src");$("detail-image").alt="Loading selected image…";
     if(!$("image-dialog").open)$("image-dialog").showModal();
     $("detail-title").textContent="Loading image…";
     try{
       const image=await request("/api/images/"+encodeURIComponent(id));if(sequence!==state.detailSeq)return;
       populateDetail(image);
-    }catch(error){if(sequence===state.detailSeq)message("detail-error",error.message);}
+    }catch(error){if(sequence===state.detailSeq){$("detail-title").textContent="Image unavailable";message("detail-error",error.message);}}
     finally{if(sequence===state.detailSeq){state.detailLoading=false;setEditorBusy(false);$("save-review").disabled=!state.selected || state.selected.id!==id;}}
   }
-  function closeDetail(event){
-    if(state.saving || state.dirty){event?.preventDefault?.();$("save-status").textContent=state.saving?"Finishing the save…":"Save or discard your changes before closing.";return;}
-    ++state.detailSeq;state.detailLoading=false;$("image-dialog").close();
+  async function closeDetail(event){
+    event?.preventDefault?.();state.closeRequested=true;clearTimeout(state.autosaveTimer);
+    try{
+      if(state.saving){if(!state.savePromise || !(await state.savePromise))return;}
+      if(state.dirty && !(await saveReview()))return;
+      ++state.detailSeq;state.detailLoading=false;$("image-dialog").close();setEditorBusy(false);
+    }finally{state.closeRequested=false;}
   }
   function navigateImage(direction){if(!state.selected)return;const index=state.items.findIndex(image=>image.id===state.selected.id),target=state.items[index+direction];if(target)loadDetail(target.id);}
-  async function saveReview(event){
-    event?.preventDefault();if(state.saving || state.detailLoading)return;
-    let payload;try{payload=reviewPayload(state.selected,reviewValues());}catch(error){message("detail-error",error.message);return;}
+  function saveReview(event){
+    event?.preventDefault();clearTimeout(state.autosaveTimer);
+    if(state.saving)return state.savePromise || Promise.resolve(false);
+    if(state.detailLoading || !state.selected)return Promise.resolve(false);
+    let payload;try{payload=reviewPayload(state.selected,reviewValues());}catch(error){message("detail-error",error.message);return Promise.resolve(false);}
     state.saving=true;setEditorBusy(true);$("save-status").textContent="Saving…";message("detail-error","");
     const id=state.selected.id;
-    try{
+    state.savePromise=(async()=>{try{
       const data=await post("/api/images/"+id+"/review",payload),image=data.item;
-      if(!image || image.id!==id || !Number.isInteger(image.revision))throw new Error("The server did not confirm this review. Reload the image before trying again.");
+      assertSaved(image,id);
       populateDetail({...state.selected,...image});$("save-status").textContent="Saved locally · revision "+image.revision;
-      await Promise.allSettled([loadSummary(),loadImages(state.offset)]);
+      await Promise.allSettled([loadSummary(),loadImages(state.requestedOffset)]);
+      return true;
     }catch(error){
       $("save-status").textContent="Not saved";message("detail-error",error.message);
       if(error.status===409){
         const warning=$("detail-error");warning.append(element("p","Your edits are still in the form. Another review changed this image; load its latest revision before editing again."));
         const reload=element("button","Load latest review (discards these edits)","button secondary");reload.type="button";
-        reload.addEventListener("click",()=>{state.dirty=false;loadDetail(id);});warning.append(reload);
+        reload.addEventListener("click",()=>{clearTimeout(state.autosaveTimer);state.dirty=false;loadDetail(id);});warning.append(reload);
       }
-    }finally{state.saving=false;setEditorBusy(false);}
+      return false;
+    }finally{state.saving=false;state.savePromise=null;setEditorBusy(false);}})();
+    return state.savePromise;
+  }
+  async function saveDetailLabel(action){
+    if(state.saving || state.detailLoading || !state.selected)return;
+    clearTimeout(state.autosaveTimer);
+    const before={...state.selected,...reviewValues()},index=state.items.findIndex(item=>item.id===before.id),next=state.items[index+1];
+    $("review-door").value=action.door_state;$("review-clearance").value=action.clearance;$("review-status").value=action.review_status;
+    enforceClearanceOptions();checkDirty();
+    if(await saveReview()){
+      showUndo(before,state.selected);$("quick-save-status").textContent="Saved: "+action.label+" · "+before.filename;
+      if($("advance-after-label").checked && !state.closeRequested && $("image-dialog").open){
+        let target=next || (!state.items.some(item=>item.id===before.id)?state.items[0]:null);
+        if(!target && state.offset+state.items.length<state.total){if(!(await loadImages(state.offset+state.limit)))return;target=state.items[0];}
+        if(!$("image-dialog").open || state.closeRequested)return;
+        if(target)await loadDetail(target.id);
+        else if(!state.items.length){$("image-dialog").close();$("quick-save-status").textContent="Saved. No images remain in this filtered view.";}
+      }
+    }
   }
 
   function valueText(value){return typeof value==="object" && value!==null?JSON.stringify(value,null,2):String(value ?? "Not recorded");}
@@ -320,9 +403,17 @@
   $("clear-filters").addEventListener("click",()=>{for(const id of ["filter-door","filter-clearance","filter-review","filter-event","filter-search"])$(id).value="";loadImages();});
   $("previous-page").addEventListener("click",()=>loadImages(Math.max(0,state.offset-state.limit)));
   $("next-page").addEventListener("click",()=>loadImages(state.offset+state.limit));
-  $("review-door").addEventListener("change",()=>{enforceClearanceOptions();checkDirty();});
+  $("review-door").addEventListener("change",()=>{enforceClearanceOptions();scheduleAutosave(0);});
+  for(const id of ["review-clearance","review-status"])$(id).addEventListener("change",()=>scheduleAutosave(0));
+  $("review-notes").addEventListener("input",()=>scheduleAutosave());
   $("review-form").addEventListener("input",checkDirty);$("review-form").addEventListener("change",checkDirty);$("review-form").addEventListener("submit",saveReview);
-  $("discard-review").addEventListener("click",()=>{if(state.selected){message("detail-error","");populateDetail(state.selected);}});
+  $("discard-review").addEventListener("click",()=>{clearTimeout(state.autosaveTimer);if(state.selected){message("detail-error","");populateDetail(state.selected);}});
+  for(const [index,action] of QUICK_LABELS.entries()){
+    const button=element("button",(index+1)+"  "+action.label,"quick-label "+action.tone);button.type="button";
+    button.addEventListener("click",()=>saveDetailLabel(action));$("detail-quick-actions").append(button);
+  }
+  $("undo-quick-review").addEventListener("click",undoQuickReview);
+  $("detail-undo-review").addEventListener("click",undoQuickReview);
   $("close-detail").addEventListener("click",closeDetail);$("image-dialog").addEventListener("cancel",closeDetail);
   $("previous-image").addEventListener("click",()=>navigateImage(-1));$("next-image").addEventListener("click",()=>navigateImage(1));
   $("refresh-models").addEventListener("click",()=>loadModels());
@@ -336,6 +427,12 @@
     if(!$("image-dialog").open)return;
     if((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==="s"){event.preventDefault();saveReview();}
     if(event.altKey && ["ArrowLeft","ArrowRight"].includes(event.key)){event.preventDefault();navigateImage(event.key==="ArrowLeft"?-1:1);}
+    if(!event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat && !["INPUT","TEXTAREA","SELECT"].includes(event.target?.tagName) && /^[1-4]$/.test(event.key)){
+      event.preventDefault();saveDetailLabel(QUICK_LABELS[Number(event.key)-1]);
+    }
+  });
+  if(typeof window!=="undefined")window.addEventListener("beforeunload",event=>{
+    if(state.dirty || state.saving){event.preventDefault();event.returnValue="";}
   });
   loadSummary().then(()=>loadImages()).catch(error=>{message("global-error",error.message+" Refresh this page to reconnect.");$("image-loading").hidden=true;});
 })();
