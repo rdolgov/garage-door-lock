@@ -29,11 +29,17 @@ events. The pipeline produces closed / open-clear / open-blocked for supported
 views; unreadable or unrelated views remain unknown. Recorded replay includes
 training data.
 
-The current [completed-review update](capture_service/RETRAINING_REVIEWED_V12.md)
+The [completed-review update](capture_service/RETRAINING_REVIEWED_V12.md)
 incorporates the two final user-confirmed dark closed images. All 349 images are
 reviewed, and all 20 recorded nighttime views now match. It retrains door
 position, retains the unchanged open-door clearance component, and explicitly
 checks blank/noise rejection before deployment.
+
+The current [clear-scene stability update](capture_service/STABILITY_V14.md)
+fixes the observed blocked/clear flicker by calibrating the retained forest's
+cutoff to 0.10. The recorded clear sequence has zero state changes after normal
+confirmation, versus six before. It also checks the closing-door sequence and
+records the remaining generalization limits.
 
 ## Camera collector
 
@@ -111,12 +117,10 @@ inference reuses NumPy and Pillow; no GPU or cloud service is required.
 
 Raw captures, reviewed labels, model weights and detailed reports stay in the
 ignored `data/` directory. Do not commit images or reference features: they
-contain private scene information. The current frozen export has 349 images:
-209 closed, 105 open, 11 transitioning and 24 unknown. The door head fits 314
-reviewed open/closed images; clearance fits only the unchanged 105 open
-images. The current export includes 46 saved user reviews. See the completed-review update for the
-exact fitting populations, reused evaluation evidence and remaining coverage
-limits.
+contain private scene information. The current catalog has 378 images,
+including 46 saved user reviews. The latest stability report distinguishes
+fitted images, calibration snapshots, ordered motion checks and reused
+evaluation evidence, with their remaining coverage limits.
 
 The WebUI's **Detection** button pauses automatic saving and starts inference.
 **Collection** restores the prior running/paused collection state. The selected

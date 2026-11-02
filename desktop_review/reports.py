@@ -12,13 +12,17 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
-    'door-first-reviewed-v12': ('Completed reviews → door first', 'Two-stage pipeline', 'candidate', 'All saved reviews included; dark closed-door examples and explicit blank-frame rejection.'),
+    'door-first-stable-v14': ('Clear-scene stability update', 'Two-stage pipeline', 'candidate', 'Calibrated from the observed clear-scene flicker; includes ordered before/after replay.'),
+    'clearance-stable-v14': ('Clearance · noise calibration', 'Clearance component', 'candidate_component', 'Existing forest with a 0.10 clear cutoff; no added warning delay.'),
+    'door-first-flicker-v13': ('Flicker refit · rejected', 'Two-stage experiment', 'rejected', 'Refit selected a 0.03 cutoff and warned on 14/16 later clear frames.'),
+    'clearance-flicker-v13': ('Clearance refit · rejected', 'Clearance experiment', 'rejected', 'Fresh manual clear frames fitted, but the automatic cutoff made same-scene warnings worse.'),
+    'door-first-reviewed-v12': ('Completed reviews → door first', 'Previous pipeline', 'superseded', 'Previous reviewed bundle; its cutoff caused clear/blocked flicker in the later clear scene.'),
     'door-reviewed-v12-final': ('Door position · completed reviews', 'Door-position component', 'candidate_component', 'Refitted with the two user-confirmed dark closed images; blank/noise calibration retained.'),
     'door-reviewed-v12': ('Completed reviews · weak fit', 'Door-position experiment', 'rejected', 'Default C=0.01 left nine known images uncertain; never deployed.'),
     'door-reviewed-v12-c1': ('Completed reviews · before quality guard', 'Door-position experiment', 'rejected', 'Matched recorded labels but misclassified blank frames as closed; never deployed.'),
     'door-first-night-v10': ('Night lighting → door first', 'Previous pipeline', 'superseded', 'Previous night update; replaced after the two final dark-image reviews.'),
     'door-night-v10-gated': ('Door position · night lighting', 'Door-position component', 'superseded', 'Previous night fit, before the two final dark-image reviews.'),
-    'clearance-night-v10-deep80': ('Clear / blocked · night lighting', 'Clearance component', 'candidate_component', '80-tree depth-18 forest; useful recorded coverage, conservative on unfamiliar clear events.'),
+    'clearance-night-v10-deep80': ('Clear / blocked · night lighting', 'Clearance component', 'superseded', 'Source forest retained by the newer noise-calibration component, with an updated cutoff.'),
     'door-night-v9-linear': ('Door position · broad reference gate', 'Door-position experiment', 'rejected', 'Recognized supported night views but admitted six unrelated or transitional views.'),
     'clearance-night-v9': ('Night clearance · depth 14', 'Clearance experiment', 'rejected', 'Four transformed obstacle views were falsely clear; never deployed.'),
     'clearance-night-v11-deep128': ('Night clearance · 128 trees', 'Clearance experiment', 'superseded', 'Passed fitting checks but accepted fewer held-event clear views than the smaller 80-tree candidate.'),
@@ -140,6 +144,13 @@ def _metrics(counts):
     if isinstance(confusion,dict) and 'count' in counts:
         unconfirmed=sum(row.get('unknown',0) for row in confusion.values() if isinstance(row,dict))
         output.append({'label':'Unknown results','value':f"{unconfirmed} / {counts['count']}",'description':'Includes intentionally rejected unreadable or transitional views.'})
+    for key,label,denom in [('static_false_warnings','Clear-sequence false warnings','static_frames'),
+                            ('stable_clear_after_warmup','Clear frames after confirmation','after_warmup_frames'),
+                            ('state_changes_after_warmup','State changes after confirmation',None),
+                            ('closing_clear_permissions','Closing frames wrongly clear','closing_frames')]:
+        if key in counts:
+            value=f"{counts[key]} / {counts[denom]}" if denom else str(counts[key])
+            output.append({'label':label,'value':value,'description':''})
     return output
 
 
@@ -307,6 +318,8 @@ def list_models(project_root):
     root=Path(project_root).resolve(); items=[]
     for folder in sorted((root/'data/models').glob('*')):
         if folder.is_dir():
+            if (folder/'feature-cache-report.json').is_file() and not any((folder/name).is_file() for name in PRIMARY):
+                continue
             detail=get_model(root,folder.name)
             if detail: items.append({k:detail[k] for k in ('id','title','role','status','summary','model_id','trained_at')})
     items.sort(key=lambda r:({'selected':0,'selected_component':1,'rejected':3,'failed':4}.get(r['status'],2),r['title']))

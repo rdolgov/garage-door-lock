@@ -100,6 +100,7 @@ def main():
     parser.add_argument('--manifest', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--seed', type=int, default=20261107)
+    parser.add_argument('--features-only', action='store_true', help='Build the verified feature cache without fitting candidate models.')
     args = parser.parse_args()
     started = time.monotonic(); raw = args.manifest.read_bytes(); manifest = json.loads(raw)
     rows = reviewed_open_rows(manifest)
@@ -120,6 +121,12 @@ def main():
         provenance_path.write_text(json.dumps(provenance, indent=2))
         signature_path.write_text(signature)
     print(json.dumps({'stage': 'features_ready', 'examples': len(y), 'real_rows': len(rows)}), flush=True)
+    if args.features_only:
+        (args.output/'feature-cache-report.json').write_text(json.dumps({'training':{
+            'manifest_sha256':hashlib.sha256(raw).hexdigest(),'preprocessing_environment':environment,
+            'feature_source_sha256':hashlib.sha256((ROOT/'capture_service/spatial_clearance.py').read_bytes()).hexdigest(),
+            'seed':args.seed,'real_rows':len(rows),'examples':len(y)}},indent=2))
+        return
     source_index = {r['id']: i for i, r in enumerate(rows)}
     source_indices = np.asarray([source_index[r['source_id']] for r in provenance])
     original_positions = np.asarray([next(i for i, p in enumerate(provenance)

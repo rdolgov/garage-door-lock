@@ -116,5 +116,19 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(next(m['value'] for m in metrics if m['label']=='Closed scenes recognized'),'4 / 4')
         self.assertEqual(next(m['value'] for m in metrics if m['label']=='Unknown results'),'2 / 20')
 
+    def test_temporal_results_show_flicker_and_closing_permissions(self):
+        (self.folder/'report.json').write_text(json.dumps({'evaluations':{'sequence':{'metrics':{
+            'static_frames':16,'static_false_warnings':0,'after_warmup_frames':14,'stable_clear_after_warmup':14,
+            'state_changes_after_warmup':0,'closing_frames':8,'closing_clear_permissions':0}}}}))
+        metrics={m['label']:m['value'] for m in get_model(self.root,'clear-scene-v2')['evaluations'][0]['metrics']}
+        self.assertEqual(metrics['State changes after confirmation'],'0')
+        self.assertEqual(metrics['Clear frames after confirmation'],'14 / 14')
+        self.assertEqual(metrics['Closing frames wrongly clear'],'0 / 8')
+
+    def test_feature_cache_is_not_listed_as_a_trained_model(self):
+        cache=self.root/'data/models/features-only';cache.mkdir()
+        (cache/'feature-cache-report.json').write_text(json.dumps({'training':{'real_rows':110}}))
+        self.assertNotIn('features-only',[item['id'] for item in list_models(self.root)['items']])
+
 
 if __name__=='__main__': unittest.main()

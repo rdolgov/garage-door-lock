@@ -1,5 +1,9 @@
 # Completed-review update — November 1, 2026
 
+This records the previous v12 bundle. The current
+[stability update](STABILITY_V14.md) retains its door head and calibrates the
+clearance cutoff after observing clear-scene flicker.
+
 This update incorporates the final two user reviews: both nearly black images
 show a closed door. All 349 images now have saved reviews. The frozen export
 contains 209 closed, 45 open-clear, 60 open-blocked, 11 transitions and 24

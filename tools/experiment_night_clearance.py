@@ -40,7 +40,9 @@ def main():
     if PIL.__version__!='10.2.0':raise ValueError('Use the Pi-compatible Pillow10.2.0 profile.')
     if (args.output/'refit-all-model.json').exists():raise ValueError('Preserve existing experiments; choose a new output directory.')
     raw=args.manifest.read_bytes(); document=json.loads(raw); rows=reviewed_open_rows(document)
-    previous=json.loads((args.cache/'training-report.json').read_text())
+    cache_report=args.cache/'feature-cache-report.json'
+    if not cache_report.exists():cache_report=args.cache/'training-report.json'
+    previous=json.loads(cache_report.read_text())
     if previous['training']['manifest_sha256']!=hashlib.sha256(raw).hexdigest():raise ValueError('Feature cache has a different frozen manifest.')
     if previous['training']['preprocessing_environment']['pillow']!=PIL.__version__:raise ValueError('Feature cache preprocessing differs.')
     with np.load(args.cache/'fitting-features.npz') as stored:x,y,base_weights=stored['x'],stored['y'],stored['weights']
