@@ -11,16 +11,18 @@ import unittest
 from unittest.mock import patch
 
 from desktop_review.catalog import Catalog
-from desktop_review.server import ReviewServer, Handler
+from desktop_review.server import ReviewServer, Handler, home_interface
 from desktop_review.test_catalog import Fixture, review_payload, jpeg
 
 
 class HTTPTests(unittest.TestCase):
+    bind_address='127.0.0.1'
+    lan_address=None
     def setUp(self):
         self.directory=tempfile.TemporaryDirectory(); self.fixture=Fixture(self.directory.name)
         self.catalog=Catalog(self.directory.name); self.catalog.reindex()
         self.image_id=hashlib.sha256(self.fixture.first.read_bytes()).hexdigest()
-        self.server=ReviewServer(('127.0.0.1',0),self.catalog)
+        self.server=ReviewServer((self.bind_address,0),self.catalog,lan_address=self.lan_address)
         self.thread=threading.Thread(target=self.server.serve_forever,kwargs={'poll_interval':.01},daemon=True)
         self.thread.start()
 
@@ -86,6 +88,55 @@ class HTTPTests(unittest.TestCase):
         code,result,_=self.request('/api/shutdown',{})
         self.assertEqual(code,200);self.assertTrue(result['shutting_down'])
         self.thread.join(timeout=1);self.assertFalse(self.thread.is_alive())
+
+
+class LANHTTPTests(HTTPTests):
+    bind_address='0.0.0.0'
+    lan_address='192.168.1.54/24'
+
+    def test_phone_origin_can_read_images_and_save_with_conflict_protection(self):
+        host='192.168.1.54:'+str(self.server.server_port)
+        headers={'Host':host,'Origin':'http://'+host}
+        code,summary,_=self.request('/api/summary',headers=headers)
+        self.assertEqual(code,200)
+        self.assertEqual(self.request('/media/'+self.image_id,headers=headers)[0],200)
+        endpoint='/api/images/'+self.image_id+'/review'
+        self.assertEqual(self.request(endpoint,review_payload(),headers=headers,token=False)[0],403)
+        self.assertEqual(self.request(endpoint,review_payload(),headers={**headers,'Origin':'http://127.0.0.1:'+str(self.server.server_port)})[0],403)
+        self.assertEqual(self.request(endpoint,review_payload(),headers=headers)[0],200)
+        self.assertEqual(self.request(endpoint,review_payload(),headers=headers)[0],409)
+        self.assertEqual(self.request('/api/summary',headers={'Host':'192.168.1.55:'+str(self.server.server_port)})[0],403)
+        with patch.object(self.server,'client_allowed',return_value=False):
+            self.assertEqual(self.request('/api/summary',headers=headers)[0],403)
+        self.assertTrue(summary['csrf_token'])
+
+    def test_only_explicit_home_subnet_and_loopback_clients_are_accepted(self):
+        for address in ('127.0.0.1','192.168.1.47','192.168.1.100'):
+            self.assertTrue(self.server.client_allowed(address))
+        for address in ('192.168.2.3','10.2.3.4','8.8.8.8'):
+            self.assertFalse(self.server.client_allowed(address))
+        code,health,_=self.request('/api/health')
+        self.assertEqual(code,200);self.assertEqual(health['access_mode'],'lan')
+        self.assertEqual(health['lan_url'],f'http://192.168.1.54:{self.server.server_port}/')
+
+    def test_lan_client_cannot_stop_server_even_with_valid_csrf(self):
+        original=Handler._target
+        def remote_peer(handler):
+            handler.client_address=('192.168.1.99',12345)
+            return original(handler)
+        with patch.object(Handler,'_target',remote_peer):
+            code,result,_=self.request('/api/shutdown',{})
+        self.assertEqual(code,403);self.assertEqual(result['code'],'local_control_only')
+        self.assertEqual(self.request('/api/health')[0],200)
+
+
+class LANConfigurationTests(unittest.TestCase):
+    def test_wildcard_requires_explicit_private_subnet(self):
+        for invalid in ('0.0.0.0/0','8.8.8.8/24','127.0.0.1/8','192.168.1.54/32',
+                        '192.168.1.0/24','192.168.1.255/24','192.168.1.54/8','::1/128'):
+            with self.assertRaises(ValueError):home_interface(invalid)
+        self.assertEqual(str(home_interface('192.168.1.54/24').network),'192.168.1.0/24')
+        with self.assertRaises(ValueError):ReviewServer(('0.0.0.0',0),None)
 
 
 if __name__=='__main__':

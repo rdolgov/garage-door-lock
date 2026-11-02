@@ -37,6 +37,9 @@ For reviewing copied images and training results on this desktop, open
 **http://127.0.0.1:8766/**. The separate [desktop review guide](desktop_review/README.md)
 explains label corrections, provenance, exports and model evidence. Restart or
 open it with `.\ops\start_desktop_review.ps1 -Open`. Its private data stays local.
+Home-network review uses **http://192.168.1.54:8766/** from a phone on home Wi-Fi,
+with the desktop awake. The launcher remembers `-Lan` mode; the review guide
+describes its scoped firewall exception and how to return to desktop-only access.
 
 The LAN WebUI provides a live preview, motion-triggered or interval collection,
 manual snapshots, a gallery, ZIP exports, storage limits and Start/Stop controls.

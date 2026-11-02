@@ -1,6 +1,7 @@
-"""Loopback-only desktop review server. Does not access the Pi or run training."""
+"""Desktop review server with optional access from one trusted home subnet."""
 import argparse
 import hashlib
+import ipaddress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import logging
@@ -17,6 +18,15 @@ LOG = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent/'static'
 MODEL_ID = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$')
 MAX_BODY = 64*1024
+HOME_NETWORKS = tuple(ipaddress.ip_network(value) for value in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'))
+
+
+def home_interface(value):
+    interface = ipaddress.ip_interface(value)
+    if (interface.version != 4 or not any(interface.network.subnet_of(network) for network in HOME_NETWORKS)
+            or interface.network.prefixlen == 32 or interface.ip in (interface.network.network_address,interface.network.broadcast_address)):
+        raise ValueError('LAN address must identify a host and subnet within a private IPv4 home network.')
+    return interface
 
 
 class ReviewServer(ThreadingHTTPServer):
@@ -24,14 +34,27 @@ class ReviewServer(ThreadingHTTPServer):
     allow_reuse_address = True
     request_queue_size = 32
 
-    def __init__(self, address, catalog):
-        if address[0] != '127.0.0.1':
-            raise ValueError('Desktop review must bind to 127.0.0.1.')
+    def __init__(self, address, catalog, *, lan_address=None):
+        self.lan_interface = home_interface(lan_address) if lan_address else None
+        expected_bind = '0.0.0.0' if self.lan_interface else '127.0.0.1'
+        if address[0] != expected_bind:
+            raise ValueError('Bind address does not match the explicit desktop/LAN configuration.')
+        self.allowed_hosts = {'127.0.0.1','localhost'}
+        if self.lan_interface:
+            self.allowed_hosts.add(str(self.lan_interface.ip))
         self.catalog = catalog
         self.project_root = catalog.project_root
         self.project_hash = hashlib.sha256(self.project_root.as_posix().casefold().encode('utf-8')).hexdigest()
         self.csrf_token = secrets.token_urlsafe(32)
         super().__init__(address, Handler)
+
+    def client_allowed(self, address):
+        client = ipaddress.ip_address(address)
+        return client.is_loopback or (self.lan_interface is not None and client in self.lan_interface.network)
+
+    def access(self):
+        return {'access_mode':'lan' if self.lan_interface else 'loopback',
+                'lan_url':f'http://{self.lan_interface.ip}:{self.server_port}/' if self.lan_interface else None}
 
     def summary(self):
         return {**self.catalog.summary(), 'csrf_token': self.csrf_token}
@@ -76,11 +99,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def _target(self):
         try:
+            if not self.server.client_allowed(self.client_address[0]):
+                raise ValueError('This review server accepts only the configured home subnet.')
             host = self.headers.get('Host', '')
             parsed = urlsplit('http://'+host)
-            if (parsed.hostname not in ('127.0.0.1', 'localhost') or parsed.port != self.server.server_port
+            if (len(self.headers.get_all('Host',[])) != 1 or parsed.hostname not in self.server.allowed_hosts or parsed.port != self.server.server_port
                     or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment):
-                raise ValueError('Use this application through its localhost URL.')
+                raise ValueError('Use this application through its configured desktop or LAN URL.')
             target = urlsplit(self.path)
             if target.scheme or target.netloc:
                 raise ValueError('Absolute request targets are not supported.')
@@ -126,7 +151,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/health':
                 self._json({'ok': True, 'app': 'garage-desktop-review', 'pid': os.getpid(),
                             'project_hash': self.server.project_hash, 'project_root': str(self.server.project_root),
-                            'port': self.server.server_port, 'time': utc()})
+                            'port': self.server.server_port, 'time': utc(), **self.server.access()})
             elif path == '/api/summary':
                 self._json(self.server.summary())
             elif path == '/api/images':
@@ -203,7 +228,7 @@ class Handler(BaseHTTPRequestHandler):
             if (not secrets.compare_digest(self.headers.get('X-CSRF-Token',''),self.server.csrf_token)
                     or self.headers.get('Sec-Fetch-Site') == 'cross-site'
                     or (origin is not None and origin != 'http://'+host)):
-                self._error('Refresh the localhost page before changing reviews.',403,'csrf_failed'); return
+                self._error('Refresh this review page before changing reviews.',403,'csrf_failed'); return
             if self.headers.get('Transfer-Encoding'):
                 raise ValueError('Unsupported request encoding.')
             length = int(self.headers.get('Content-Length','0'))
@@ -222,6 +247,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('Reindex takes an empty object.')
                 self._json(self.server.catalog.reindex())
             elif path == '/api/shutdown':
+                if not ipaddress.ip_address(self.client_address[0]).is_loopback:
+                    self._error('Stop the review server from the desktop.',403,'local_control_only'); return
                 if payload:
                     raise ValueError('Shutdown takes an empty object.')
                 self._json({'ok':True,'shutting_down':True})
@@ -248,12 +275,16 @@ def main():
     parser.add_argument('--project-root',type=Path,default=Path(__file__).resolve().parents[1])
     parser.add_argument('--data-dir',type=Path)
     parser.add_argument('--port',type=int,default=8766)
+    parser.add_argument('--lan-address',type=home_interface,help='Opt in to a private IPv4 address/subnet, e.g. 192.168.1.54/24.')
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
     catalog = Catalog(args.project_root,args.data_dir)
     LOG.info('Dataset import: %s',catalog.reindex())
-    server = ReviewServer(('127.0.0.1',args.port),catalog)
+    server = ReviewServer(('0.0.0.0' if args.lan_address else '127.0.0.1',args.port),catalog,
+                          lan_address=str(args.lan_address) if args.lan_address else None)
     LOG.info('Desktop review listening at http://127.0.0.1:%s',server.server_port)
+    if server.lan_interface:
+        LOG.info('Home-subnet review available at %s',server.access()['lan_url'])
     try:
         server.serve_forever(poll_interval=.2)
     except KeyboardInterrupt:

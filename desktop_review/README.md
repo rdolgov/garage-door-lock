@@ -1,7 +1,8 @@
 # Desktop data and training review
 
 This separate application runs on the Windows desktop at
-**http://127.0.0.1:8766/**. It reads the local capture archive and training
+**http://127.0.0.1:8766/**. With home-network access enabled, your phone can use
+**http://192.168.1.54:8766/** on the same home Wi-Fi. It reads the desktop capture archive and training
 reports. It does not connect to the Pi, train models, deploy them, or control
 the garage door.
 
@@ -16,6 +17,46 @@ The launcher reuses this project's running server. After source updates, use
 background; closing the browser does not stop it. This desktop app is not
 registered to start at Windows boot. The existing project Python environment
 is used; a fresh environment needs Pillow (`python -m pip install Pillow`).
+
+## Review from your phone
+
+```powershell
+.\ops\start_desktop_review.ps1 -Lan -Open
+```
+
+The launcher prints the LAN URL and remembers this mode in
+`data/desktop-review/network.json`, so the existing shortcut and ordinary
+restarts keep LAN access enabled. It selects the current IPv4 address on the
+saved Private home-network adapter. The desktop must stay awake with the server
+running; the phone must use the same home network. Cellular and isolated guest
+Wi-Fi cannot reach this private service.
+
+Windows may require an administrator-approved firewall exception. After the
+LAN server is running, an administrator can apply the prepared exception with:
+
+```powershell
+.\ops\enable_desktop_review_firewall.ps1
+```
+
+The exception is limited to TCP 8766, the running Python executable, the
+desktop's LAN IP, its exact home subnet and the Private profile. If Windows has
+a broad Private-profile Python TCP block, the script keeps that block on every
+other port. It preserves a local backup and rolls back partial changes on error.
+Repeated runs verify matching rules rather than broadening them. If the desktop
+IP or Python installation changes, inspect/update the named rules against the
+new launcher URL. No router forwarding is needed.
+
+Phones use the same quick labels, autosave, revision-conflict protection and
+training reports as the desktop. Touch label buttons are at least 44 px tall;
+mobile form fields use 16 px text. There is no separate phone dataset or sync
+step. The server has no login: devices on the configured trusted home subnet
+can view images and change labels.
+
+To return to desktop-only access:
+
+```powershell
+.\ops\start_desktop_review.ps1 -LoopbackOnly
+```
 
 ## Reviewing labels
 
@@ -83,8 +124,11 @@ Private files remain ignored by Git:
   frozen original labels, and case evidence, read without modification.
 - `data/desktop-review/server.*.log`: server diagnostics.
 
-The server binds only to `127.0.0.1`, validates Host/Origin and CSRF tokens for
-changes, and serves only indexed image IDs and allowlisted report cases.
+By default the server binds only to `127.0.0.1`. Explicit LAN mode accepts only
+loopback or clients from its configured private subnet, with an exact Host
+allowlist. Both modes validate Origin and CSRF tokens for changes and serve
+only indexed image IDs and allowlisted report cases. Remote clients cannot
+shut down the server; the desktop launcher retains that control.
 Back up the complete `data/desktop-review/` folder while the app is stopped;
 keep the original archives and model/audit folders too. A source checkout alone
 does not contain private captures, labels, or trained models.
