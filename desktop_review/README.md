@@ -38,6 +38,20 @@ LAN server is running, an administrator can apply the prepared exception with:
 .\ops\enable_desktop_review_firewall.ps1
 ```
 
+If launching that script from a non-administrator session, use a visible
+elevation request and approve **Yes** in Windows:
+
+```powershell
+$firewallScript = (Resolve-Path .\ops\enable_desktop_review_firewall.ps1).Path
+Start-Process powershell.exe -Verb RunAs -WindowStyle Normal -ArgumentList @('-NoProfile','-File',('"'+$firewallScript+'"'))
+```
+
+The visible launch completed successfully on this installation; earlier hidden
+launches timed out without displaying an actionable prompt. The resulting
+exception was verified from the Pi at `192.168.1.47`: it fetched the review
+health endpoint, the 349-image catalog and a JPEG thumbnail from the desktop
+LAN address. The local report is `review/lan-review/pi-network-probe.json`.
+
 The exception is limited to TCP 8766, the running Python executable, the
 desktop's LAN IP, its exact home subnet and the Private profile. If Windows has
 a broad Private-profile Python TCP block, the script keeps that block on every
