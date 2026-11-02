@@ -1,0 +1,148 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const {test}=require("node:test");
+const helpers=require("./static/app.js");
+const ROOT=__dirname,ID="a".repeat(64),SECOND="b".repeat(64);
+const flush=async()=>{for(let n=0;n<40;n++)await Promise.resolve();};
+
+test("review labels keep door position independent and use optimistic revisions",()=>{
+  const record={revision:4};
+  assert.deepEqual(helpers.reviewPayload(record,{door_state:"open",clearance:"blocked",review_status:"reviewed",notes:"Hatch crosses the opening"}),
+    {door_state:"open",clearance:"blocked",review_status:"reviewed",notes:"Hatch crosses the opening",expected_revision:4});
+  for(const [door,clearance] of [["closed","clear"],["open","not_applicable"],["unknown","clear"],["transition","blocked"]])
+    assert.throws(()=>helpers.reviewPayload(record,{door_state:door,clearance,review_status:"reviewed"}));
+  assert.equal(helpers.reviewPayload(record,{door_state:"closed",clearance:"not_applicable",review_status:"needs_review"}).clearance,"not_applicable");
+  assert.throws(()=>helpers.reviewPayload({revision:"4"},{door_state:"open",clearance:"clear",review_status:"reviewed"}));
+});
+
+test("filters are escaped and pagination is included",()=>{
+  const url=new URL(helpers.imageQuery({q:"hatch & bicycle",event_id:"a/b ?",door_state:"open"},36,36),"http://localhost");
+  assert.equal(url.searchParams.get("q"),"hatch & bicycle");assert.equal(url.searchParams.get("event_id"),"a/b ?");
+  assert.equal(url.searchParams.get("offset"),"36");assert.equal(url.searchParams.get("door_state"),"open");
+  assert.equal(url.searchParams.has("clearance"),false);
+});
+
+test("component navigation resolves exact model identities without guessing stage names",()=>{
+  const cards=[{id:"other",model_id:"different"},{id:"door-v2",model_id:"door-exact",status:"selected_component"}];
+  assert.equal(helpers.componentTarget({name:"Door Model",model_id:"door-exact"},cards).id,"door-v2");
+  assert.equal(helpers.componentTarget({name:"Door Model",model_id:"missing"},cards),null);
+});
+
+test("imported media URLs cannot load third-party or executable resources",()=>{
+  const fallback="/media/"+ID;
+  for(const value of ["javascript:alert(1)","https://example.com/private.jpg","//example.com/x","/media/../../secret","file:///C:/secret"])
+    assert.equal(helpers.safeMediaUrl(value,fallback),fallback);
+  assert.equal(helpers.safeMediaUrl("/thumbs/"+ID,fallback),"/thumbs/"+ID);
+  assert.equal(helpers.safeCaseImageUrl("/api/models/door-first-v6/cases/validation/12/image"),"/api/models/door-first-v6/cases/validation/12/image");
+  assert.equal(helpers.safeCaseImageUrl("https://example.com/image"),null);
+  assert.equal(helpers.safeCaseImageUrl("/api/models/../cases/x/0/image"),null);
+});
+
+class Element {
+  constructor(tag="div"){this.tagName=tag.toUpperCase();this.children=[];this.listeners=new Map();this.attributes={};this.value="";this.hidden=false;this.disabled=false;this.open=false;this.textContent="";this.options=[];this.classes=new Set();
+    this.classList={add:x=>this.classes.add(x),toggle:(x,on)=>on?this.classes.add(x):this.classes.delete(x)};}
+  addEventListener(name,fn){if(!this.listeners.has(name))this.listeners.set(name,[]);this.listeners.get(name).push(fn);}
+  async fire(name,event={}){for(const fn of this.listeners.get(name)||[])await fn(event);}
+  append(...nodes){this.children.push(...nodes);}
+  replaceChildren(...nodes){this.children=[...nodes];}
+  get firstChild(){return this.children[0];}
+  setAttribute(name,value){this.attributes[name]=value;}
+  removeAttribute(name){delete this.attributes[name];}
+  showModal(){this.open=true;}
+  close(){this.open=false;}
+  scrollIntoView(){}
+  click(){return this.fire("click");}
+  remove(){}
+}
+
+function browser({conflict=false,assistantReviewed=false,reportCases=[]}={}){
+  const html=fs.readFileSync(path.join(ROOT,"static/index.html"),"utf8"),source=fs.readFileSync(path.join(ROOT,"static/app.js"),"utf8");
+  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
+  const elements=new Map(ids.map(id=>[id,new Element()])),calls=[],posts=[];
+  for(const [id,labels] of [["review-door",helpers.DOOR],["review-clearance",helpers.CLEARANCE],["review-status",helpers.REVIEW]])elements.get(id).options=Object.keys(labels).map(value=>({value,disabled:false}));
+  const image={id:ID,filename:"frame.jpg",width:720,height:1280,door_state:"open",clearance:"uncertain",review_status:"unreviewed",notes:"",event_id:"hatch test",revision:1,provenance:[{source:"assistant",reason:"Check the raised hatch",confidence:"moderate"}]};
+  if(assistantReviewed){image.review_status="reviewed";image.reviewed_by="assistant";}
+  const second={...image,id:SECOND,filename:"second.jpg"};
+  const json=(data,status=200)=>({ok:status<400,status,json:async()=>data});
+  const document={getElementById:id=>{assert.ok(elements.has(id),"Unknown HTML id "+id);return elements.get(id);},createElement:tag=>new Element(tag),body:new Element("body"),addEventListener(){}};
+  const fetch=async(url,options={})=>{
+    calls.push({url,options});
+    if(url==="/api/summary")return json({csrf_token:"local-token",total_images:2,counts:{review_status:{unreviewed:2}},events:[{event_id:"hatch test",count:2}]});
+    if(url.startsWith("/api/images?"))return json({items:[image,second],total:2,offset:0,limit:36});
+    if(url==="/api/images/"+ID)return json(image);
+    if(url==="/api/images/"+SECOND)return json(second);
+    if(url==="/api/images/"+ID+"/review"){
+      const data=JSON.parse(options.body);posts.push({data,options});
+      if(conflict)return json({error:"This review changed elsewhere",code:"revision_conflict",current:{...image,revision:2}},409);
+      return json({item:{...image,...data,revision:2}});
+    }
+    if(url==="/api/models")return json({items:[{id:"candidate",title:"Local candidate",role:"clearance",status:"experimental",summary:"Development evidence only"},{id:"door-component",model_id:"door-exact",title:"Door-position component",status:"selected_component"}],active_model_id:"candidate",note:"Local reports, not a live Pi connection.",last_verified_at:"2026-11-01T12:00:00Z"});
+    if(url==="/api/models/candidate")return json({id:"candidate",title:"Local candidate",role:"clearance",training:{fit_count:14},components:[{name:"Door Model",model_id:"door-exact",features:"door-fixture",thresholds:{min_confidence:.9}}],parameters:[{label:"Threshold",value:.12}],evaluations:[{name:"Development",kind:"development",metrics:[{label:"False clears",value:0},{label:"False warnings",value:3}],cases:reportCases}],limitations:["Three unseen clear frames were rejected."]});
+    if(url==="/api/models/door-component")return json({id:"door-component",title:"Door-position component",role:"Door position",training:{fit_count:141},limitations:[]});
+    throw new Error("Unexpected URL "+url);
+  };
+  vm.runInNewContext(source,{document,fetch,console,Intl,URLSearchParams,Date,AbortController,setTimeout,clearTimeout,TypeError,module:{exports:{}}},{filename:"desktop-review-app.js"});
+  return{element:id=>elements.get(id),calls,posts};
+}
+
+test("actual dashboard boot uses local APIs and renders library and model evidence",async()=>{
+  const page=browser();await flush();
+  assert.equal(page.element("metric-total").textContent,"2");assert.equal(page.element("image-grid").children.length,2);
+  await page.element("models-tab").fire("click");await flush();assert.equal(page.element("images-view").hidden,true);
+  const card=page.element("model-grid").children[0];await card.children.at(-1).fire("click");await flush();
+  assert.equal(page.element("model-detail").hidden,false);
+  assert.match(page.element("models-context").textContent,/not a live Pi connection/);
+  const walk=node=>[node,...node.children.flatMap(walk)];
+  assert.ok(walk(page.element("model-grid")).some(node=>node.textContent==="Last verified artifact"));
+  const componentButton=walk(page.element("model-detail")).find(node=>node.textContent==="Open door-position report →");
+  assert.ok(componentButton);await componentButton.fire("click");await flush();
+  assert.ok(page.calls.some(call=>call.url==="/api/models/door-component"));
+  assert.ok(page.calls.every(call=>call.url.startsWith("/api/")));
+  assert.equal(page.posts.length,0);
+});
+
+test("actual review save sends CSRF and revision and preserves unsaved edits on conflict",async()=>{
+  const page=browser({conflict:true});await flush();
+  await page.element("image-grid").children[0].fire("click");await flush();
+  page.element("review-notes").value="My unsaved observation";page.element("review-status").value="reviewed";
+  await page.element("review-form").fire("input");await page.element("review-form").fire("submit",{preventDefault(){}});await flush();
+  assert.equal(page.posts.length,1);assert.equal(page.posts[0].data.expected_revision,1);
+  assert.equal(page.posts[0].options.headers["X-CSRF-Token"],"local-token");
+  assert.equal(page.element("review-notes").value,"My unsaved observation");
+  assert.equal(page.element("detail-error").hidden,false);assert.equal(page.element("save-status").textContent,"Not saved");
+  await page.element("close-detail").fire("click");assert.equal(page.element("image-dialog").open,true);
+  // No silent overwrite with the newer revision from the conflict body.
+  await page.element("review-form").fire("submit",{preventDefault(){}});await flush();assert.equal(page.posts[1].data.expected_revision,1);
+});
+
+test("changing door to closed automatically removes a positive clearance label",async()=>{
+  const page=browser();await flush();await page.element("image-grid").children[0].fire("click");await flush();
+  page.element("review-clearance").value="clear";page.element("review-door").value="closed";await page.element("review-door").fire("change");
+  assert.equal(page.element("review-clearance").value,"not_applicable");
+  await page.element("review-form").fire("submit",{preventDefault(){}});await flush();
+  assert.equal(page.posts[0].data.clearance,"not_applicable");assert.equal(page.posts[0].data.door_state,"closed");
+});
+
+test("imported assistant review is visibly distinct from human review",async()=>{
+  const page=browser({assistantReviewed:true});await flush();
+  const card=page.element("image-grid").children[0];assert.equal(card.children[0].children[1].textContent,"Assistant reviewed");
+  await card.fire("click");await flush();assert.equal(page.element("detail-reviewer").textContent,"Assistant annotation");
+  assert.match(page.element("metric-reviewed-note").textContent,/includes assistant/);
+});
+
+test("synthetic report checksums do not create nonexistent annotation links",async()=>{
+  const syntheticUrl="/api/models/candidate/cases/development/0/image";
+  const page=browser({reportCases:[
+    {case_id:"synthetic-fixture",image_sha256:SECOND,image_url:syntheticUrl,expected:"blocked",actual:"not_clear"},
+    {case_id:"indexed-fixture",image_id:ID,image_sha256:ID,expected:"clear",actual:"clear"}
+  ]});await flush();await page.element("models-tab").fire("click");await flush();
+  await page.element("model-grid").children[0].children.at(-1).fire("click");await flush();
+  const walk=node=>[node,...node.children.flatMap(walk)],nodes=walk(page.element("model-detail"));
+  assert.equal(nodes.some(node=>node.tagName==="BUTTON" && node.textContent==="synthetic-fixture"),false);
+  assert.ok(nodes.some(node=>node.tagName==="SPAN" && node.textContent==="synthetic-fixture"));
+  assert.ok(nodes.some(node=>node.tagName==="A" && node.href===syntheticUrl));
+  const indexed=nodes.find(node=>node.tagName==="BUTTON" && node.textContent==="indexed-fixture");
+  assert.ok(indexed);await indexed.fire("click");await flush();
+  assert.ok(page.calls.some(call=>call.url==="/api/images/"+ID));
+});

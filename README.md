@@ -20,6 +20,11 @@ of safety. See [retraining results](capture_service/RETRAINING_V5.md) and the
 
 ## Camera collector
 
+For reviewing copied images and training results on this desktop, open
+**http://127.0.0.1:8766/**. The separate [desktop review guide](desktop_review/README.md)
+explains label corrections, provenance, exports and model evidence. Restart or
+open it with `.\ops\start_desktop_review.ps1 -Open`. Its private data stays local.
+
 The LAN WebUI provides a live preview, motion-triggered or interval collection,
 manual snapshots, a gallery, ZIP exports, storage limits and Start/Stop controls.
 English status announcements and the speaker test run locally, without cloud
@@ -130,6 +135,7 @@ printing. Older CAD variants are retained as design history.
 | Path | Contents |
 | --- | --- |
 | `capture_service/` | Collector, WebUI, camera/audio support and software tests |
+| `desktop_review/` | Desktop image annotation review and training evidence dashboard |
 | `ops/` | Deployment, speaker setup, live checks and reboot verification scripts |
 | `cad/camera_mount/` | Parametric mount generators, STEP/STL exports and design notes |
 | `cad/tripod_fit/` | Camera screw/platform fit prototypes and attachment instructions |

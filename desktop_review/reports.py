@@ -1,0 +1,267 @@
+"""Read-only, curated views of local training runs; never exposes model arrays."""
+from collections import Counter
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import threading
+
+_LOCK = threading.RLock()
+_CACHE = {}
+_HASHES = {}
+TITLES = {
+    'door-first-v6': ('Door first → clear path', 'Two-stage pipeline', 'selected', 'Selected pipeline; clearance runs only after a confirmed open door.'),
+    'spatial-v2': ('Local clear / not-clear model', 'Clearance component', 'selected_component', 'Selected second-stage component. Final recorded replay includes training examples.'),
+    'door-state-v2': ('Independent door-position model', 'Door-position component', 'selected_component', 'Selected first-stage component; it does not judge obstacle clearance.'),
+    'clear-scene-v1': ('Clear-only learning · strict', 'Clear-only experiment', 'rejected', 'Rejected too many normal clear scenes.'),
+    'clear-scene-v2': ('Clear-only learning · wider coverage', 'Clear-only experiment', 'rejected', 'Wider acceptance admitted three tiny boxes and one thin simulated bar.'),
+    'clear-embedding-v1': ('Clear-only visual references', 'Clear-only experiment', 'rejected', 'Rejected all three later clear challenge scenes.'),
+    'embedding-v1': ('Pretrained visual features', 'Clearance experiment', 'rejected', 'Missed three thin bars in development simulation.'),
+    'clearance-guard-v1': ('Local image-change guard', 'Clearance experiment', 'rejected', 'Warned on almost every later clear scene.'),
+    'garage-composite-v3': ('Original hatch-focused model', 'Previous pipeline', 'failed', 'Failed the recorded bicycle and simulated-obstacle audit.'),
+    'garage-spatial-v5': ('Spatial model · earlier wrapper', 'Previous pipeline', 'superseded', 'Clearance weights retained; the newer wrapper skips work for closed doors.'),
+    'door-position-only-v4': ('Door-position-only fallback', 'Previous pipeline', 'superseded', 'Clearance was withheld after the original failed audit.'),
+    'spatial-v1': ('Spatial learning · first experiment', 'Clearance experiment', 'superseded', 'Initial generator placement was corrected in spatial-v2.'),
+}
+PRIMARY = ('binary-evaluation.json', 'refit-all-model.json', 'active.json', 'door-model.json',
+           'clear-scene-model.json', 'model.json', 'head.json', 'zero-shot-model.json', 'guard.json')
+ARRAY_KEYS = {'weights', 'bias', 'mean', 'scale', 'references', 'reference_labels', 'support_vectors',
+              'support_vectors_normalized', 'trees', 'dual_coef', 'reference_features', 'reference_rgb_base64'}
+
+
+def _read(path):
+    try:
+        if path.stat().st_size > 24*1024*1024:
+            return {}
+        value = json.loads(path.read_text(encoding='utf-8'))
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def _small(value, depth=0):
+    if depth > 7: return '[nested details omitted]'
+    if isinstance(value, dict):
+        return {str(k): _small(v, depth+1) for k,v in value.items() if k not in ARRAY_KEYS and k not in ('predictions', 'results')}
+    if isinstance(value, list):
+        return [_small(v, depth+1) for v in value[:60]] + ([f'{len(value)-60} more entries'] if len(value)>60 else [])
+    if isinstance(value, float) and not math.isfinite(value): return None
+    if value is None or isinstance(value, (str, int, float, bool)): return value
+    return str(value)
+
+
+def _hash(path):
+    try:
+        stat = path.stat(); key = (str(path), stat.st_size, stat.st_mtime_ns)
+        if key not in _HASHES:
+            if len(_HASHES) > 3000: _HASHES.clear()
+            _HASHES[key] = hashlib.sha256(path.read_bytes()).hexdigest()
+        return _HASHES[key]
+    except OSError: return None
+
+
+def _safe_image(root, path):
+    try:
+        path = Path(path).resolve()
+        allowed = [root/'data/recordings', root/'data/audit', root/'review/reported-failure']
+        if path.suffix.lower() not in ('.jpg', '.jpeg', '.png') or not path.is_file(): return None
+        if not any(path.is_relative_to(parent.resolve()) for parent in allowed): return None
+        return path
+    except (OSError, ValueError): return None
+
+
+def _lookups(root):
+    names, ids = {}, {}
+    for batch in sorted((root/'data/recordings').glob('*')):
+        if batch.is_dir():
+            for p in (batch/'images').glob('*.jpg'): names[p.name] = p
+    gold = _read(root/'data/audit/manual-labels.json')
+    for row in gold.get('items', []):
+        if row.get('path'): ids[row['id']] = Path(row['path'])
+    for bank in ('development', 'heldout'):
+        file = root/'data/audit/frozen-cases-v1'/bank/'manifest.json'
+        for row in _read(file).get('cases', []):
+            if row.get('image'): ids[row['case_id']] = file.parent/row['image']
+    return names, ids
+
+
+def _metrics(counts):
+    if not isinstance(counts, dict): return []
+    output = []
+    for key,label,denom in [('false_clear','Obstacles falsely clear','blocked_count'),
+                             ('clear_accepted','Clear scenes accepted','clear_count'),
+                             ('blocked_warned','Obstacles warned','blocked_count'),
+                             ('false_warning','Clear-scene warnings','clear_count'),
+                             ('false_warning_or_unconfirmed_clear','Clear scenes rejected / uncertain','clear_count'),
+                             ('blocked_unknown','Blocked scenes uncertain','blocked_count'),
+                             ('clear_unknown','Clear scenes uncertain','clear_count')]:
+        if key in counts and not isinstance(counts[key], dict):
+            output.append({'label':label,'value':f"{counts[key]} / {counts[denom]}" if denom in counts else str(counts[key]),'description':''})
+    for key,label in [('blocked_false_clear','Obstacles falsely clear'), ('clear_false_alert','Clear-scene warnings'),
+                      ('blocked_warned','Obstacles warned'), ('blocked_silent_unknown','Blocked scenes uncertain')]:
+        value = counts.get(key)
+        if isinstance(value, dict) and 'count' in value:
+            output.append({'label':label,'value':f"{value['count']} / {value.get('denominator', '—')}",'description':''})
+    return output
+
+
+def _detail(root, model_id):
+    folder = root/'data/models'/model_id
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,95}', model_id) or not folder.is_dir(): return None
+    if not folder.resolve().is_relative_to((root/'data/models').resolve()): return None
+    primary = next((folder/name for name in PRIMARY if (folder/name).is_file()), None)
+    artifact = _read(primary) if primary else {}
+    report_path = next((folder/name for name in ('training-report.json', 'report.json') if (folder/name).is_file()), None)
+    report = _read(report_path) if report_path else {}
+    title, role, status, summary = TITLES.get(model_id, (model_id.replace('-', ' ').title(), 'Training run', 'archived', 'Local training artifact.'))
+    training = report.get('training') or artifact.get('training') or report.get('metadata', {}).get('training') or report.get('summary', {})
+    detail = {'id':model_id,'title':title,'role':role,'status':status,'summary':summary,
+              'model_id':artifact.get('model_id',report.get('model_id',model_id)),
+              'trained_at':artifact.get('trained_at',report.get('trained_at')),
+              'training':_small(training),'parameters':[], 'evaluations':[], 'limitations':[], 'artifacts':[]}
+    for key,label in [('feature_schema','Features'),('kind','Estimator'),('thresholds','Thresholds'),('gamma','Kernel gamma'),
+                      ('normalization','Normalization'),('input','Input'),('pipeline','Pipeline')]:
+        value = artifact.get(key, report.get(key))
+        if value is not None: detail['parameters'].append({'label':label,'value':_small(value)})
+    if isinstance(artifact.get('trees'), list): detail['parameters'].append({'label':'Trees','value':len(artifact['trees'])})
+    detail['components'] = [{ 'name':name.replace('_',' ').title(), 'model_id':artifact[name].get('model_id'),
+        'features':artifact[name].get('feature_schema'), 'thresholds':artifact[name].get('thresholds')}
+        for name in ('door_model','clearance_model') if isinstance(artifact.get(name),dict)]
+    detail['limitations'] = list(dict.fromkeys(str(x) for x in (
+        list(training.get('warnings', [])) + list(training.get('limitations', [])) + list(report.get('limitations', []))
+        + [report[k] for k in ('warning','evaluation_note','evaluation_limitation','development90_note') if isinstance(report.get(k),str)]
+    ))) if isinstance(training,dict) else []
+    detail['limitations'].append('Recorded replay may overlap fitting data; synthetic results are not physical door-clearance validation.')
+    names, ids = _lookups(root)
+    image_paths = {}
+
+    def add(name, rows=None, counts=None, kind='development', scope='', source=None, extra_metrics=None):
+        rows = rows or []
+        eid = str(len(detail['evaluations'])+1)+'-'+re.sub(r'[^a-z0-9]+','-',name.lower()).strip('-')[:70]
+        entry = {'id':eid,'name':name,'kind':kind,'scope':scope or 'Development evidence; do not treat correlated frames as independent trials.',
+                 'metrics':_metrics(counts or {}),'cases':[]}
+        if extra_metrics: entry['metrics'].extend(extra_metrics)
+        image_paths[eid] = []
+        for index,row in enumerate(rows[:300]):
+            decision = row.get('decision', {})
+            case_id = str(row.get('case_id',row.get('id',row.get('filename',index+1))))
+            path = row.get('path') or row.get('gold',{}).get('path')
+            if not path and row.get('image') and source: path = source.parent/row['image']
+            if not path: path = names.get(row.get('filename')) or ids.get(case_id.removeprefix('manual_'))
+            path = _safe_image(root, path) if path else None
+            expected = row.get('expected',row.get('label',row.get('gold',{}).get('expected_state')))
+            actual = decision.get('state',row.get('state'))
+            expected_simple = {'open_clear':'clear','open_blocked':'blocked'}.get(expected,expected)
+            actual_simple = {'open_clear':'clear','open_blocked':'blocked','anomaly':'not_clear'}.get(actual,actual)
+            outcome = row.get('result_kind') or row.get('error')
+            if not outcome:
+                if expected_simple == 'blocked' and actual_simple == 'clear': outcome = 'FALSE_CLEAR'
+                elif expected_simple == 'clear' and actual_simple in ('blocked','not_clear'): outcome = 'clear_rejected'
+                elif actual_simple in ('unknown','unconfirmed'): outcome = 'unconfirmed'
+                elif expected_simple is None: outcome = 'not_exact_label_scored'
+                elif expected_simple == actual_simple or (expected_simple == 'blocked' and actual_simple == 'not_clear'): outcome = 'matched_expected'
+                else: outcome = 'different_outcome'
+            image_paths[eid].append(path)
+            image_sha256 = _hash(path) if path else None
+            indexed_copy = root/'data/desktop-review/images'/f'{image_sha256}.jpg'
+            entry['cases'].append({'case_id':case_id,'filename':path.name if path else row.get('filename',''),
+                'expected':expected,'actual':actual,'result':outcome,
+                'event_id':row.get('event_id',row.get('event',row.get('gold',{}).get('event_id',''))),
+                'source_kind':'synthetic' if row.get('synthetic') or (path and path.is_relative_to(root/'data/audit')) else 'recorded',
+                'image_url':f'/api/models/{model_id}/cases/{eid}/{index}/image' if path else None,
+                'image_sha256':image_sha256,
+                'image_id':image_sha256 if image_sha256 and indexed_copy.is_file() else None})
+        detail['evaluations'].append(entry)
+
+    if model_id in ('door-first-v6','garage-spatial-v5','garage-composite-v3','door-position-only-v4'):
+        directory = {'door-first-v6':'door-first-v6','garage-spatial-v5':'spatial-v5-frozen',
+                     'garage-composite-v3':'baseline-v3-frozen','door-position-only-v4':'withholding-v4'}[model_id]
+        base = root/'data/audit'/directory
+        audit = _read(base/'audit.json'); manual = _read(base/'manual-audit.json')
+        if manual:
+            add('Recorded replay — reused data', manual.get('results'), manual.get('summary',{}).get('strict'),
+                'in_sample','Includes fitting/development images; uncertain labels are separate.',base/'manual-audit.json')
+        if audit:
+            add('Synthetic development scenarios', audit.get('results'),kind='regression',source=base/'audit.json',
+                extra_metrics=[{'label':k.replace('_',' ').title(),'value':v,'description':'Previously inspected development cases.'} for k,v in audit.get('summary',{}).items()])
+        held = _read(base/'heldout-audit.json')
+        if held:
+            add('100-obstacle bank — historical regression',held.get('results'),held.get('summary'),'regression',
+                'Originally frozen before v5 evaluation; now consumed regression data, not a fresh test.',base/'heldout-audit.json')
+        livefile = root/'review/obstacle-audit'/('door-first-pi-policy-report.json' if model_id=='door-first-v6' else 'pi-spatial-policy-report.json')
+        live = _read(livefile)
+        if live:
+            add('Pi replay and timing',live.get('results'),kind='benchmark',source=livefile,
+                extra_metrics=[{'label':'Decisions matching desktop','value':f"{live.get('desktop_policy_matches','—')} / {live.get('count','—')}",'description':'Replay on the actual Pi.'},
+                               {'label':'Latency (ms)','value':live.get('latency_ms',{}),'description':'Measured inference time.'}])
+    if isinstance(report.get('evaluations'),dict):
+        for name, node in report['evaluations'].items():
+            if isinstance(node,dict): add(name.replace('_',' ').title(),node.get('predictions'),node.get('metrics',node),
+                'in_sample' if name.startswith('fit') or 'in_sample' in name else 'development',source=report_path)
+    if isinstance(report.get('evaluation'),dict):
+        for name,node in report['evaluation'].items():
+            if isinstance(node,dict): add(name.title()+' event split',node.get('predictions'),node.get('metrics'),
+                'in_sample' if name=='train' else 'validation' if name=='validation' else 'development',source=report_path)
+    if isinstance(report.get('refit_all'),dict):
+        for name,node in report['refit_all'].items():
+            if isinstance(node,dict) and 'predictions' in node: add('Final refit · '+name.replace('_',' '),node['predictions'],node.get('metrics'),
+                'in_sample' if name=='in_sample' else 'development',source=report_path)
+    if isinstance(report.get('development90_open_only'),dict):
+        node=report['development90_open_only']; add('Development scenarios after freezing',node.get('predictions'),node.get('metrics'),source=report_path)
+    if isinstance(report.get('results'),dict):
+        for name,rows in report['results'].items():
+            if isinstance(rows,list): add(name.replace('_',' ').title(),rows,source=report_path,
+                extra_metrics=[{'label':'Outcome counts','value':report.get('summary',{}).get(name,{}),'description':'Raw model outcomes; inspect clear-scene acceptance as well as obstacle rejection.'}])
+    if isinstance(report.get('validation'),list):
+        add('Door-position validation',report['validation'],kind='validation',source=report_path,
+            extra_metrics=[{'label':'Outcome counts','value':dict(Counter(str(r.get('expected'))+' → '+str(r.get('state')) for r in report['validation'])),'description':'Temporal validation shares recorded scene context.'}])
+    if report.get('real_summary'):
+        add('Reference-guard development',report.get('real'),source=report_path,
+            extra_metrics=[{'label':'Recorded outcomes','value':report['real_summary'],'description':'Low clear-scene acceptance caused rejection.'}])
+    for file in sorted(folder.glob('*')):
+        if file.is_file() and file.suffix in ('.json','.txt','.onnx') and file.stat().st_size<=24*1024*1024:
+            detail['artifacts'].append({'name':file.name,'path_relative':str(file.relative_to(root)).replace('\\','/'),
+                                        'bytes':file.stat().st_size,'sha256':_hash(file)})
+    return detail, image_paths
+
+
+def _get(root, model_id):
+    root=Path(root).resolve()
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,95}', str(model_id)): return None
+    folder=root/'data/models'/model_id
+    if not folder.is_dir() or not folder.resolve().is_relative_to((root/'data/models').resolve()): return None
+    related=list(folder.glob('*.json'))+list((root/'data/audit'/model_id).glob('*.json'))
+    related += list((root/'review/obstacle-audit').glob('*report.json'))
+    signature=tuple((str(p),p.stat().st_size,p.stat().st_mtime_ns) for p in sorted(related) if p.is_file())
+    key=(str(root),model_id)
+    with _LOCK:
+        if key not in _CACHE or _CACHE[key][0]!=signature: _CACHE[key]=(signature,_detail(root,model_id))
+        return _CACHE[key][1]
+
+
+def get_model(project_root, model_id):
+    item=_get(project_root,model_id)
+    return json.loads(json.dumps(item[0],allow_nan=False)) if item else None
+
+
+def list_models(project_root):
+    root=Path(project_root).resolve(); items=[]
+    for folder in sorted((root/'data/models').glob('*')):
+        if folder.is_dir():
+            detail=get_model(root,folder.name)
+            if detail: items.append({k:detail[k] for k in ('id','title','role','status','summary','model_id','trained_at')})
+    items.sort(key=lambda r:({'selected':0,'selected_component':1,'rejected':3,'failed':4}.get(r['status'],2),r['title']))
+    live=_read(root/'review/obstacle-audit/door-first-live-install-report.json')
+    return {'items':items,'active_model_id':'door-first-v6' if live.get('all_checks_passed') else None,
+            'last_verified_at':live.get('checked_at'),'note':'Local reports. Selected status means last verified deployment, not a live Pi connection.'}
+
+
+def get_case_image(project_root, model_id, evaluation_id, index):
+    if type(index) is not int or not 0<=index<300: return None
+    item=_get(project_root,model_id)
+    if not item: return None
+    paths=item[1].get(evaluation_id,[])
+    if index>=len(paths): return None
+    path=paths[index]
+    return _safe_image(Path(project_root).resolve(),path) if path else None

@@ -1,0 +1,92 @@
+from contextlib import contextmanager
+import hashlib
+import http.client
+import json
+from pathlib import Path
+import tempfile
+import threading
+import time
+import types
+import unittest
+from unittest.mock import patch
+
+from desktop_review.catalog import Catalog
+from desktop_review.server import ReviewServer, Handler
+from desktop_review.test_catalog import Fixture, review_payload, jpeg
+
+
+class HTTPTests(unittest.TestCase):
+    def setUp(self):
+        self.directory=tempfile.TemporaryDirectory(); self.fixture=Fixture(self.directory.name)
+        self.catalog=Catalog(self.directory.name); self.catalog.reindex()
+        self.image_id=hashlib.sha256(self.fixture.first.read_bytes()).hexdigest()
+        self.server=ReviewServer(('127.0.0.1',0),self.catalog)
+        self.thread=threading.Thread(target=self.server.serve_forever,kwargs={'poll_interval':.01},daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.server.shutdown(); self.server.server_close(); self.thread.join(timeout=2)
+        self.catalog.close(); self.directory.cleanup()
+
+    def request(self,path,payload=None,headers=None,token=True):
+        connection=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=3)
+        request_headers=dict(headers or {})
+        if payload is not None:
+            request_headers.setdefault('Content-Type','application/json')
+            if token: request_headers.setdefault('X-CSRF-Token',self.server.csrf_token)
+        try:
+            connection.request('POST' if payload is not None else 'GET',path,
+                               json.dumps(payload).encode() if payload is not None else None,request_headers)
+            response=connection.getresponse();data=response.read();kind=response.getheader('Content-Type','')
+            return response.status,json.loads(data) if 'application/json' in kind else data,dict(response.getheaders())
+        finally:
+            connection.close()
+
+    def test_summary_media_detail_edit_conflict_and_export(self):
+        code,summary,_=self.request('/api/summary')
+        self.assertEqual(code,200);self.assertEqual(summary['csrf_token'],self.server.csrf_token)
+        code,image,_=self.request('/media/'+self.image_id)
+        self.assertEqual(code,200);self.assertTrue(image.startswith(b'\xff\xd8'))
+        self.assertEqual(self.request('/thumbs/'+self.image_id)[0],200)
+        code,saved,_=self.request('/api/images/'+self.image_id+'/review',review_payload())
+        self.assertEqual(code,200);self.assertEqual(saved['item']['revision'],1)
+        self.assertTrue(saved['item']['history']);self.assertTrue(saved['item']['provenance'])
+        code,conflict,_=self.request('/api/images/'+self.image_id+'/review',review_payload())
+        self.assertEqual(code,409);self.assertEqual(conflict['code'],'revision_conflict')
+        self.assertEqual(conflict['current']['revision'],1)
+        self.assertEqual(self.request('/api/export?format=jsonl')[0],200)
+
+    def test_csrf_origin_host_and_path_security(self):
+        endpoint='/api/images/'+self.image_id+'/review'
+        self.assertEqual(self.request(endpoint,review_payload(),token=False)[0],403)
+        self.assertEqual(self.request(endpoint,review_payload(),headers={'Origin':'https://evil.example'})[0],403)
+        self.assertEqual(self.request(endpoint,review_payload(),headers={'Sec-Fetch-Site':'cross-site'})[0],403)
+        self.assertEqual(self.request('/api/summary',headers={'Host':'evil.example:'+str(self.server.server_port)})[0],403)
+        for path in ('/media/%2e%2e%2fsecret','/thumbs/../secret','/static/../../catalog.py','/api/models/%2e%2e'):
+            self.assertEqual(self.request(path)[0],404)
+        self.assertEqual(self.request('/api/reindex',{'path':'C:/secret'})[0],400)
+        self.assertEqual(self.catalog.get_image(self.image_id)['revision'],0)
+
+    def test_health_does_not_wait_for_catalog_lock(self):
+        with self.catalog._lock:
+            started=time.monotonic();code,health,_=self.request('/api/health')
+            self.assertLess(time.monotonic()-started,.3)
+            self.assertEqual(code,200);self.assertEqual(health['app'],'garage-desktop-review')
+            self.assertEqual(len(health['project_hash']),64)
+
+    def test_model_case_adapter_cannot_serve_outside_workspace(self):
+        with tempfile.TemporaryDirectory() as outside:
+            image=Path(outside)/'private.jpg';image.write_bytes(jpeg('yellow'))
+            adapter=types.SimpleNamespace(get_case_image=lambda *args:image)
+            with patch.object(Handler,'_models',return_value=adapter):
+                self.assertEqual(self.request('/api/models/example/cases/test/0/image')[0],404)
+
+    def test_shutdown_requires_csrf_and_completes_normally(self):
+        self.assertEqual(self.request('/api/shutdown',{},token=False)[0],403)
+        code,result,_=self.request('/api/shutdown',{})
+        self.assertEqual(code,200);self.assertTrue(result['shutting_down'])
+        self.thread.join(timeout=1);self.assertFalse(self.thread.is_alive())
+
+
+if __name__=='__main__':
+    unittest.main()

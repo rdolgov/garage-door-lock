@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Garage Lab · Desktop review</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Garage Lab home"><span class="brand-mark" aria-hidden="true">G<span>·</span></span><span>Garage Lab<small>DATA & MODEL WORKBENCH</small></span></a>
+    <div class="connection"><span id="connection-dot" class="status-dot"></span><span id="connection-text">Connecting locally…</span><span class="desktop-tag">DESKTOP ONLY</span></div>
+  </header>
+  <main id="main" class="shell">
+    <section class="page-heading"><div><p class="eyebrow">YOUR GARAGE, UNDER REVIEW</p><h1>See the data. Understand the model.</h1><p class="muted">Review recorded images and explore training evidence on this computer.</p></div><div class="heading-actions"><button id="reindex-button" class="button secondary" type="button">Scan local files</button><button id="export-button" class="button" type="button">Export labels <span aria-hidden="true">↗</span></button></div></section>
+    <div id="global-message" class="notice" role="status" hidden></div>
+    <div id="global-error" class="notice error" role="alert" hidden></div>
+    <section class="metrics" aria-label="Dataset overview">
+      <article class="metric"><p>Recorded images</p><strong id="metric-total">—</strong><small>Deduplicated local collection</small></article>
+      <article class="metric"><p>Reviewed labels</p><strong id="metric-reviewed">—</strong><small id="metric-reviewed-note">Includes imported assistant review</small></article>
+      <article class="metric"><p>Needs attention</p><strong id="metric-pending">—</strong><small>Unreviewed or marked for another look</small></article>
+      <article class="metric"><p>Recording events</p><strong id="metric-events">—</strong><small id="last-index">Waiting for index</small></article>
+    </section>
+    <nav class="tabs" aria-label="Workbench sections"><button id="images-tab" type="button" class="tab active" aria-current="page">Image library <span id="library-count"></span></button><button id="models-tab" type="button" class="tab">Models & training</button></nav>
+    <section id="images-view" aria-labelledby="images-title">
+      <div class="section-heading"><div><h2 id="images-title">A closer look at every frame</h2><p class="muted">Door position and clearance are separate labels. Select an image to review both.</p></div><span id="results-count" class="count-label" aria-live="polite">Loading images…</span></div>
+      <form id="filter-form" class="filters" role="search">
+        <label class="search-field">Search<input id="filter-search" type="search" placeholder="Filename, notes, event…" autocomplete="off"></label>
+        <label>Door position<select id="filter-door"><option value="">All positions</option><option value="open">Open</option><option value="closed">Closed</option><option value="transition">In transition</option><option value="unknown">Unknown</option></select></label>
+        <label>Clearance<select id="filter-clearance"><option value="">All assessments</option><option value="clear">Clear</option><option value="blocked">Blocked</option><option value="uncertain">Uncertain</option><option value="not_applicable">Not applicable</option></select></label>
+        <label>Review<select id="filter-review"><option value="">All review states</option><option value="unreviewed">Unreviewed</option><option value="needs_review">Needs review</option><option value="reviewed">Reviewed</option></select></label>
+        <label class="event-filter">Event<select id="filter-event"><option value="">All events</option></select></label>
+        <button id="clear-filters" class="text-button" type="button">Reset</button>
+      </form>
+      <div id="image-loading" class="loading-state" role="status">Loading the local image library…</div>
+      <div id="image-empty" class="empty-state" hidden><span aria-hidden="true">▧</span><h3>No images in this view</h3><p id="empty-description">Try changing the filters, or scan local files to index recorded images.</p></div>
+      <div id="image-grid" class="image-grid" aria-label="Recorded images"></div>
+      <div class="pagination"><button id="previous-page" class="button secondary" type="button" disabled>← Previous</button><span id="page-label">—</span><button id="next-page" class="button secondary" type="button" disabled>Next →</button></div>
+    </section>
+    <section id="models-view" aria-labelledby="models-title" hidden>
+      <div class="section-heading"><div><h2 id="models-title">What the model has learned</h2><p class="muted">Training inputs, decision rules and measured limitations, kept together.</p></div><button id="refresh-models" class="button secondary" type="button">Refresh models</button></div>
+      <div id="models-context" class="notice">Selected artifacts reflect the last verified local deployment report. This is not a live Pi connection.</div>
+      <div class="pipeline-note"><strong>Two independent questions</strong><div><span class="step-number">1</span><p><b>Is the door open or closed?</b><small>A closed door needs no clearance cue.</small></p><span class="pipeline-arrow" aria-hidden="true">→</span><span class="step-number">2</span><p><b>When open, does the view match clear?</b><small>An unconfirmed view cannot establish clearance.</small></p></div><p class="muted">This dashboard reviews evidence. It does not control the Pi or move the garage door.</p></div>
+      <div id="model-loading" class="loading-state" role="status" hidden>Reading local model reports…</div>
+      <div id="model-empty" class="empty-state" hidden><h3>No model reports indexed yet</h3><p>Scan local files to discover training artifacts and reports.</p></div>
+      <div id="model-grid" class="model-grid"></div>
+      <article id="model-detail" class="model-detail" hidden aria-live="polite"></article>
+    </section>
+    <footer><span>Local files. Local review. Your labels stay on this computer.</span><span>No training or deployment is started here.</span></footer>
+  </main>
+  <dialog id="image-dialog" aria-labelledby="detail-title">
+    <div class="dialog-header"><div><p class="eyebrow">IMAGE REVIEW</p><h2 id="detail-title">Recorded image</h2></div><button id="close-detail" class="icon-button" type="button" aria-label="Close image review">×</button></div>
+    <div id="detail-error" class="notice error" role="alert" hidden></div>
+    <div class="inspector">
+      <div class="image-stage"><img id="detail-image" alt="Selected recorded garage frame"><div class="image-stage-footer"><span id="detail-dimensions"></span><a id="open-original" target="_blank" rel="noopener">Open original ↗</a></div></div>
+      <div class="inspector-controls"><div class="detail-meta"><span id="detail-event" class="badge neutral"></span><span id="detail-reviewer" class="badge neutral"></span><span id="detail-captured" class="muted"></span></div>
+        <form id="review-form">
+          <div class="field-pair"><label>Door position<select id="review-door" required><option value="open">Open</option><option value="closed">Closed</option><option value="transition">In transition</option><option value="unknown">Unknown</option></select></label><label>Clearance<select id="review-clearance" required><option value="clear">Clear</option><option value="blocked">Blocked</option><option value="uncertain">Uncertain</option><option value="not_applicable">Not applicable</option></select></label></div>
+          <p id="clearance-help" class="field-help">Assess clearance only when the door is open.</p>
+          <label>Review status<select id="review-status"><option value="unreviewed">Unreviewed</option><option value="needs_review">Needs review</option><option value="reviewed">Reviewed</option></select></label>
+          <label>Review notes<textarea id="review-notes" rows="3" maxlength="4000" placeholder="What makes this frame clear, blocked or uncertain?"></textarea></label>
+          <div class="save-row"><button id="save-review" class="button" type="submit">Save review</button><button id="discard-review" class="text-button" type="button" hidden>Discard changes</button><span id="save-status" class="muted" role="status"></span></div>
+        </form>
+        <section class="provenance-section"><h3>Annotation & provenance</h3><p class="field-help">Imported or assistant labels are evidence to inspect, not automatic human approval.</p><div id="detail-provenance"></div><details><summary>Local source files</summary><div id="detail-sources"></div></details><details><summary>Review history</summary><div id="detail-history"></div></details></section>
+      </div>
+    </div>
+    <div class="dialog-footer"><button id="previous-image" class="button secondary" type="button">← Previous image</button><span id="detail-position" class="muted">Alt + ← / → to navigate · Ctrl/⌘ + S to save</span><button id="next-image" class="button secondary" type="button">Next image →</button></div>
+  </dialog>
+</body>
+</html>
