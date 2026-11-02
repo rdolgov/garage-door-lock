@@ -67,7 +67,7 @@ class ReportTests(unittest.TestCase):
     def test_verified_deployment_updates_selected_models_without_restart(self):
         folder=self.root/'data/models/door-first-v8';folder.mkdir()
         (folder/'active.json').write_text(json.dumps({'model_id':'new-cascade'}))
-        self.assertEqual(get_model(self.root,'door-first-v8')['status'],'candidate')
+        self.assertEqual(get_model(self.root,'door-first-v8')['status'],'superseded')
         deployment=self.root/'data/models/deployment.json'
         deployment.write_text(json.dumps({'all_checks_passed':True,'model_folder':'door-first-v8',
             'component_folders':['clear-scene-v2'],'checked_at':'2026-11-02T01:00:00Z'}))
@@ -106,6 +106,15 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(evaluation['kind'],'benchmark')
         self.assertIn('reused',evaluation['scope'])
         self.assertEqual(evaluation['metrics'][0]['value'],'329 / 329')
+
+    def test_night_replay_exposes_closed_and_actual_unknown_counts(self):
+        (self.folder/'report.json').write_text(json.dumps({'evaluations':{'night':{'metrics':{
+            'count':20,'closed_count':4,'closed_correct':4,
+            'confusion':{'closed':{'closed':4},'open_clear':{'open_clear':12},
+                         'open_blocked':{'open_blocked':2},'unknown':{'unknown':2}}}}}}))
+        metrics=get_model(self.root,'clear-scene-v2')['evaluations'][0]['metrics']
+        self.assertEqual(next(m['value'] for m in metrics if m['label']=='Closed scenes recognized'),'4 / 4')
+        self.assertEqual(next(m['value'] for m in metrics if m['label']=='Unknown results'),'2 / 20')
 
 
 if __name__=='__main__': unittest.main()

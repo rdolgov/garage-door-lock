@@ -1,8 +1,12 @@
 """Checks for evaluation truth and gate accounting, without fitting a model."""
 import copy
+import hashlib
+import json
+from pathlib import Path
+import tempfile
 import unittest
 
-from ops.audit_reviewed_models import current_expected, grouped_evaluations, hard_gates, summary
+from ops.audit_reviewed_models import current_expected, grouped_evaluations, hard_gates, load_reviewed, summary
 
 
 def case(expected, state, *, reviewed_by='assistant', event_id='recorded', door=None, calls=0):
@@ -53,6 +57,37 @@ class AuditReviewedModelsTests(unittest.TestCase):
         clean = copy.deepcopy(rows)
         clean[0]['clearance_call_count'] = 0
         self.assertEqual(summary(clean)['clearance_calls_on_closed_or_unknown_head'], 0)
+
+    def test_new_night_batch_is_counted_without_old_dataset_size(self):
+        rows = [case('closed', 'closed') for _ in range(207)]
+        rows += [dict(case('open_clear', 'open_clear'), capture_session_group='night-session-test')]
+        rows += [case('unknown', 'unknown') for _ in range(37)]
+        groups = grouped_evaluations(rows)
+        self.assertEqual(groups['recorded_all']['metrics']['count'], 245)
+        self.assertEqual(groups['unknown_transition']['metrics']['count'], 37)
+        self.assertEqual(groups['night_latest']['metrics']['clear_accepted'], 1)
+        rows[-1]['state'] = 'closed'
+        self.assertFalse(hard_gates(grouped_evaluations(rows))['unknown_transition_rejected'])
+
+    def test_unconfirmed_unknown_is_a_rejection_case_but_unreviewed_positive_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);image=root/'image.jpg';image.write_bytes(b'fixture')
+            common=dict(path=str(image),filename=image.name,image_sha256=hashlib.sha256(image.read_bytes()).hexdigest(),
+                reviewed_by='user',review_status='reviewed',revision=1,event_id='event',door_state='open')
+            rows=[dict(common,id=str(i),clearance='clear' if i<9 else 'blocked') for i in range(44)]
+            rows.append(dict(common,id='pending',reviewed_by='assistant',review_status='needs_review',
+                door_state='unknown',clearance='uncertain'))
+            manifest=root/'manifest.json';manifest.write_text(json.dumps({'items':rows}))
+            _,cases=load_reviewed(manifest)
+            self.assertEqual(cases[-1]['expected'],'unknown')
+            rows[-1].update(door_state='open',clearance='clear')
+            manifest.write_text(json.dumps({'items':rows}))
+            with self.assertRaisesRegex(ValueError,'unreviewed positive'):
+                load_reviewed(manifest)
+            rows[-1]=rows[0]
+            manifest.write_text(json.dumps({'items':rows}))
+            with self.assertRaisesRegex(ValueError,'distinct'):
+                load_reviewed(manifest)
 
 
 if __name__ == '__main__':

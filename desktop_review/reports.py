@@ -12,9 +12,15 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
-    'door-first-v8': ('Reviewed labels → door first', 'Two-stage pipeline', 'candidate', 'Saved reviews and dusk captures, using the Pi image preprocessing profile.'),
-    'door-reviewed-v8': ('Door position · reviewed update', 'Door-position component', 'candidate_component', 'Event-balanced door-position training with dusk examples.'),
-    'clearance-reviewed-v8': ('Clear / blocked · reviewed update', 'Clearance component', 'candidate_component', 'Open-door clearance retrained using saved user corrections and the Pi preprocessing profile.'),
+    'door-first-night-v10': ('Night lighting → door first', 'Two-stage pipeline', 'candidate', 'Reviewed nighttime scenes; explicit clear/blocked decisions after the door is confirmed open.'),
+    'door-night-v10-gated': ('Door position · night lighting', 'Door-position component', 'candidate_component', 'Nighttime refit with calibrated rejection of blank and unrelated views.'),
+    'clearance-night-v10-deep80': ('Clear / blocked · night lighting', 'Clearance component', 'candidate_component', '80-tree depth-18 forest; useful recorded coverage, conservative on unfamiliar clear events.'),
+    'door-night-v9-linear': ('Door position · broad reference gate', 'Door-position experiment', 'rejected', 'Recognized supported night views but admitted six unrelated or transitional views.'),
+    'clearance-night-v9': ('Night clearance · depth 14', 'Clearance experiment', 'rejected', 'Four transformed obstacle views were falsely clear; never deployed.'),
+    'clearance-night-v11-deep128': ('Night clearance · 128 trees', 'Clearance experiment', 'superseded', 'Passed fitting checks but accepted fewer held-event clear views than the smaller 80-tree candidate.'),
+    'door-first-v8': ('Reviewed labels → door first', 'Previous pipeline', 'superseded', 'Previous saved-review update; replaced after the nighttime lighting checks.'),
+    'door-reviewed-v8': ('Door position · reviewed update', 'Door-position component', 'superseded', 'Previous event-balanced door-position fit, before the new night session.'),
+    'clearance-reviewed-v8': ('Clear / blocked · reviewed update', 'Clearance component', 'superseded', 'Previous clearance fit with saved user corrections; replaced by the nighttime refit.'),
     'door-first-v7': ('Reviewed labels · earlier preprocessing', 'Previous pipeline', 'superseded', 'Earlier reviewed candidate; its desktop resizing profile differed from the Pi.'),
     'door-reviewed-v7': ('Door position · earlier reviewed fit', 'Door-position component', 'superseded', 'Previous reviewed fit; replaced by the Pi-matched preprocessing update.'),
     'clearance-reviewed-v7': ('Clear / blocked · earlier reviewed fit', 'Clearance component', 'superseded', 'Previous reviewed fit; replaced by the Pi-matched preprocessing update.'),
@@ -124,6 +130,12 @@ def _metrics(counts):
         value = counts.get(key)
         if isinstance(value, dict) and 'count' in value:
             output.append({'label':label,'value':f"{value['count']} / {value.get('denominator', '—')}",'description':''})
+    if counts.get('closed_count',0)>0 and 'closed_correct' in counts:
+        output.append({'label':'Closed scenes recognized','value':f"{counts['closed_correct']} / {counts['closed_count']}",'description':''})
+    confusion=counts.get('confusion')
+    if isinstance(confusion,dict) and 'count' in counts:
+        unconfirmed=sum(row.get('unknown',0) for row in confusion.values() if isinstance(row,dict))
+        output.append({'label':'Unknown results','value':f"{unconfirmed} / {counts['count']}",'description':'Includes intentionally rejected unreadable or transitional views.'})
     return output
 
 

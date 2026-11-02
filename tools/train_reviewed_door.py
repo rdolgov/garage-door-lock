@@ -116,6 +116,33 @@ def summary(rows):
     return dict(Counter(r['expected']+' -> '+r['state'] for r in rows))
 
 
+def calibrate_view_gates(gates, positive_predictions, negative_predictions, min_confidence):
+    """Bound a positive-only radius using explicitly consumed rejection examples.
+
+    Never expand a radius or trade a known positive for a negative. A missing
+    separation is left unchanged and the caller's verification must fail.
+    This is development calibration, not held-out validation.
+    """
+    result, evidence = dict(gates), {}
+    for label in CLASSES:
+        good = [r['reference_rms'] for r in positive_predictions
+                if r.get('expected') == label and r.get('candidate_state') == label
+                and r.get('reference_rms') is not None]
+        bad = [r['reference_rms'] for r in negative_predictions
+               if r.get('candidate_state') == label and (r.get('confidence') or 0) >= min_confidence
+               and r.get('reference_rms') is not None]
+        if not good or not bad:
+            continue
+        furthest, nearest = max(good), min(bad)
+        separated = furthest < nearest
+        if separated:
+            result[label] = min(result[label], (furthest+nearest)/2)
+        evidence[label] = {'positive_count':len(good),'rejection_count':len(bad),
+                          'furthest_positive_rms':furthest,'nearest_rejection_rms':nearest,
+                          'separated':separated,'before':gates[label],'after':result[label]}
+    return result, evidence
+
+
 def jpeg(image):
     stream = BytesIO(); image.save(stream, 'JPEG', quality=90)
     return stream.getvalue()
@@ -127,6 +154,8 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--min-confidence', type=float, default=.95)
     parser.add_argument('--expected-pillow', help='Refuse training if the selected preprocessing Pillow differs.')
+    parser.add_argument('--calibrate-view-gates', action='store_true',
+                        help='Use consumed rejected views to bound positive-only reference radii.')
     args = parser.parse_args()
     if args.expected_pillow is not None and PILLOW_VERSION != args.expected_pillow:
         raise ValueError('Preprocessing Pillow differs from the requested training profile.')
@@ -203,7 +232,7 @@ def main():
         result = classifier.predict(Path(row['path']).read_bytes())
         reject.append({'id':row['id'], 'filename':row['filename'], 'path':row['path'], 'event_id':row['event_id'],
                        'expected':'unknown', 'source_label':row['label'], **result})
-    variations = []
+    variations, variant_inputs = [], []
     for index in refs:
         row = rows[index]
         with Image.open(row['path']) as image:
@@ -212,9 +241,22 @@ def main():
                               ('brightness_1.3', ImageEnhance.Brightness(image).enhance(1.3)),
                               ('contrast_0.7', ImageEnhance.Contrast(image).enhance(.7)),
                               ('blur_2', image.filter(ImageFilter.GaussianBlur(2)))]:
-            result = classifier.predict(jpeg(changed))
+            data = jpeg(changed)
+            variant_inputs.append((row,name,data))
+            result = classifier.predict(data)
             variations.append({'id':row['id'], 'filename':row['filename'], 'event_id':row['event_id'],
                                'expected':row['label'], 'variant':name, **result})
+    if args.calibrate_view_gates:
+        calibrated, evidence = calibrate_view_gates(gates,replay+variations,reject,args.min_confidence)
+        payload['thresholds']['max_reference_rms_by_class'] = calibrated
+        payload['training']['rejection_calibration'] = {'method':'Midpoint between furthest fitting/photometric positive and nearest confidently classified rejection; radii can only shrink.',
+            'evidence':evidence,'rejection_ids':[r['id'] for r in excluded],
+            'limitation':'These rejected views calibrate the gate and are no longer independent rejection tests.'}
+        classifier = DoorStateClassifier.from_dict(payload)
+        replay = [dict(row,**classifier.predict(Path(row['path']).read_bytes())) for row in replay]
+        reject = [dict(row,**classifier.predict(Path(row['path']).read_bytes())) for row in reject]
+        variations = [dict(id=row['id'],filename=row['filename'],event_id=row['event_id'],expected=row['label'],variant=name,
+                           **classifier.predict(data)) for row,name,data in variant_inputs]
     report = {'model_id':payload['model_id'], 'trained_at':now, 'training':training, 'thresholds':payload['thresholds'],
         'evaluations':{'held_event_development':{'metrics':{'log_loss':chosen['event_weighted_log_loss'], 'counts':chosen['counts']}, 'predictions':chosen['predictions']},
                        'fit_recorded_replay':{'metrics':{'counts':summary(replay)}, 'predictions':replay},

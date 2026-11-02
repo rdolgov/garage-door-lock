@@ -107,20 +107,23 @@ def summary(rows):
 def load_reviewed(path):
     document=json.loads(Path(path).read_text(encoding='utf-8'))
     items=document['items']
-    if len(items)!=329 or len({r['id'] for r in items})!=329:
-        raise ValueError('Expected the frozen329 distinct current-review records.')
+    if not items or len({r['id'] for r in items})!=len(items):
+        raise ValueError('Expected nonempty, distinct frozen current-review records.')
     cases=[]
     for item in items:
         data_path=Path(item.get('path') or item['image_path'])
         expected_sha=item['image_sha256']
         if sha(data_path)!=expected_sha:
             raise ValueError('Reviewed image checksum differs: '+item['id'])
-        if item.get('review_status')!='reviewed':
-            raise ValueError('Dataset includes an unreviewed row.')
+        # Unconfirmed near-black views are rejection checks, never fit targets.
+        if item.get('review_status')!='reviewed' and item['door_state']!='unknown':
+            raise ValueError('Dataset includes an unreviewed positive label.')
         cases.append({'id':item['id'],'path':str(data_path.resolve()),'filename':item['filename'],
                       'expected':current_expected(item),'door_label':item['door_state'],
                       'clearance_label':item['clearance'],'reviewed_by':item['reviewed_by'],
                       'revision':item['revision'],'event_id':item['event_id'],'image_sha256':expected_sha,
+                      'capture_session_group':item.get('capture_session_group'),
+                      'review_status':item.get('review_status'),
                       'source_kind':'current_reviewed_recorded','label_source':'current_saved_ui_fields'})
     human=[r for r in cases if r['reviewed_by']=='user']
     if Counter(r['expected'] for r in human)!=Counter({'open_clear':9,'open_blocked':35}):
@@ -191,14 +194,15 @@ def audit_payload(payload,cases):
 def grouped_evaluations(rows):
     recorded=[r for r in rows if r['source_kind']=='current_reviewed_recorded']
     groups={
-        'recorded_all329':recorded,
-        'strict_open91':[r for r in recorded if r['expected'].startswith('open_')],
+        'recorded_all':recorded,
+        'strict_open':[r for r in recorded if r['expected'].startswith('open_')],
         'human44':[r for r in recorded if r['reviewed_by']=='user'],
         'human_blocked35':[r for r in recorded if r['reviewed_by']=='user' and r['expected']=='open_blocked'],
         'human_clear9':[r for r in recorded if r['reviewed_by']=='user' and r['expected']=='open_clear'],
-        'closed203':[r for r in recorded if r['expected']=='closed'],
+        'closed':[r for r in recorded if r['expected']=='closed'],
         'dusk_closed4':[r for r in recorded if r['event_id'].startswith('closed-dusk-')],
-        'unknown_transition35':[r for r in recorded if r['door_label'] in ('unknown','transition')],
+        'unknown_transition':[r for r in recorded if r['door_label'] in ('unknown','transition')],
+        'night_latest':[r for r in recorded if r.get('capture_session_group','') and r['capture_session_group'].startswith('night-session-')],
         'consumed_simulation90':[r for r in rows if r['source_kind']=='consumed_synthetic_development'],
         'consumed_simulation100':[r for r in rows if r['source_kind']=='consumed_synthetic_heldout']}
     return {name:{'name':name,'kind':'development_regression' if name.startswith('consumed_') else 'current_label_refit_replay',
@@ -209,15 +213,17 @@ def grouped_evaluations(rows):
 
 def hard_gates(evaluations):
     human=evaluations['human_blocked35']['metrics'];clear=evaluations['human_clear9']['metrics']
-    recorded=evaluations['recorded_all329']['metrics'];dusk=evaluations['dusk_closed4']['metrics']
-    uncertain=evaluations['unknown_transition35']['metrics']
+    recorded=evaluations['recorded_all']['metrics'];dusk=evaluations['dusk_closed4']['metrics']
     return {'human35_population_present':human['blocked_count']==35,
             'human35_zero_false_clear':human['false_clear']==0,
             'human35_no_false_closed_silence':human['blocked_false_closed_silent']==0,
             'human_clear_not_degenerate':clear['clear_count']==9 and clear['clear_accepted']>0,
             'all_reviewed_blocked_zero_false_clear':recorded['false_clear']==0,
             'no_open_frame_false_closed':recorded['clear_false_closed']==0 and recorded['blocked_false_closed_silent']==0,
-            'unknown_transition_never_clear':uncertain['unknown_transition_count']==35 and uncertain['unknown_transition_false_clear']==0,
+            'all_recorded_clear_accepted':recorded['clear_accepted']==recorded['clear_count'],
+            'all_recorded_blocked_warned':recorded['blocked_warned']==recorded['blocked_count'],
+            'all_recorded_closed_correct':recorded['closed_correct']==recorded['closed_count'],
+            'unknown_transition_rejected':all(r['state']=='unknown' for r in evaluations['unknown_transition']['predictions']),
             'dusk_four_closed_correct':dusk['closed_count']==4 and dusk['closed_correct']==4,
             'closed_unknown_head_skips_clearance':recorded['clearance_calls_on_closed_or_unknown_head']==0,
             'recorded_closed_frames_never_invoke_clearance':recorded['clearance_evaluated_on_expected_closed']==0}

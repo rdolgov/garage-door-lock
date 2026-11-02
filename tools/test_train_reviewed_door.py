@@ -8,10 +8,26 @@ import unittest
 
 import numpy as np
 
-from tools.train_reviewed_door import event_weights, load_rows, reference_indices
+from tools.train_reviewed_door import calibrate_view_gates, event_weights, load_rows, reference_indices
 
 
 class ReviewedDoorTrainingTests(unittest.TestCase):
+    def test_rejection_calibration_preserves_supported_positives_and_never_expands(self):
+        positive=[{'expected':'open','candidate_state':'open','reference_rms':.3}]
+        negative=[{'candidate_state':'open','confidence':.99,'reference_rms':1.3},
+                  {'candidate_state':'open','confidence':.6,'reference_rms':.01}]
+        gates,evidence=calibrate_view_gates({'open':1.6,'closed':.7},positive,negative,.95)
+        self.assertGreater(gates['open'],.3);self.assertLess(gates['open'],1.3)
+        self.assertEqual(gates['closed'],.7);self.assertTrue(evidence['open']['separated'])
+        same,_=calibrate_view_gates({'open':.5,'closed':.7},positive,negative,.95)
+        self.assertEqual(same['open'],.5)
+
+    def test_overlap_cannot_be_hidden_by_excluding_known_positive(self):
+        gates,evidence=calibrate_view_gates({'open':1.6,'closed':.7},
+            [{'expected':'open','candidate_state':'open','reference_rms':1.4}],
+            [{'candidate_state':'open','confidence':.99,'reference_rms':1.3}],.95)
+        self.assertEqual(gates['open'],1.6);self.assertFalse(evidence['open']['separated'])
+
     def test_wrong_preprocessing_profile_fails_before_data_or_output_access(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

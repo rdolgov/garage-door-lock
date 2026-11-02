@@ -23,6 +23,14 @@ from the latest reviewed labels and dusk captures. It documents recorded replay
 improvements alongside the held-event generalization limits, and repairs a
 browser preview-rendering hang while retaining camera operation.
 
+The [nighttime model update](capture_service/RETRAINING_NIGHT.md) adds the newest
+dark captures and records the compared models, selected settings and results.
+On the latest 20 images, unknown results fall from 16 to two almost-black,
+unconfirmed views. The other 18 match their reviewed labels. The selected
+pipeline produces closed / open-clear / open-blocked for supported views;
+unreadable or unrelated views remain unknown. Recorded replay includes training
+data, and the report shows the remaining false warnings on unfamiliar events.
+
 ## Camera collector
 
 For reviewing copied images and training results on this desktop, open
@@ -96,10 +104,12 @@ inference reuses NumPy and Pillow; no GPU or cloud service is required.
 
 Raw captures, reviewed labels, model weights and detailed reports stay in the
 ignored `data/` directory. Do not commit images or reference features: they
-contain private scene information. The current export has 177 frames; 78
-reviewed garage frames were used for the deployment prototype. Separate hatch
-cycles were checked during development, but all closed examples came from one
-closure. This is not independent safety validation.
+contain private scene information. The current frozen export has 349 images:
+207 closed, 105 open, 11 transitioning and 26 unknown. Both heads fit the 312
+reviewed open/closed images as appropriate; clearance fits only the 105 open
+images, including 44 saved user corrections. See the nighttime update for the
+exact fitting populations, reused evaluation evidence and remaining coverage
+limits.
 
 The WebUI's **Detection** button pauses automatic saving and starts inference.
 **Collection** restores the prior running/paused collection state. The selected
