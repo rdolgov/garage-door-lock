@@ -1,0 +1,62 @@
+from datetime import datetime,timezone
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from ops.deploy_reviewed_model import preservation_checks,replay_passed,validate_inputs
+
+
+class DeploymentGateTests(unittest.TestCase):
+    def test_failed_or_unrelated_audit_cannot_authorize_candidate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);model=root/'model.json';model.write_text('{"model_id":"candidate"}')
+            image=root/'frame.jpg';image.write_bytes(b'image')
+            manifest=root/'manifest.json';manifest.write_text(json.dumps({'cases':[{'id':'1','path':str(image),
+                'image_sha256':hashlib.sha256(image.read_bytes()).hexdigest(),'expected':'closed','desktop_state':'closed','desktop_score':None}]}))
+            audit=root/'audit.json'
+            audit.write_text(json.dumps({'all_checks_passed':False,'candidate_sha256':hashlib.sha256(model.read_bytes()).hexdigest()}))
+            with self.assertRaisesRegex(ValueError,'did not pass'):validate_inputs(model,audit,manifest)
+            audit.write_text(json.dumps({'all_checks_passed':True,'candidate_sha256':'0'*64}))
+            with self.assertRaisesRegex(ValueError,'checksum'):validate_inputs(model,audit,manifest)
+            audit.write_text(json.dumps({'all_checks_passed':True,'candidate_sha256':hashlib.sha256(model.read_bytes()).hexdigest()}))
+            validate_inputs(model,audit,manifest)
+            image.write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError,'image checksum'):validate_inputs(model,audit,manifest)
+
+    def test_pi_replay_must_match_hash_count_policy_and_scores(self):
+        report=dict(all_checks_passed=True,hardware_actions=False,model_sha256='candidate',count=2,
+                    desktop_policy_matches=2,maximum_score_difference=0.)
+        self.assertTrue(replay_passed(report,'candidate',2))
+        for changed in (dict(desktop_policy_matches=1),dict(model_sha256='old'),dict(count=1),
+                        dict(maximum_score_difference=.1),dict(hardware_actions=True)):
+            self.assertFalse(replay_passed(dict(report,**changed),'candidate',2))
+
+    def test_model_swap_cannot_hide_settings_image_or_service_changes(self):
+        status={'settings':{'rotation_degrees':90},'capture':{'running':False,'session_id':'session'},
+            'camera':{'connected':True,'error':None,'last_frame_at':datetime.now(timezone.utc).isoformat()},
+            'detection':{'operation_mode':'detect','state':'closed','can_close':None,'clearance_evaluated':False,
+                         'error':None,'audio':{'pending':None,'busy':False}}}
+        before={'status':status,'service_enabled':'enabled','service_active':'active','service_pid':'42','release':'release',
+                'config':{'settings':'same'},'frame_count':2,'session_count':1,'files':{'images/frame.jpg':'original'}}
+        after=dict(before,active_model_sha256='candidate')
+        self.assertTrue(all(preservation_checks(before,after,'candidate').values()))
+        changed=dict(after,files={'images/frame.jpg':'changed'},service_pid='43')
+        checks=preservation_checks(before,changed,'candidate')
+        self.assertFalse(checks['original_images_preserved']);self.assertFalse(checks['service_unchanged'])
+
+    def test_user_can_move_door_and_transport_delay_does_not_age_remote_frame(self):
+        from copy import deepcopy
+        status={'settings':{},'capture':{'running':False,'session_id':'s'},
+            'camera':{'connected':True,'error':None,'last_frame_at':'2026-11-01T20:00:00+00:00'},
+            'detection':{'operation_mode':'detect','state':'closed','can_close':None,'clearance_evaluated':False,
+                         'error':None,'audio':{'pending':None,'busy':False}}}
+        before={'status':status,'service_enabled':'enabled','service_active':'active','service_pid':'42','release':'r',
+                'config':{},'frame_count':1,'session_count':1,'files':{'images/f.jpg':'x'}}
+        after=deepcopy(before);after.update(active_model_sha256='candidate',checked_at='2026-11-01T20:00:01+00:00')
+        after['status']['detection'].update(state='open_blocked',can_close=False,clearance_evaluated=True)
+        self.assertTrue(all(preservation_checks(before,after,'candidate').values()))
+
+
+if __name__ == '__main__':unittest.main()

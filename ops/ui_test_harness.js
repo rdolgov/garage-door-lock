@@ -16,19 +16,25 @@ class Element {
   closest(){return this;}replaceChildren(){this.children=[];}append(...items){this.children.push(...items);}prepend(item){this.children.unshift(item);}
   reportValidity(){return true;}
 }
-function app({ignoreAbort=false,health=true,preview=true,decode=true,stored=null,controlResponse=null}={}){
+function app({ignoreAbort=false,health=true,preview=true,decode=true,imageLoad=true,stored=null,controlResponse=null}={}){
   let now=1700000000000,nextId=0,active=0,maxActive=0;
   const timers=new Map(),elements=new Map(),events=new Map(),docEvents=new Map(),storage=new Map();
   if(stored)storage.set("garage-camera-client-events-v1",JSON.stringify(stored));
-  const requests=[],posts=[],telemetry=[],fetches=[];
+  const requests=[],posts=[],telemetry=[],fetches=[],images=[],createdUrls=[],revokedUrls=[];
   const element=id=>{assert.ok(identifiers.has(id),`Missing HTML element: ${id}`);if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
   const schedule=(fn,delay,interval=0)=>{const id=++nextId;timers.set(id,{fn,at:now+delay,interval});return id;};
   const response=(data,{status=200,text=null}={})=>({ok:status>=200&&status<300,status,text:async()=>text===null?JSON.stringify(data):text});
   const document={hidden:false,visibilityState:"visible",getElementById:element,createElement:()=>new Element(),addEventListener:(name,fn)=>docEvents.set(name,fn)};
   const navigator={onLine:true};
   class ClockDate extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
-  class BlobURL extends URL{static createObjectURL(){return "blob:fixture";}static revokeObjectURL(){}}
-  class FixtureImage{constructor(){this.naturalWidth=480;this.naturalHeight=854;}decode(){return decode?Promise.resolve():new Promise(()=>{});}}
+  class BlobURL extends URL{static createObjectURL(){const url="blob:fixture-"+(createdUrls.length+1);createdUrls.push(url);return url;}static revokeObjectURL(url){revokedUrls.push(url);}}
+  let decodeCalls=0;
+  class FixtureImage{
+    constructor(){this.naturalWidth=480;this.naturalHeight=854;images.push(this);}
+    set src(value){this._src=value;if(imageLoad==="sync")this.onload?.();else if(imageLoad===true)Promise.resolve().then(()=>this.onload?.());else if(imageLoad==="error")Promise.resolve().then(()=>this.onerror?.());}
+    get src(){return this._src;}
+    decode(){decodeCalls++;return decode?Promise.resolve():new Promise(()=>{});}
+  }
   const context={console,Intl,Date:ClockDate,URL:BlobURL,Image:FixtureImage,AbortController,TypeError,TextEncoder,document,navigator,
     location:{href:"http://pi.test:8080/",origin:"http://pi.test:8080"},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
     window:{addEventListener:(name,fn)=>events.set(name,fn)},
@@ -53,10 +59,11 @@ function app({ignoreAbort=false,health=true,preview=true,decode=true,stored=null
       return Promise.reject(new Error("Unexpected URL "+url));
     }};
   vm.runInNewContext(source,context,{filename:"app.js"});
-  const page={element,requests,posts,telemetry,fetches,storage,navigator,get maxActive(){return maxActive;},
+  const page={element,requests,posts,telemetry,fetches,storage,navigator,images,createdUrls,revokedUrls,get decodeCalls(){return decodeCalls;},get maxActive(){return maxActive;},
     get pendingStatus(){return requests.find(request=>!request.settled&&!request.aborted);},
     setHealth:value=>{health=value;},
     setDecode:value=>{decode=value;},
+    setImageLoad:value=>{imageLoad=value;},
     fireWindow(name,event={}){if(name==="online")navigator.onLine=true;if(name==="offline")navigator.onLine=false;events.get(name)?.(event);},
     setVisible(visible){document.hidden=!visible;document.visibilityState=visible?"visible":"hidden";docEvents.get("visibilitychange")?.();},
     async advance(ms){const target=now+ms;while(true){const next=[...timers].filter(([,item])=>item.at<=target).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;const[id,item]=next;now=item.at;timers.delete(id);if(item.interval)timers.set(id,{...item,at:now+item.interval});item.fn();await flush();}now=target;await flush();},

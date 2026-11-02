@@ -1,4 +1,5 @@
 # Desktop training only. The Pi runtime reuses its OS NumPy and Pillow.
 numpy>=2.0,<3
-Pillow>=10,<14
+# Match the installed Pi preprocessing; resizing differences change HOG features.
+Pillow==10.2.0
 scikit-learn>=1.6,<2

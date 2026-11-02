@@ -103,14 +103,66 @@ test("preview uses small route and pauses while dashboard status is recovering",
   assert.equal(page.fetches.filter(item=>item.url.startsWith("/preview-small.jpg")).length,before);
 });
 
-test("a stalled image decoder is cancelled and cannot block the next preview",async()=>{
-  const page=app({decode:false});await page.show(fixture());
-  assert.doesNotMatch(page.element("preview-time").textContent,/Updated/);
-  await page.advance(3000);await page.show(fixture());
-  await page.advance(1500); // The 4.5s preview deadline cancels decode, not just fetch.
-  page.setDecode(true);await page.advance(1500);
+test("native image load updates the preview even when decode would never settle",async()=>{
+  const page=app({decode:false,imageLoad:"sync"});await page.show(fixture());
   assert.match(page.element("preview-time").textContent,/Updated/);
-  assert.ok(page.fetches.filter(item=>item.url.startsWith("/preview-small.jpg")).length>=2);
+  assert.equal(page.decodeCalls,0,"preview readiness must not await embedded-browser decode promises");
+  assert.equal(page.element("start-button").disabled,false);
+  assert.equal(page.element("connection-error").hidden,true);
+  const first=page.element("preview-image").src;
+  await page.advance(2000);
+  assert.notEqual(page.element("preview-image").src,first);
+  assert.equal(page.revokedUrls.filter(url=>url===first).length,1);
+  assert.ok(!page.revokedUrls.includes(page.element("preview-image").src));
+});
+
+function previewEvents(page){
+  const queued=JSON.parse(page.storage.get("garage-camera-client-events-v1")).events;
+  return [...queued,...page.telemetry.flatMap(item=>item.payload.events)].filter(item=>item.request==="/preview-small.jpg");
+}
+
+test("native image errors remain preview-only and retry releases abandoned URLs",async()=>{
+  const page=app({imageLoad:"error"});await page.show(fixture());
+  assert.doesNotMatch(page.element("preview-time").textContent,/Updated/);
+  assert.equal(page.element("start-button").disabled,false);
+  assert.equal(page.element("connection-error").hidden,true);
+  assert.ok(previewEvents(page).some(event=>event.name==="PreviewLoadError"&&event.stage==="render"&&event.status===200));
+  assert.deepEqual(page.revokedUrls,page.createdUrls);
+  page.setImageLoad(true);await page.advance(2000);
+  assert.match(page.element("preview-time").textContent,/Updated/);
+  assert.equal(page.element("start-button").disabled,false);
+  assert.ok(!page.revokedUrls.includes(page.element("preview-image").src));
+});
+
+test("a missing native image event times out distinctly and retries without disconnecting status",async()=>{
+  const page=app({imageLoad:false,decode:false});await page.show(fixture());
+  await page.advance(3000);await page.show(fixture());
+  await page.advance(1500);
+  assert.ok(previewEvents(page).some(event=>event.name==="PreviewTimeout"&&event.stage==="render"));
+  assert.equal(page.element("start-button").disabled,false);
+  assert.equal(page.element("connection-error").hidden,true);
+  assert.deepEqual(page.revokedUrls,page.createdUrls);
+  page.setImageLoad(true);await page.advance(1500);
+  assert.match(page.element("preview-time").textContent,/Updated/);
+});
+
+test("late native load after visibility abort cannot replace a newer preview",async()=>{
+  const page=app({imageLoad:false});await page.show(fixture());
+  const cancelledImage=page.images[0],lateLoad=cancelledImage.onload;
+  page.setVisible(false);await flush();
+  assert.equal(cancelledImage.onload,null);
+  assert.equal(cancelledImage.onerror,null);
+  assert.equal(page.revokedUrls.filter(url=>url===cancelledImage.src).length,1);
+  assert.ok(previewEvents(page).some(event=>event.name==="PreviewCancelled"));
+  page.setImageLoad(true);page.setVisible(true);await page.advance(0);await page.show(fixture());
+  const current=page.element("preview-image").src;
+  assert.ok(current&&current!==cancelledImage.src);
+  lateLoad();await flush();
+  assert.equal(page.element("preview-image").src,current);
+  assert.equal(page.element("connection-error").hidden,true);
+  assert.ok(!page.revokedUrls.includes(current));
+  page.fireWindow("pagehide");await flush();
+  assert.equal(page.revokedUrls.filter(url=>url===current).length,1);
 });
 
 test("completed control with pending status stays successful while a 503 status recovers",async()=>{

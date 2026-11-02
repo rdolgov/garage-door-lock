@@ -10,7 +10,14 @@ import threading
 _LOCK = threading.RLock()
 _CACHE = {}
 _HASHES = {}
+MAX_CASES = 1000
 TITLES = {
+    'door-first-v8': ('Reviewed labels → door first', 'Two-stage pipeline', 'candidate', 'Saved reviews and dusk captures, using the Pi image preprocessing profile.'),
+    'door-reviewed-v8': ('Door position · reviewed update', 'Door-position component', 'candidate_component', 'Event-balanced door-position training with dusk examples.'),
+    'clearance-reviewed-v8': ('Clear / blocked · reviewed update', 'Clearance component', 'candidate_component', 'Open-door clearance retrained using saved user corrections and the Pi preprocessing profile.'),
+    'door-first-v7': ('Reviewed labels · earlier preprocessing', 'Previous pipeline', 'superseded', 'Earlier reviewed candidate; its desktop resizing profile differed from the Pi.'),
+    'door-reviewed-v7': ('Door position · earlier reviewed fit', 'Door-position component', 'superseded', 'Previous reviewed fit; replaced by the Pi-matched preprocessing update.'),
+    'clearance-reviewed-v7': ('Clear / blocked · earlier reviewed fit', 'Clearance component', 'superseded', 'Previous reviewed fit; replaced by the Pi-matched preprocessing update.'),
     'door-first-v6': ('Door first → clear path', 'Two-stage pipeline', 'selected', 'Selected pipeline; clearance runs only after a confirmed open door.'),
     'spatial-v2': ('Local clear / not-clear model', 'Clearance component', 'selected_component', 'Selected second-stage component. Final recorded replay includes training examples.'),
     'door-state-v2': ('Independent door-position model', 'Door-position component', 'selected_component', 'Selected first-stage component; it does not judge obstacle clearance.'),
@@ -65,10 +72,22 @@ def _safe_image(root, path):
     try:
         path = Path(path).resolve()
         allowed = [root/'data/recordings', root/'data/audit', root/'review/reported-failure']
+        canonical = root/'data/desktop-review/images'
+        if path.parent == canonical.resolve() and re.fullmatch(r'[a-f0-9]{64}',path.stem):
+            allowed.append(canonical)
         if path.suffix.lower() not in ('.jpg', '.jpeg', '.png') or not path.is_file(): return None
         if not any(path.is_relative_to(parent.resolve()) for parent in allowed): return None
         return path
     except (OSError, ValueError): return None
+
+
+def _deployment(root):
+    record = _read(root/'data/models/deployment.json')
+    if record.get('all_checks_passed') is True and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,95}',str(record.get('model_folder',''))):
+        return record
+    previous = _read(root/'review/obstacle-audit/door-first-live-install-report.json')
+    return {'model_folder':'door-first-v6','component_folders':['door-state-v2','spatial-v2'],
+            'checked_at':previous.get('checked_at'),'all_checks_passed':previous.get('all_checks_passed')}
 
 
 def _lookups(root):
@@ -93,6 +112,8 @@ def _metrics(counts):
                              ('clear_accepted','Clear scenes accepted','clear_count'),
                              ('blocked_warned','Obstacles warned','blocked_count'),
                              ('false_warning','Clear-scene warnings','clear_count'),
+                             ('clear_false_warning','Clear-scene warnings','clear_count'),
+                             ('blocked_false_closed_silent','Blocked scenes mistaken for closed','blocked_count'),
                              ('false_warning_or_unconfirmed_clear','Clear scenes rejected / uncertain','clear_count'),
                              ('blocked_unknown','Blocked scenes uncertain','blocked_count'),
                              ('clear_unknown','Clear scenes uncertain','clear_count')]:
@@ -115,6 +136,15 @@ def _detail(root, model_id):
     report_path = next((folder/name for name in ('training-report.json', 'report.json') if (folder/name).is_file()), None)
     report = _read(report_path) if report_path else {}
     title, role, status, summary = TITLES.get(model_id, (model_id.replace('-', ' ').title(), 'Training run', 'archived', 'Local training artifact.'))
+    deployment = _deployment(root)
+    if deployment.get('all_checks_passed'):
+        if model_id == deployment.get('model_folder'):
+            status = 'selected'
+        elif model_id in deployment.get('component_folders',[]):
+            status = 'selected_component'
+        elif status in ('selected','selected_component'):
+            status = 'superseded'
+            summary = summary.replace('Selected','Previous')
     training = report.get('training') or artifact.get('training') or report.get('metadata', {}).get('training') or report.get('summary', {})
     detail = {'id':model_id,'title':title,'role':role,'status':status,'summary':summary,
               'model_id':artifact.get('model_id',report.get('model_id',model_id)),
@@ -143,7 +173,7 @@ def _detail(root, model_id):
                  'metrics':_metrics(counts or {}),'cases':[]}
         if extra_metrics: entry['metrics'].extend(extra_metrics)
         image_paths[eid] = []
-        for index,row in enumerate(rows[:300]):
+        for index,row in enumerate(rows[:MAX_CASES]):
             decision = row.get('decision', {})
             case_id = str(row.get('case_id',row.get('id',row.get('filename',index+1))))
             path = row.get('path') or row.get('gold',{}).get('path')
@@ -198,7 +228,8 @@ def _detail(root, model_id):
     if isinstance(report.get('evaluations'),dict):
         for name, node in report['evaluations'].items():
             if isinstance(node,dict): add(name.replace('_',' ').title(),node.get('predictions'),node.get('metrics',node),
-                'in_sample' if name.startswith('fit') or 'in_sample' in name else 'development',source=report_path)
+                node.get('kind') or ('in_sample' if name.startswith('fit') or 'in_sample' in name else 'development'),
+                scope=node.get('scope',''),source=report_path)
     if isinstance(report.get('evaluation'),dict):
         for name,node in report['evaluation'].items():
             if isinstance(node,dict): add(name.title()+' event split',node.get('predictions'),node.get('metrics'),
@@ -219,6 +250,16 @@ def _detail(root, model_id):
     if report.get('real_summary'):
         add('Reference-guard development',report.get('real'),source=report_path,
             extra_metrics=[{'label':'Recorded outcomes','value':report['real_summary'],'description':'Low clear-scene acceptance caused rejection.'}])
+    deployment = report.get('deployment',{})
+    pi_replay = deployment.get('pi_replay',{})
+    if deployment.get('all_checks_passed') is True and pi_replay:
+        add('Verified Pi replay and timing',kind='benchmark',
+            scope='Actual Pi runtime replay of reused training/development images; not new-event validation.',
+            extra_metrics=[
+                {'label':'Decisions matching desktop','value':f"{pi_replay.get('desktop_policy_matches','—')} / {pi_replay.get('count','—')}",'description':''},
+                {'label':'Maximum score difference','value':pi_replay.get('maximum_score_difference'),'description':'Same model and SHA-verified JPEGs.'},
+                {'label':'Median inference by state (ms)','value':{k:round(v,1) for k,v in pi_replay.get('median_ms_by_expected_state',{}).items()},'description':''},
+                {'label':'Live preservation checks','value':deployment.get('live_checks',{}),'description':'Settings, saved images, camera and service verified after model replacement.'}])
     for file in sorted(folder.glob('*')):
         if file.is_file() and file.suffix in ('.json','.txt','.onnx') and file.stat().st_size<=24*1024*1024:
             detail['artifacts'].append({'name':file.name,'path_relative':str(file.relative_to(root)).replace('\\','/'),
@@ -233,6 +274,7 @@ def _get(root, model_id):
     if not folder.is_dir() or not folder.resolve().is_relative_to((root/'data/models').resolve()): return None
     related=list(folder.glob('*.json'))+list((root/'data/audit'/model_id).glob('*.json'))
     related += list((root/'review/obstacle-audit').glob('*report.json'))
+    related += [root/'data/models/deployment.json']
     signature=tuple((str(p),p.stat().st_size,p.stat().st_mtime_ns) for p in sorted(related) if p.is_file())
     key=(str(root),model_id)
     with _LOCK:
@@ -252,13 +294,13 @@ def list_models(project_root):
             detail=get_model(root,folder.name)
             if detail: items.append({k:detail[k] for k in ('id','title','role','status','summary','model_id','trained_at')})
     items.sort(key=lambda r:({'selected':0,'selected_component':1,'rejected':3,'failed':4}.get(r['status'],2),r['title']))
-    live=_read(root/'review/obstacle-audit/door-first-live-install-report.json')
-    return {'items':items,'active_model_id':'door-first-v6' if live.get('all_checks_passed') else None,
+    live=_deployment(root)
+    return {'items':items,'active_model_id':live.get('model_folder') if live.get('all_checks_passed') else None,
             'last_verified_at':live.get('checked_at'),'note':'Local reports. Selected status means last verified deployment, not a live Pi connection.'}
 
 
 def get_case_image(project_root, model_id, evaluation_id, index):
-    if type(index) is not int or not 0<=index<300: return None
+    if type(index) is not int or not 0<=index<MAX_CASES: return None
     item=_get(project_root,model_id)
     if not item: return None
     paths=item[1].get(evaluation_id,[])

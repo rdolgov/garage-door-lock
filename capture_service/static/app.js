@@ -464,35 +464,57 @@
     if (state.previewBusy || document.hidden || !state.ready) return;
     state.previewBusy = true;
     const controller = new AbortController();
-    const attempt={controller}, serial=++requestSerial, startedAt=Date.now();
+    const attempt={controller,timedOut:false}, serial=++requestSerial, startedAt=Date.now();
     state.previewAttempt=attempt;
     activeRequests.set(serial,{controller,startedAt,get:true});
-    let stage="fetch",status=null;
-    const timeout = setTimeout(() => controller.abort(),4500);
+    let stage="fetch",status=null,next=null,promoted=false;
+    const timeout = setTimeout(() => { attempt.timedOut=true;controller.abort(); },4500);
     try {
       const response = await fetch(`/preview-small.jpg?t=${Date.now()}`,{cache:"no-store",signal:controller.signal});
       status=response.status;stage="body";
       if (!response.ok || !(response.headers.get("Content-Type")||"").startsWith("image/")) throw new Error("Preview is not ready");
       const blob = await response.blob();
-      const next = URL.createObjectURL(blob);
-      const decoded = new Image(); decoded.src = next;
+      next = URL.createObjectURL(blob);
+      const loaded = new Image();
       stage="render";
-      try {
-        await Promise.race([decoded.decode(),new Promise((resolve,reject)=>{
-          if (controller.signal.aborted) reject(new Error("Preview decode cancelled"));
-          else controller.signal.addEventListener("abort",()=>reject(new Error("Preview decode cancelled")),{once:true});
-        })]);
-      } catch { URL.revokeObjectURL(next); throw new Error("Preview image could not be read"); }
-      if (state.previewAttempt !== attempt || document.hidden || !state.ready) { URL.revokeObjectURL(next);return; }
-      setPreviewAspect(decoded.naturalWidth, decoded.naturalHeight);
+      // Some embedded browsers leave Image.decode() pending indefinitely even
+      // after a valid JPEG loads. Native image events are the primary signal.
+      await new Promise((resolve,reject)=>{
+        let settled=false;
+        const finish=error=>{
+          if (settled) return;settled=true;
+          loaded.onload=null;loaded.onerror=null;
+          controller.signal.removeEventListener("abort",cancel);
+          error ? reject(error) : resolve();
+        };
+        const cancel=()=>{const error=new Error(attempt.timedOut ? "Camera preview exceeded its 4.5 second deadline" : "Camera preview cancelled after a browser connection change");error.name=attempt.timedOut ? "PreviewTimeout" : "PreviewCancelled";finish(error);};
+        loaded.onload=()=>{
+          if (loaded.naturalWidth > 0 && loaded.naturalHeight > 0) finish();
+          else {const error=new Error("Camera preview loaded without image dimensions");error.name="PreviewLoadError";finish(error);}
+        };
+        loaded.onerror=()=>{const error=new Error("Camera preview image could not be loaded");error.name="PreviewLoadError";finish(error);};
+        controller.signal.addEventListener("abort",cancel,{once:true});
+        if (controller.signal.aborted) cancel();
+        else loaded.src=next;
+      });
+      if (state.previewAttempt !== attempt || document.hidden || !state.ready) return;
+      setPreviewAspect(loaded.naturalWidth, loaded.naturalHeight);
       const old = state.previewUrl;
       $("preview-image").src = next; $("preview-image").hidden = false;
       state.previewUrl = next; state.previewLoaded = true;
+      promoted=true;
       state.lastPreviewAt=Date.now();
       if (old) URL.revokeObjectURL(old);
       $("preview-time").textContent = `Updated ${timeOnly.format(new Date())}`;
       if (state.status?.camera?.connected !== false) $("preview-placeholder").hidden = true;
     } catch (error) {
+      if (controller.signal.aborted) {
+        error=new Error(attempt.timedOut ? "Camera preview exceeded its 4.5 second deadline" : "Camera preview cancelled after a browser connection change");
+        error.name=attempt.timedOut ? "PreviewTimeout" : "PreviewCancelled";
+      }
+      if (error.name === "PreviewCancelled") {
+        recordEvent("request_failed",{request:"/preview-small.jpg",stage,status,duration_ms:Date.now()-startedAt,name:error.name,message:error.message});return;
+      }
       if (state.previewAttempt !== attempt || document.hidden) return;
       // A missing image during camera warm-up is already explained by status.
       if (status !== 503) recordEvent("request_failed",{request:"/preview-small.jpg",stage,status,duration_ms:Date.now()-startedAt,name:error.name,message:error.message});
@@ -501,6 +523,7 @@
         $("preview-message").textContent = state.status?.camera?.error || "Waiting for the camera preview…";
       }
     } finally {
+      if (next && !promoted) URL.revokeObjectURL(next);
       clearTimeout(timeout);activeRequests.delete(serial);
       if (state.previewAttempt === attempt) { state.previewAttempt=null;state.previewBusy=false; }
     }

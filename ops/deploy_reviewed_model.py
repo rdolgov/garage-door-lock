@@ -1,0 +1,280 @@
+"""Audit-gated model-only Pi deployment with dry replay and automatic rollback.
+
+Uses strict saved SSH host keys and prompts for a password only if existing
+keys fail. Credentials are never command arguments, files, or report fields.
+The existing service hot-reloads an atomically installed model; no restart,
+capture-mode change, audio test, GPIO action, or opener control occurs here.
+"""
+import argparse
+from datetime import datetime, timezone
+import getpass
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import shlex
+import sys
+import time
+
+import paramiko
+
+ROOT = Path(__file__).resolve().parents[1]
+ACTIVE = '/var/lib/garage-capture/models/active.json'
+
+INVENTORY = r'''
+from datetime import datetime,timezone
+import hashlib,json,sqlite3,subprocess
+from pathlib import Path
+from urllib.request import build_opener,ProxyHandler
+with build_opener(ProxyHandler({})).open('http://127.0.0.1:8080/api/status',timeout=8) as r:
+    status=json.load(r)
+status.pop('csrf_token',None)
+root=Path('/var/lib/garage-capture')
+active=(root/'models/active.json').read_bytes()
+db=sqlite3.connect('file:/var/lib/garage-capture/capture.sqlite3?mode=ro',uri=True,timeout=5)
+config=dict(db.execute('SELECT key,value FROM config'))
+frame_count=db.execute('SELECT COUNT(*) FROM frames').fetchone()[0]
+session_count=db.execute('SELECT COUNT(*) FROM sessions').fetchone()[0]
+db.close()
+def systemctl(*args):
+    return subprocess.check_output(['systemctl',*args,'garage-capture.service'],text=True,timeout=8).strip()
+print(json.dumps({'checked_at':datetime.now(timezone.utc).isoformat(),'status':status,
+ 'active_model_sha256':hashlib.sha256(active).hexdigest(),'active_model_id':json.loads(active)['model_id'],
+ 'files':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((root/'images').glob('*.jpg'))},
+ 'config':config,'frame_count':frame_count,'session_count':session_count,
+ 'service_enabled':systemctl('is-enabled'),'service_active':systemctl('is-active'),
+ 'service_pid':systemctl('show','--property=MainPID','--value'),
+ 'release':str(Path('/opt/garage-capture/current').resolve())}))
+'''
+
+STATUS = r'''
+import json
+from urllib.request import build_opener,ProxyHandler
+with build_opener(ProxyHandler({})).open('http://127.0.0.1:8080/api/status',timeout=8) as response:
+    status=json.load(response)
+status.pop('csrf_token',None)
+print(json.dumps(status))
+'''
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def validate_inputs(model_path, audit_path, manifest_path):
+    model = json.loads(model_path.read_text(encoding='utf-8'))
+    digest = sha256(model_path)
+    audit = json.loads(audit_path.read_text(encoding='utf-8'))
+    if audit.get('all_checks_passed') is not True:
+        raise ValueError('Local audit did not pass; deployment refused.')
+    if audit.get('candidate_sha256', audit.get('model_sha256')) != digest:
+        raise ValueError('Local audit model checksum differs from candidate.')
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+    cases = manifest.get('cases')
+    if not isinstance(cases, list) or not cases:
+        raise ValueError('A nonempty desktop-policy replay manifest is required.')
+    ids = set()
+    for row in cases:
+        if not {'id','path','image_sha256','expected','desktop_state','desktop_score'} <= set(row):
+            raise ValueError('Replay row lacks an identity, hash, label, or desktop result.')
+        if row['id'] in ids:
+            raise ValueError('Replay case IDs must be unique.')
+        ids.add(row['id'])
+        if sha256(Path(row['path'])) != row['image_sha256']:
+            raise ValueError('Local replay image checksum differs: '+str(row['id']))
+    if not isinstance(model.get('model_id'), str):
+        raise ValueError('Model identifier is missing.')
+    return model, digest, manifest
+
+
+def replay_passed(report, digest, count):
+    return (report.get('all_checks_passed') is True and report.get('hardware_actions') is False
+            and report.get('model_sha256') == digest and report.get('count') == count
+            and report.get('desktop_policy_matches') == count
+            and isinstance(report.get('maximum_score_difference'), (int,float))
+            and 0 <= report['maximum_score_difference'] <= 1e-9)
+
+
+def preservation_checks(before, after, expected_sha):
+    status = after['status']; original = before['status']
+    detection = status['detection']; audio = detection.get('audio', {})
+    timestamp = status['camera'].get('last_frame_at')
+    try:
+        sampled_at = datetime.fromisoformat(after['checked_at']) if after.get('checked_at') else datetime.now(timezone.utc)
+        age = (sampled_at-datetime.fromisoformat(timestamp.replace('Z','+00:00'))).total_seconds()
+    except (TypeError,ValueError,AttributeError):
+        age = float('inf')
+    return {
+        'candidate_checksum':after['active_model_sha256'] == expected_sha,
+        'service_unchanged':after['service_enabled'] == before['service_enabled'] == 'enabled'
+             and after['service_active'] == before['service_active'] == 'active'
+             and after['service_pid'] == before['service_pid'] and after['release'] == before['release'],
+        'settings_preserved':status['settings'] == original['settings'] and after['config'] == before['config'],
+        'operation_mode_preserved':detection['operation_mode'] == original['detection']['operation_mode'],
+        'capture_state_preserved':status['capture']['running'] == original['capture']['running']
+             and status['capture']['session_id'] == original['capture']['session_id'],
+        'stored_metadata_preserved':after['frame_count'] >= before['frame_count'] and after['session_count'] >= before['session_count'],
+        'original_images_preserved':bool(before['files']) and all(after['files'].get(name) == value for name,value in before['files'].items()),
+        'camera_fresh':status['camera']['connected'] is True and status['camera'].get('error') is None and -2 <= age <= 6,
+        'detector_error_free':detection.get('error') is None,
+        'non_open_never_grants_permission':detection['state'] not in ('closed','unknown') or detection.get('can_close') is None,
+        'closed_has_no_permission':detection['state'] != 'closed' or detection.get('can_close') is None,
+        'closed_skips_clearance':detection['state'] != 'closed' or detection.get('clearance_evaluated') is False,
+        'closed_music_silent':detection['state'] != 'closed' or (audio.get('pending') is None and not audio.get('busy')),
+    }
+
+
+class Remote:
+    def __init__(self, host, username):
+        keys = Path.home()/'.ssh/known_hosts'
+        if not keys.is_file():
+            raise RuntimeError('Saved SSH known_hosts is missing; strict verification cannot continue.')
+        def client():
+            result = paramiko.SSHClient(); result.load_host_keys(str(keys)); result.set_missing_host_key_policy(paramiko.RejectPolicy())
+            return result
+        self.client = client()
+        try:
+            self.client.connect(host, username=username, timeout=10, auth_timeout=10, banner_timeout=10,
+                                allow_agent=True, look_for_keys=True)
+        except (paramiko.AuthenticationException, paramiko.SSHException) as exc:
+            if not isinstance(exc, paramiko.AuthenticationException) and 'No authentication methods available' not in str(exc):
+                self.client.close(); raise
+            self.client.close(); self.client = client()
+            self.client.connect(host, username=username, password=getpass.getpass(f'SSH password for {username}@{host}: '),
+                                timeout=10, auth_timeout=10, banner_timeout=10, allow_agent=False, look_for_keys=False)
+        self.sftp = self.client.open_sftp()
+        self.sftp.get_channel().settimeout(30)
+
+    def run(self, arguments, script=None, timeout=120):
+        stdin, stdout, stderr = self.client.exec_command(shlex.join(map(str,arguments)), timeout=timeout)
+        if script is not None:
+            stdin.write(script); stdin.flush(); stdin.channel.shutdown_write()
+        output = stdout.read().decode('utf-8'); error = stderr.read().decode('utf-8')
+        code = stdout.channel.recv_exit_status()
+        if code:
+            raise RuntimeError(f'Remote command failed ({code}): '+error[-1500:])
+        return output
+
+    def python(self, script, timeout=120):
+        return json.loads(self.run(['/usr/bin/python3','-'], script, timeout))
+
+    def close(self):
+        self.sftp.close(); self.client.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ('model','audit','replay-manifest','report'):
+        parser.add_argument('--'+name, type=Path, required=True)
+    parser.add_argument('--host', default='pi3-robot.local')
+    parser.add_argument('--username', default='robot')
+    args = parser.parse_args()
+    model, digest, manifest = validate_inputs(args.model,args.audit,args.replay_manifest)
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    evidence = args.report.parent/('deployment-'+digest[:16]); evidence.mkdir(exist_ok=True)
+    report = {'candidate_sha256':digest, 'model_id':model['model_id'], 'started_at':datetime.now(timezone.utc).isoformat(),
+              'hardware_actions':False, 'service_restart':False, 'all_checks_passed':False, 'installed':False, 'rolled_back':False}
+    remote = None; installed = False; before = None
+    try:
+        print('Connecting with saved SSH host verification.', flush=True)
+        remote = Remote(args.host,args.username)
+        before = remote.python(INVENTORY)
+        (evidence/'baseline.json').write_text(json.dumps(before,indent=2),encoding='utf-8')
+        if before['service_active'] != 'active' or before['service_enabled'] != 'enabled':
+            raise RuntimeError('Existing capture service must be active and boot-enabled before model deployment.')
+        if not before['status']['camera']['connected']:
+            raise RuntimeError('Existing camera is offline; resolve the outage before deploying a model.')
+        old = evidence/'previous-model.json'; remote.sftp.get(ACTIVE,str(old))
+        if sha256(old) != before['active_model_sha256']:
+            raise RuntimeError('Active model changed while making the rollback backup.')
+        job = PurePosixPath('/home/robot/garage-model-updates')/digest[:16]
+        remote.run(['mkdir','-p',str(job/'images')])
+        for source,name in ((args.model,'candidate.json'),(ROOT/'ops/install_scene_model.py','install_scene_model.py'),
+                            (ROOT/'ops/replay_composite_candidate.py','replay_composite_candidate.py')):
+            remote.sftp.put(str(source),str(job/name))
+        remote.sftp.put(str(old),str(job/'previous-model.json'))
+        mapped = []
+        for row in manifest['cases']:
+            filename = row.get('filename') or Path(row['path']).name
+            original = 'images/'+filename
+            if PurePosixPath(filename).name == filename and before['files'].get(original) == row['image_sha256']:
+                path = '/var/lib/garage-capture/'+original
+            else:
+                path = str(job/'images'/(row['image_sha256']+'.jpg'))
+                remote.sftp.put(str(row['path']),path)
+            mapped.append(dict(row,path=path))
+        mapped_path = evidence/'pi-replay-manifest.json'
+        mapped_path.write_text(json.dumps(dict(manifest,cases=mapped),indent=2),encoding='utf-8')
+        remote.sftp.put(str(mapped_path),str(job/'replay-manifest.json'))
+        print(f'Dry-running {len(mapped)} reviewed cases on the Pi before installation.', flush=True)
+        replay_error = None
+        try:
+            remote.run(['/usr/bin/python3',str(job/'replay_composite_candidate.py'),'--source-dir','/opt/garage-capture/current',
+                        '--model',str(job/'candidate.json'),'--manifest',str(job/'replay-manifest.json'),
+                        '--output',str(job/'pi-replay.json')],timeout=600)
+        except RuntimeError as exc:
+            replay_error = exc
+        replay_file = evidence/'pi-replay.json'; remote.sftp.get(str(job/'pi-replay.json'),str(replay_file))
+        replay = json.loads(replay_file.read_text(encoding='utf-8'))
+        report['pi_replay'] = {k:v for k,v in replay.items() if k != 'results'}
+        if replay_error is not None:
+            raise replay_error
+        if not replay_passed(replay,digest,len(mapped)):
+            raise RuntimeError('Pi replay did not reproduce the audited desktop decisions; candidate was not installed.')
+        print('Replay passed. Installing model atomically; the service remains running.', flush=True)
+        # Once the installer starts, conservatively assume replacement may have
+        # happened even if the SSH response is interrupted.
+        installed = True
+        report['installation'] = json.loads(remote.run(['/usr/bin/python3',str(job/'install_scene_model.py'),str(job/'candidate.json'),digest]))
+        report['installed'] = True
+        observations = []
+        deadline = time.monotonic()+40
+        while time.monotonic() < deadline:
+            status = remote.python(STATUS,timeout=15)
+            if status['detection'].get('model',{}).get('model_id') == model['model_id']:
+                break
+            time.sleep(1)
+        else:
+            raise RuntimeError('Running detector did not hot-reload the candidate within40seconds.')
+        for _ in range(5):
+            status = remote.python(STATUS,timeout=15)
+            observations.append({'camera_connected':status['camera']['connected'], 'frame_at':status['camera']['last_frame_at'],
+                **{k:status['detection'].get(k) for k in ('state','can_close','error','pipeline_stage','clearance_evaluated','operation_mode','inference_ms')}})
+            time.sleep(1)
+        after = remote.python(INVENTORY)
+        (evidence/'after.json').write_text(json.dumps(after,indent=2),encoding='utf-8')
+        checks = preservation_checks(before,after,digest)
+        checks['status_polls'] = all(r['camera_connected'] and r['error'] is None
+             and r['operation_mode'] == before['status']['detection']['operation_mode'] for r in observations)
+        checks['closed_polls'] = all(r['state'] != 'closed' or
+            (r['can_close'] is None and r['clearance_evaluated'] is False) for r in observations)
+        report.update(checks=checks,observations=observations,all_checks_passed=all(checks.values()),
+                      previous_model_sha256=before['active_model_sha256'],previous_model_id=before['active_model_id'])
+        if not report['all_checks_passed']:
+            raise RuntimeError('Post-install verification failed: '+', '.join(k for k,v in checks.items() if not v))
+        print('Model loaded and all preservation/live checks passed.', flush=True)
+    except Exception as exc:
+        report['error'] = str(exc)
+        if installed and remote is not None and before is not None:
+            try:
+                remote.run(['/usr/bin/python3',str(job/'install_scene_model.py'),str(job/'previous-model.json'),before['active_model_sha256']])
+                report['rollback_model_sha256'] = remote.python(INVENTORY)['active_model_sha256']
+                if report['rollback_model_sha256'] != before['active_model_sha256']:
+                    raise RuntimeError('Rollback checksum was not confirmed.')
+                report['rolled_back'] = True
+            except Exception as rollback_error:
+                report['rollback_error'] = str(rollback_error)
+        print('Deployment failed; see the local report. '+('Previous model restored.' if report['rolled_back'] else 'Candidate not confirmed active.'),file=sys.stderr)
+    finally:
+        if remote is not None:
+            try:
+                remote.close()
+            except Exception as exc:
+                report['connection_cleanup_error'] = str(exc)
+        report['finished_at'] = datetime.now(timezone.utc).isoformat()
+        args.report.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n',encoding='utf-8')
+    if not report['all_checks_passed']:
+        raise SystemExit(1)
+
+
+if __name__ == '__main__':
+    main()

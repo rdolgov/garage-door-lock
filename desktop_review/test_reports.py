@@ -64,5 +64,48 @@ class ReportTests(unittest.TestCase):
         self.assertIsNotNone(cases[0]['image_url'])
         self.assertEqual(cases[1]['image_id'],recorded_id)
 
+    def test_verified_deployment_updates_selected_models_without_restart(self):
+        folder=self.root/'data/models/door-first-v8';folder.mkdir()
+        (folder/'active.json').write_text(json.dumps({'model_id':'new-cascade'}))
+        self.assertEqual(get_model(self.root,'door-first-v8')['status'],'candidate')
+        deployment=self.root/'data/models/deployment.json'
+        deployment.write_text(json.dumps({'all_checks_passed':True,'model_folder':'door-first-v8',
+            'component_folders':['clear-scene-v2'],'checked_at':'2026-11-02T01:00:00Z'}))
+        self.assertEqual(list_models(self.root)['active_model_id'],'door-first-v8')
+        self.assertEqual(get_model(self.root,'door-first-v8')['status'],'selected')
+        self.assertEqual(get_model(self.root,'clear-scene-v2')['status'],'selected_component')
+
+    def test_full_reviewed_replay_and_canonical_case_images_are_available(self):
+        image_id='a'*64
+        image=self.root/'data/desktop-review/images'/f'{image_id}.jpg'
+        image.parent.mkdir(parents=True);image.write_bytes(b'indexed-frame')
+        other=image.parent/'private.jpg';other.write_bytes(b'not-an-indexed-id')
+        predictions=[{'id':str(i),'path':str(image),'expected':'closed','state':'closed'} for i in range(329)]
+        predictions.append({'id':'noncanonical','path':str(other)})
+        (self.folder/'report.json').write_text(json.dumps({'evaluations':{'replay':{'predictions':predictions}}}))
+        evaluation=get_model(self.root,'clear-scene-v2')['evaluations'][0]
+        self.assertEqual(len(evaluation['cases']),330)
+        self.assertEqual(get_case_image(self.root,'clear-scene-v2',evaluation['id'],328),image.resolve())
+        self.assertIsNone(get_case_image(self.root,'clear-scene-v2',evaluation['id'],329))
+
+    def test_reviewed_audit_retains_evidence_scope_and_false_warning_count(self):
+        (self.folder/'report.json').write_text(json.dumps({'evaluations':{'recorded_replay':{
+            'kind':'in_sample','scope':'All frames were fitted; reused data.',
+            'metrics':{'clear_count':16,'clear_accepted':9,'clear_false_warning':7}}}}))
+        evaluation=get_model(self.root,'clear-scene-v2')['evaluations'][0]
+        self.assertEqual(evaluation['kind'],'in_sample')
+        self.assertIn('fitted',evaluation['scope'])
+        self.assertIn({'label':'Clear-scene warnings','value':'7 / 16','description':''},evaluation['metrics'])
+
+    def test_verified_pi_benchmark_is_labeled_as_reused_data(self):
+        (self.folder/'report.json').write_text(json.dumps({'deployment':{'all_checks_passed':True,
+            'pi_replay':{'desktop_policy_matches':329,'count':329,'maximum_score_difference':0.,
+                         'median_ms_by_expected_state':{'closed':44.65}},
+            'live_checks':{'service_unchanged':True}}}))
+        evaluation=get_model(self.root,'clear-scene-v2')['evaluations'][0]
+        self.assertEqual(evaluation['kind'],'benchmark')
+        self.assertIn('reused',evaluation['scope'])
+        self.assertEqual(evaluation['metrics'][0]['value'],'329 / 329')
+
 
 if __name__=='__main__': unittest.main()
