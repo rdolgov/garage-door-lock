@@ -148,9 +148,12 @@ class Remote:
             result = paramiko.SSHClient(); result.load_host_keys(str(keys)); result.set_missing_host_key_policy(paramiko.RejectPolicy())
             return result
         self.client = client()
+        identity = Path.home()/'.ssh/garage_capture_ed25519'
+        dedicated = ({'key_filename':str(identity)} if username == 'robot'
+                     and host in ('192.168.1.47','pi3-robot.local') and identity.is_file() else {})
         try:
             self.client.connect(host, username=username, timeout=10, auth_timeout=10, banner_timeout=10,
-                                allow_agent=True, look_for_keys=True)
+                                allow_agent=True, look_for_keys=True, **dedicated)
         except (paramiko.AuthenticationException, paramiko.SSHException) as exc:
             if not isinstance(exc, paramiko.AuthenticationException) and 'No authentication methods available' not in str(exc):
                 self.client.close(); raise

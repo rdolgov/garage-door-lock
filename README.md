@@ -52,6 +52,13 @@ add exposure, gamma and directional-shadow training. Their best candidate reduce
 lighting-grid warnings but regressed held-event obstacle rejection, so v19 remains
 deployed. No snapshots newer than 07:29 PST were found during that investigation.
 
+The [overnight learning workflow](ops/NIGHTLY_LEARNING.md) now gathers hourly
+snapshots on the Pi, including during Detection mode and after reboot. A daily
+02:00 Pacific task in this chat syncs and reviews new data, trains when useful
+new examples exist, and installs only candidates that pass comparison/replay
+gates. Keep the desktop on with Codex running for the overnight work. New captures
+remain unreviewed until visually labeled; model predictions are never ground truth.
+
 ## Camera collector
 
 For reviewing copied images and training results on this desktop, open

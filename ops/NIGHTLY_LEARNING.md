@@ -1,0 +1,148 @@
+# Overnight garage learning workflow
+
+This recurring task runs in the existing Codex chat at **02:00 America/Los_Angeles**.
+Its app automation ID is `improve-garage-detection-overnight`.
+The desktop must be on with the app running. The Pi's separate systemd timer saves
+approximately one image per hour, including during Detection mode and after reboot.
+It does not depend on the desktop or play collection announcements.
+
+## Current components
+
+- Pi `robot@pi3-robot.local`, currently `192.168.1.47`; existing strict host keys
+  and authentication are handled by `ops.deploy_reviewed_model.Remote`.
+- Collector data: `/var/lib/garage-capture`; hourly receipts:
+  `hourly-snapshot.json` and `hourly-snapshots.jsonl`. These receipts **are not labels**.
+- Timer: `garage-hourly-snapshot.timer`. It starts at boot, catches up after downtime,
+  retries failures with bounded frequency, and deduplicates the current UTC hour.
+- Local project: `C:\Users\roman\Documents\dev\hardware\garage-lock`.
+- Desktop review: `http://127.0.0.1:8766/`, home network
+  `http://192.168.1.54:8766/`. Preserve the existing LAN/firewall settings.
+- Selected model: read `data/models/deployment.json` each run, rather than assuming
+  a fixed version. V19 was active when this workflow was installed.
+- Unattended SSH uses `~/.ssh/garage_capture_ed25519`, protected by the desktop
+  user's filesystem permissions. The Pi entry is restricted to this desktop's
+  observed LAN address, with forwarding, PTY and user rc disabled. The original
+  password is not stored. A changed desktop address needs deliberate reconciliation.
+
+## 1. Health and synchronization
+
+Keep each run's receipts under a new `data/nightly-learning/<UTC timestamp>/`
+directory. Do not overwrite previous experiments or change unrelated local work.
+Check the Pi camera, capture timer, available disk space, service and active model.
+Compare the latest scheduled receipt with expected hourly progress. Investigate
+missing/stale captures before treating a lack of data as successful collection.
+
+```powershell
+.\.venv\Scripts\python.exe ops/sync_capture_archive.py
+.\ops\start_desktop_review.ps1
+```
+
+Use the already authorized SSH access from this chat if a password prompt occurs;
+never put a password in source, command arguments, automation text or logs. Do not
+create new credentials or expand access as part of an unattended run. The sync
+helper hashes both remote originals and downloaded bytes, keeps an incremental
+watermark, and leaves new JPEGs unreviewed. Reindex the desktop catalog afterward
+using its existing CSRF-protected `/api/reindex` endpoint. Preserve user overlays.
+
+## 2. Review new images and freeze labels
+
+Visually inspect the full new JPEGs. Use trusted earlier annotations for scene
+context, but **never train against the active model's predictions as ground truth**.
+Preserve all human corrections. Append assistant annotations with their image
+hashes, source and confidence; use the existing assistant-seed import rather than
+writing user overlays. Reindex and freeze the current authoritative review export.
+
+Closed means Closed with clearance Not applicable. For a confirmed open door,
+label Clear only when the relevant doorway is visibly clear. A raised hatch in
+the closing path, a person or another obstruction is Blocked. Occlusion, transition,
+an uncertain closing plane or insufficient light means Needs review/Uncertain.
+Do not force a Clear label to make the system more assertive. Preserve blank-image
+quality rejection and detect a changed camera mounting/view before reusing its ROI.
+
+Freeze immutable fitting, calibration and evaluation manifests with JPEG/label
+hashes. Keep entire appearance events, adjacent sequences and all derivatives in
+the same partition; near-duplicate hourly views do not become independent tests.
+Keep a later time/event block out of fitting and threshold selection. Keep the
+reserved future 120-case bank unopened. Record the exact split before experiments.
+If new captures are all Closed or add no useful labeled variation, record the
+coverage gap rather than refitting clearance on pseudo-labels or duplicates.
+
+## 3. Train on the desktop
+
+Use the Pi-matched preprocessing profile and a fresh output directory:
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path data/pi-preprocessing).Path
+.\.venv\Scripts\python.exe tools/train_reviewed_clearance.py --manifest FIT-MANIFEST --output NEW-CACHE --features-only --lighting-profile garage-v2 --lighting-weight .35
+.\.venv\Scripts\python.exe tools/experiment_night_clearance.py --manifest FIT-MANIFEST --cache NEW-CACHE --output NEW-CLEARANCE --trees 80 --depth 24
+```
+
+The stronger lighting profile includes exposure, gamma, warm light and directional
+shadows on **both** Clear and Blocked sources. Original images/mild transforms
+retain their larger weight. Event/class balancing prevents a long static recording
+from dominating the fit. All synthetic lighting is development evidence, not new
+physical observations. Other model configurations may be tried when the recorded
+failure supports them; track each trial and compare inference cost on the Pi.
+
+Refit the independent door-position head only when reviewed door-position data
+supports it. Its current tools are `train_reviewed_door.py`,
+`calibrate_door_quality_guard.py`, and `add_reviewed_door_references.py`. Preserve
+the explicit uniform-ROI guard, supported rotation and input geometry. Only a
+confirmed Open position invokes clearance. See
+`capture_service/LIGHTING_EXPERIMENTS_V20_V21.md` and
+`capture_service/RETRAINING_MORNING_V19.md` for accepted/rejected configurations.
+
+## 4. Compare before any installation
+
+Compare the active and candidate models on identical frozen data/folds, recording
+what is fitting, calibration, reused regression and untouched later-event evidence.
+Require a useful improvement with no added false Clear or false Closed decisions
+on obstacles in held-event/later-event checks. Replaying fitting images perfectly
+does not establish reliability. Do not relax thresholds to conceal a regression.
+
+Run `ops/audit_reviewed_models.py` for current human reviews, all reviewed images,
+closed/transition cases and the consumed obstacle banks. Preserve zero missed
+recorded obstacles, blank/noise rejection, Closed skipping clearance, and rejection
+of unfamiliar/transitional views. Also run `ops/audit_clearance_lighting.py` on a
+common grid for the active and candidate models. Count both false warnings and
+missed obstacles; reducing warnings alone is insufficient.
+
+Use `ops/replay_scene_sequence.py` with the existing frozen ordered clear/closing
+sequence: retain Clear after confirmation without flicker and revoke Clear when
+the door moves. The older sequence is consumed development evidence. Do not label
+nearby copies as a new independent accuracy test.
+
+V21's best lighting candidate reduced warnings by 22.6% on its grid, but missed
+2/60 held-event original obstacles versus 0/60 for the active clearance component.
+It was **not deployed**. An overnight run must not bypass that regression check.
+
+If no candidate qualifies, keep the current model, save the failed trials and the
+specific data needed. No new data is not a successful new model. Maintain a local
+run ledger so repeated unchanged gaps are not presented as new findings.
+
+## 5. Deploy only a qualifying improvement
+
+Build a versioned bundle with `tools/build_door_first_model.py`. Create a release
+audit with candidate/image hashes and all required checks, including held-event
+non-regression. Use `ops/deploy_reviewed_model.py` for strict Pi replay and atomic
+model-only installation with automatic rollback. That helper rejects failed
+release audits and mismatched data. Do not connect GPIO or operate the garage door.
+
+Preserve mode, camera orientation, capture settings, audio preference, original
+images, current service unit/tuning and boot behavior. Never play speaker tests
+overnight. Unknown continues to speak once and stay quiet; Blocked retains its
+warning and confirmed Clear its chime. A healthy Unknown result is not permission
+to close and is distinct from a failed camera/model.
+
+Only after successful Pi verification, update `data/models/deployment.json`, the
+desktop model report and training history. Keep review data available on the LAN.
+Commit/push relevant source and concise experiment notes to the existing private
+repository; keep photos, labels, model weights, credentials and detailed artifacts
+local under ignored paths. Record failures and unchanged runs locally as well.
+
+## Limits of the schedule
+
+Hourly photos give lighting coverage but can miss brief open-door or obstacle
+events. They supplement manual Clear/Blocked examples; they do not establish
+physical clearance or guarantee a reliable obstruction detector by themselves.
+The current installation remains an advisory camera system with no opener control.
