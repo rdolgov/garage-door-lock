@@ -1,4 +1,4 @@
-"""Cancellable state speech, repeating blocked warnings and one clear chime."""
+"""State speech, repeating blocked/unknown warnings and one clear chime."""
 from datetime import datetime, timezone
 import threading
 import time
@@ -7,7 +7,8 @@ from audio import DETECTION_MESSAGES
 
 
 STATES = frozenset(('closed', 'open_clear', 'open_blocked', 'unknown'))
-CUE_STATES = frozenset(('open_clear', 'open_blocked'))
+WARNING_STATES = frozenset(('open_blocked', 'unknown'))
+CUE_STATES = WARNING_STATES | {'open_clear'}
 WARNING_REPEAT_SECONDS = 1.0  # Pause after each bounded three-beep warning.
 WARNING_RETRY_SECONDS = 5.0  # A failed/disconnected speaker must not busy-loop.
 
@@ -20,7 +21,7 @@ class DetectionAudio:
         self._condition = threading.Condition(threading.RLock())
         self._stop = threading.Event()
         self._enabled, self._active = True, False
-        self._state = 'unknown'
+        self._state = None  # Wait for an observed state, including unknown.
         self._generation = 0
         self._pending = self._playing = None
         self._busy = False
@@ -54,7 +55,7 @@ class DetectionAudio:
                 self._active = active
                 # Re-entering detection needs a new observed state. Never play
                 # an old clear cue from a previous detection session.
-                self._state = 'unknown'
+                self._state = None
 
     def set_enabled(self, enabled):
         if type(enabled) is not bool:
@@ -85,7 +86,7 @@ class DetectionAudio:
                     'available': available, 'busy': self._busy,
                     'pending': self._pending['state'] if self._pending else None,
                     'warning_repeating': (self._active and self._enabled
-                                          and self._state == 'open_blocked' and not self._stop.is_set()),
+                                          and self._state in WARNING_STATES and not self._stop.is_set()),
                     'next_cue_in_seconds': (round(max(0, self._pending['due']-self._clock()), 2)
                                             if self._pending else None),
                     'last_cue': self._last_cue, 'last_played_at': self._last_played_at,
@@ -145,9 +146,9 @@ class DetectionAudio:
                         self._last_cue = item['state']
                         self._last_played_at = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
                     self._error = None
-                    if item['state'] == 'open_blocked':
+                    if item['state'] in WARNING_STATES:
                         # Only the current generation may schedule another
-                        # warning. Clear/closed/unknown/mute cancel it together
+                        # warning. State changes and mute cancel it together
                         # with any in-flight playback, without queuing a backlog.
                         self._queue_locked(WARNING_REPEAT_SECONDS, announce=False)
         except Exception as exc:
@@ -161,7 +162,7 @@ class DetectionAudio:
                         self._pending = item
                     else:
                         self._error = message[:400]
-                        if item['state'] == 'open_blocked':
+                        if item['state'] in WARNING_STATES:
                             self._queue_locked(WARNING_RETRY_SECONDS, announce=item['announce'])
         finally:
             with self._condition:

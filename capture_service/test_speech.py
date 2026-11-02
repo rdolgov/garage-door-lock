@@ -45,7 +45,7 @@ class SpeechTests(unittest.TestCase):
                 self.assertTrue(speaker.play_detection_status(state, cancel))
                 self.assertTrue(speaker.play_detection_status(state, cancel))
                 self.assertEqual(speaker.status()['last_spoken_text'], phrase)
-            self.assertEqual(run.call_count, 3)
+            self.assertEqual(run.call_count, len(DETECTION_MESSAGES))
             self.assertEqual([call.args[0][-1] for call in run.call_args_list], list(DETECTION_MESSAGES.values()))
 
     def test_cancelled_detection_speech_never_launches_audio_or_records_completion(self):
@@ -65,7 +65,7 @@ class SpeechTests(unittest.TestCase):
     def test_detection_voice_rejects_arbitrary_text_and_shares_audio_lock(self):
         speaker = SpeakerOutput('garage_speaker')
         with patch('audio.shutil.which', return_value='/tool'), patch('audio.subprocess.run') as run:
-            for state in ('unknown', '--help', 'Say anything'):
+            for state in ('not_a_state', '--help', 'Say anything'):
                 with self.assertRaises(ValueError):
                     speaker.play_detection_status(state, threading.Event())
             speaker._play_lock.acquire()

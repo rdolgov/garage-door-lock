@@ -24,6 +24,7 @@ DETECTION_MESSAGES = {
     'closed': 'Door closed.',
     'open_blocked': 'Door open and blocked.',
     'open_clear': 'Door open and clear.',
+    'unknown': 'Door status unknown. Do not close the door.',
 }
 
 
@@ -98,7 +99,7 @@ def test_chime():
 
 def detection_chime(state):
     """Happy notes or three warning beeps, with the Bluetooth warm-up."""
-    if state not in ('open_clear', 'open_blocked'):
+    if state not in ('open_clear', 'open_blocked', 'unknown'):
         raise ValueError('Unknown detection cue.')
     rate = 24000
     notes = ([(523.25, 659.25), (659.25, 783.99), (783.99, 1046.50)]
@@ -279,7 +280,7 @@ class SpeakerOutput:
         Returns False if cancelled. The caller owns a worker thread: inference
         and HTTP handlers never wait for Bluetooth playback.
         """
-        if state not in ('open_clear', 'open_blocked'):
+        if state not in ('open_clear', 'open_blocked', 'unknown'):
             raise ValueError('Unknown detection cue.')
         def make_data():
             data = self._cue_cache.get(state)

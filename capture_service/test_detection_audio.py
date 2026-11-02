@@ -60,7 +60,7 @@ class DetectionAudioTests(unittest.TestCase):
         self.assertEqual(self.speaker.calls, ['open_clear'])
         self.assertEqual(self.speaker.messages, ['Door open and clear.', 'Door closed.'])
 
-    def test_newest_state_replaces_queued_cue_and_unknown_cancels_clear(self):
+    def test_newest_state_replaces_queued_cue_and_unknown_warns_instead_of_clear(self):
         self.audio.set_active(True)
         self.audio.set_state('open_clear')
         self.audio.set_state('open_blocked')
@@ -68,7 +68,9 @@ class DetectionAudioTests(unittest.TestCase):
         self.assertEqual(self.speaker.calls, ['open_blocked'])
         self.audio.set_state('open_clear')
         self.audio.set_state('unknown')
-        self.assertFalse(self.audio._deliver_one())
+        self.assertTrue(self.audio._deliver_one())
+        self.assertEqual(self.speaker.calls, ['open_blocked', 'unknown'])
+        self.assertEqual(self.speaker.messages[-1], 'Door status unknown. Do not close the door.')
 
     def test_changed_state_cancels_inflight_cue_and_delivers_newest_after(self):
         self.audio.set_active(True)
@@ -133,9 +135,8 @@ class DetectionAudioTests(unittest.TestCase):
         self.assertEqual(self.speaker.calls, ['open_blocked']*3+['open_clear'])
         self.assertEqual(self.speaker.messages, ['Door open and blocked.', 'Door open and clear.'])
 
-    def test_closed_unknown_mute_collection_and_shutdown_cancel_delayed_repeats(self):
-        for action in (lambda: self.audio.set_state('unknown'),
-                       lambda: self.audio.set_enabled(False),
+    def test_mute_collection_and_shutdown_cancel_delayed_repeats(self):
+        for action in (lambda: self.audio.set_enabled(False),
                        lambda: self.audio.set_active(False), lambda: self.audio.close()):
             with self.subTest(action=action):
                 self.audio.close()
@@ -254,8 +255,63 @@ class DetectionAudioTests(unittest.TestCase):
                 method(1)
         self.assertEqual(self.speaker.calls, [])
 
+    def test_initial_unknown_repeats_without_repeating_speech_and_clears_immediately(self):
+        self.audio.set_active(True)
+        self.audio.set_state('unknown')  # Also works as the first observed state.
+        for _ in range(3):
+            self.assertTrue(self.audio._deliver_one())
+            self.assertTrue(self.audio.status()['warning_repeating'])
+            self.assertFalse(self.audio._deliver_one())
+            self.now += WARNING_REPEAT_SECONDS
+            self.audio.set_state('unknown')
+        self.audio.set_state('open_clear')
+        self.audio._deliver_one()
+        self.now += 100
+        self.assertFalse(self.audio._deliver_one())
+        self.assertEqual(self.speaker.calls, ['unknown']*3+['open_clear'])
+        self.assertEqual(self.speaker.messages, [DETECTION_MESSAGES['unknown'], DETECTION_MESSAGES['open_clear']])
+
+    def test_unknown_retries_after_speaker_failure_and_closed_stops_repeats(self):
+        self.audio.set_active(True)
+        self.audio.set_state('unknown')
+        self.speaker.action = lambda *args: (_ for _ in ()).throw(RuntimeError('Bluetooth disconnected'))
+        self.audio._deliver_one()
+        self.assertEqual(self.audio.status()['next_cue_in_seconds'], WARNING_RETRY_SECONDS)
+        self.speaker.action = None
+        self.now += WARNING_RETRY_SECONDS
+        self.audio._deliver_one()
+        self.audio.set_state('closed')
+        self.audio._deliver_one()
+        self.now += 100
+        self.assertFalse(self.audio._deliver_one())
+        self.assertFalse(self.audio.status()['warning_repeating'])
+        self.assertEqual(self.speaker.calls, ['unknown', 'unknown'])
+        self.assertEqual(self.speaker.messages, [DETECTION_MESSAGES['unknown'], 'Door closed.'])
+
+    def test_unknown_mode_and_mute_cancel_inflight_speech(self):
+        self.audio.set_active(True)
+        self.audio.set_state('unknown')
+        def speech(state, cancel):
+            self.audio.set_enabled(False)
+            self.assertTrue(cancel.is_set())
+            return False
+        self.speaker.speech_action = speech
+        self.audio._deliver_one()
+        self.assertEqual(self.speaker.calls, [])
+        self.assertFalse(self.audio.status()['warning_repeating'])
+        self.speaker.speech_action = None
+        self.audio.set_enabled(True)
+        self.audio._deliver_one()
+        self.assertEqual(self.speaker.calls, ['unknown'])
+        self.audio.set_active(False)
+        self.now += 100
+        self.assertFalse(self.audio._deliver_one())
+
 
 class DetectionWavTests(unittest.TestCase):
+    def test_unknown_uses_the_same_danger_beeps_as_blocked(self):
+        self.assertEqual(detection_chime('unknown'), detection_chime('open_blocked'))
+
     def test_warning_has_three_separate_audible_beeps(self):
         with wave.open(BytesIO(detection_chime('open_blocked')), 'rb') as stream:
             rate = stream.getframerate()

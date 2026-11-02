@@ -275,18 +275,21 @@ Manual snapshots remain available in both modes.
   not claim the model has reliably identified the object. Both blocked and
   clear open-door candidates can trigger this warning when the view is unfamiliar.
 - **Unknown:** insufficient match, stale/missing video, changed rotation, corrupt
-  input or unusable model. No happy cue. It is not permission to close.
+  input or unusable model. Say “Door status unknown. Do not close the door.”
+  once, then repeat the same danger beeps as Blocked until the state changes.
+  No happy cue. It is not permission to close.
 
-Speech and the happy chime play once on entering their confirmed state. A blocked warning
-repeats; changing to clear cancels the warning before the happy chime starts.
-Closed cancels the old warning and speaks its status once. Unknown, muting
-**Detection sounds**, or leaving Detection cancels queued and in-flight speech
+Speech plays once per state change; the happy chime plays once on entering
+confirmed open/clear. Blocked and unknown warnings repeat. Changing to clear
+cancels the warning before the happy chime starts. Closed cancels the warning
+and speaks its status once. Muting **Detection sounds** or leaving Detection
+cancels queued and in-flight speech
 and tones. Speaker failures retry warnings with a five-second
 backoff, without blocking inference or the WebUI. Collection speech is suspended
 in Detection without changing the user's spoken-status preference. Detection
 sounds have their own checkbox. The speaker's existing two-second Bluetooth warm-up remains, so
 audio is slower than the visual assessment. Detection uses the same local
-`espeak-ng` voice with three fixed phrases; no cloud speech service is used.
+`espeak-ng` voice with four fixed phrases; no cloud speech service is used.
 Spoken updates do not repeat with each warning group. Speech synthesis failures
 are shown separately and do not prevent warning beeps or the happy chime.
 
@@ -295,7 +298,7 @@ bundle contains only the door-position and clear-path models. The replacement
 clearance head uses higher-resolution local grayscale/gradient
 features and a small forest. Independent door position uses normalized grayscale
 and gradients from the upper-left door/sky region, excluding the car and floor,
-with its own familiarity gate. Confirmed closed doors remain silent. Confirmed
+with its own familiarity gate. Confirmed closed doors stay quiet after their announcement. Confirmed
 open doors require confident clearance for the happy cue; uncertainty produces
 a possible-obstruction warning. Scores are not calibrated probabilities of
 safety, and unseen obstacles can still be missed. This is a fixed-view advisory

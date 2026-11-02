@@ -125,9 +125,10 @@ evaluation evidence, with their remaining coverage limits.
 The WebUI's **Detection** button pauses automatic saving and starts inference.
 **Collection** restores the prior running/paused collection state. The selected
 mode and detection-sound preference survive restarts. State changes announce
-“Door closed,” “Door open and blocked,” or “Door open and clear” once. Warning
-beeps repeat while open and blocked; a happy chime plays once confirmed clear.
-Closed stays quiet after its announcement; unknown views stay silent.
+“Door closed,” “Door open and blocked,” “Door open and clear,” or
+“Door status unknown. Do not close the door” once. Danger beeps repeat for
+blocked and unknown states; a happy chime plays once confirmed clear.
+Closed stays quiet after its announcement.
 Snapshots remain available in either mode.
 See the [collector guide](capture_service/README.md) for training,
 installation and interpretation details.

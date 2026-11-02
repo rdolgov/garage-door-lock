@@ -176,7 +176,7 @@
     $("collect-mode-button").disabled = !state.ready || state.busy || !detector || !detecting;
     $("detect-mode-button").disabled = !state.ready || state.busy || !detector || detecting;
     const clearanceDisabled = detector?.clearance_enabled === false || detector?.model?.clearance_enabled === false;
-    $("detection-audio-enabled").disabled = !state.ready || state.detectionAudioBusy || !detector || clearanceDisabled;
+    $("detection-audio-enabled").disabled = !state.ready || state.detectionAudioBusy || !detector;
     $("start-button").disabled = !state.ready || state.busy || running || detecting;
     $("stop-button").disabled = !state.ready || state.busy || !running || detecting;
     $("start-button").title = detecting ? "Switch to Collection to start saving examples." : "";
@@ -247,7 +247,7 @@
       closed:["—", "Door closed", "Door closed is announced once. No closing assessment is needed."],
       open_clear:["✓", "Open · appears clear", "The model recognizes the clear view. A spoken update and happy chime play once."],
       open_blocked:["!", "Open · blocked", "The model sees a possible obstruction. A spoken update plays once; warning beeps repeat while blocked."],
-      unknown:["?", "Unable to assess", "The model cannot confidently assess this view. No happy cue will play."]
+      unknown:["?", "Unable to assess", "Door status is unknown. Do not close the door. Warning beeps repeat until the state changes."]
     };
     const [symbol, title, description] = states[effective];
     $("detection-result").setAttribute("data-state", effective);
@@ -261,7 +261,7 @@
       `${disabledReason || "No usable obstacle model is installed."} Clearance cues are disabled.` : !detecting ?
       "The model is idle. Select Detection when you want live assessments and sound cues." : conservative ?
       assessmentNote || "Possible obstruction; this view differs from training. Check the live view." : effective === "unknown" ?
-      `${assessmentNote || assessmentError || "The model cannot confidently assess this view."} Clearance is not confirmed. No happy cue will play.` : assessmentNote || description;
+      `${assessmentNote || assessmentError || "The model cannot confidently assess this view."} Clearance is not confirmed. Do not close the door.` : assessmentNote || description;
     const doorFirst = detector?.model?.pipeline === "door_position_then_clearance";
     const clearOnly = detector?.model?.clearance_model?.approach === "clear_only";
     $("clearance-stage").hidden = !doorFirst;
@@ -288,12 +288,13 @@
     const error = detector?.error || model.error;
     $("detection-error").hidden = !error;
     $("detection-error").textContent = typeof error === "string" ? error : "";
-    if (!state.detectionAudioBusy) $("detection-audio-enabled").checked = !clearanceDisabled && Boolean(detector?.audio_enabled);
+    if (!state.detectionAudioBusy) $("detection-audio-enabled").checked = Boolean(detector?.audio_enabled);
     const audio = detector?.audio || {};
-    $("detection-audio-status").textContent = clearanceDisabled ? "Clearance cues disabled. Door-position status does not assess obstacles." : audio.error ? `Sound unavailable: ${audio.error}` : !detector?.audio_enabled ?
-      "Detection sounds are muted." : !detecting ? "State speech and sounds start with Detection. Unknown views stay silent." :
-      audio.speech_error ? `Voice unavailable: ${audio.speech_error}. Open-door tones remain enabled.` :
-      effective === "closed" ? (audio.busy ? "Announcing door closed…" : "Door closed · announced once, then quiet.") : effective === "unknown" ? "Unknown view · sound silent." :
+    $("detection-audio-status").textContent = audio.error ? `Sound unavailable: ${audio.error}` : !detector?.audio_enabled ?
+      "Detection sounds are muted." : !detecting ? "State speech and sounds start with Detection. Blocked and unknown states trigger warnings." :
+      audio.speech_error ? `Voice unavailable: ${audio.speech_error}. Warning tones remain enabled.` :
+      effective === "closed" ? (audio.busy ? "Announcing door closed…" : "Door closed · announced once, then quiet.") : effective === "unknown" ?
+      (state.ready && detector?.state === "unknown" && audio.warning_repeating === true ? "Status unknown · do not close. Spoken warning and repeating danger beeps." : "Assessment unavailable · do not close. Sound status unconfirmed.") :
       effective === "open_blocked" ? "Door open and blocked · spoken once, with repeating warning beeps." :
       audio.busy ? "Announcing clear and playing the happy chime…" : "Door open and clear · spoken once with a happy chime.";
     $("detection-audio-status").classList.toggle("speaker-error", Boolean(audio.error || audio.speech_error));
@@ -562,10 +563,6 @@
 
   async function setDetectionAudio() {
     if (state.detectionAudioBusy) return;
-    if (state.status?.detection?.clearance_enabled === false || state.status?.detection?.model?.clearance_enabled === false) {
-      $("detection-audio-enabled").checked = false;
-      return;
-    }
     const audio_enabled = $("detection-audio-enabled").checked;
     state.detectionAudioBusy = true; updateControls();
     try {
