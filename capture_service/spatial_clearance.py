@@ -1,6 +1,6 @@
-"""Offline candidate: localized HOG/gray clearance model, NumPy/Pillow only.
+"""Localized HOG/gray clearance model, NumPy/Pillow only.
 
-Not integrated with the installed service. Predictions require a separately
+Predictions require a separately
 confirmed open door and the fixed camera; they are not a physical safety proof.
 """
 from io import BytesIO

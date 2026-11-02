@@ -12,8 +12,10 @@ higher-resolution local features and newly trained weights for the hatch,
 doorway and floor. It passed the frozen 100-obstacle simulation, while still
 warning unnecessarily on some shadows and degraded images. It remains an
 experimental fixed-view advisory model, with no physical opener connection.
-Door position is recognized separately. A model score is not a probability of
-safety. See [retraining results](capture_service/RETRAINING_V5.md) and the
+The live pipeline checks door position first and runs its separate clear-path
+model only for a confirmed open door. See [the two-model design and clear-only
+experiments](capture_service/DOOR_FIRST.md). A model score is not a probability
+of safety. See [retraining results](capture_service/RETRAINING_V5.md) and the
 [original failed-model audit](capture_service/OBSTACLE_AUDIT.md).
 
 ## Camera collector

@@ -176,3 +176,22 @@ test("missing or corrupt model is unavailable without claiming failed verificati
     assert.equal(page.element("detection-audio-enabled").checked,false);
   }
 });
+
+test("door-first status shows clearance skipped until the door is confirmed open",async()=>{
+  const page=app();
+  const model={available:true,pipeline:"door_position_then_clearance",door_model:{available:true,thresholds:{min_confidence:.9}},
+    clearance_model:{available:true,approach:"clear_only"}};
+  const overrides={model,door_state:"closed",door_confidence:.99,door_view_match:true,clearance_evaluated:false};
+  await page.show(status("closed",overrides));
+  assert.equal(page.element("clearance-stage").hidden,false);
+  assert.match(page.element("clearance-stage").textContent,/skipped: door closed/);
+  assert.equal(page.element("detection-confidence").textContent,"Door-position model only");
+  await page.show(status("unknown",{...overrides,door_state:"unknown",door_view_match:false}));
+  assert.equal(page.element("clearance-stage").textContent,"Waiting for confirmed open door");
+  await page.show(status("open_clear",{...overrides,door_state:"open",clearance_evaluated:true,clearance_assessment:"clear"}));
+  assert.equal(page.element("clearance-stage").textContent,"Matches learned clear scenes");
+  assert.equal(page.element("detection-confidence").textContent,"Learned clear-scene match");
+  assert.doesNotMatch(page.element("detection-confidence").textContent,/%/);
+  await page.disconnect();
+  assert.equal(page.element("clearance-stage").textContent,"Clear-path check unavailable");
+});

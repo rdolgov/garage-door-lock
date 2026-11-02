@@ -84,6 +84,8 @@ def main():
         'closed_detection_music_silent': state['detection']['state'] != 'closed' or
             (state['detection']['audio'].get('pending') is None and not state['detection']['audio'].get('busy')),
         'localized_head_loaded': not args.expected_clearance_enabled or metadata.get('clearance_model', {}).get('feature_schema') == 'threshold-hatch-hog-gray-v1',
+        'closed_skips_clearance_when_door_first': metadata.get('pipeline') != 'door_position_then_clearance' or
+            state['detection']['state'] != 'closed' or state['detection'].get('clearance_evaluated') is False,
         'expected_model_checksum': args.expected_model_sha256 is None or hashlib.sha256(active.read_bytes()).hexdigest() == args.expected_model_sha256,
         'new_door_head_loaded': metadata['door_model']['feature_schema'] == 'door-roi-graynorm10x15-gradients-v2',
         'failed_baseline_preserved': withheld.is_file() and hashlib.sha256(withheld.read_bytes()).hexdigest()

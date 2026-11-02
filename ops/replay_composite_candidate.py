@@ -65,6 +65,8 @@ def main():
                 records.append({**item, 'state': result['state'], 'can_close': result['can_close'],
                                 'raw_state': result['raw_model_state'], 'blocked_score': score,
                                 'door_state': result['door_state'], 'decision_basis': result['decision_basis'],
+                                'inference_ms': result['inference_ms'],
+                                'clearance_evaluated': result.get('clearance_evaluated'),
                                 'matches_desktop_policy': result['state'] == item['desktop_state'],
                                 'score_difference': abs(score-item['desktop_score']) if score is not None else None})
         finally:
@@ -82,6 +84,8 @@ def main():
               'confusion': dict(Counter(r['expected']+' -> '+r['state'] for r in records)),
               'desktop_policy_matches': sum(r['matches_desktop_policy'] for r in records),
               'maximum_score_difference': max((r['score_difference'] or 0. for r in records), default=0.),
+              'median_ms_by_expected_state': {expected: statistics.median(r['inference_ms'] for r in records if r['expected'] == expected)
+                  for expected in sorted({r['expected'] for r in records})},
               'latency_ms': {'median': statistics.median(latencies),
                              'p95': ordered[min(len(ordered)-1, int(.95*len(ordered)))], 'max': max(latencies)},
               'results': records}

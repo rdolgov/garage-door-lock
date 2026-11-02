@@ -54,6 +54,9 @@ class LinearSceneClassifier:
     def from_dict(cls, payload):
         if not isinstance(payload, dict):
             raise ValueError('Model must be a JSON object.')
+        if type(payload.get('schema_version')) is int and payload['schema_version'] == 2:
+            from door_first import DoorFirstClassifier
+            return DoorFirstClassifier.from_dict(payload)
         if type(payload.get('schema_version')) is not int or payload['schema_version'] != 1:
             raise ValueError('Unsupported model schema.')
         if payload.get('feature_schema') != FEATURE_SCHEMA or payload.get('classes') != list(CLASSES):

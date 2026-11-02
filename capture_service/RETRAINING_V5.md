@@ -1,5 +1,9 @@
 # Spatial clearance retraining
 
+The clearance component described here is retained in the newer
+[door-first two-model pipeline](DOOR_FIRST.md). Its learned weights are unchanged;
+the legacy global head is removed from that newer bundle.
+
 The failed 16 by 28 full-scene model was not improved merely by running the
 same fitting procedure longer. A new local-feature model was trained on reviewed
 clear/blocked examples, including the bicycle and person failures. The original

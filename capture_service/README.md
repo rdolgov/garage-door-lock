@@ -250,6 +250,8 @@ the smoke test downloaded one local ZIP to verify export integrity.
 ## Detection mode and local training
 
 The failed original model was replaced after [further spatial retraining](RETRAINING_V5.md).
+The [current two-model pipeline](DOOR_FIRST.md) evaluates door position first;
+closed or uncertain doors skip clearance entirely. The WebUI shows each stage.
 The following clear/blocked cues apply to an enabled experimental model. A
 withheld or unusable model cannot produce clearance cues; its reason is shown
 in the dashboard. The [original audit](OBSTACLE_AUDIT.md) is preserved separately.
@@ -277,8 +279,9 @@ without changing the user's spoken-status preference. Detection music has its
 own checkbox. The speaker's existing two-second Bluetooth warm-up remains, so
 audio is slower than the visual assessment.
 
-The original 16 x 28 global linear head remains for compatibility and diagnostics.
-The replacement clearance head uses higher-resolution local grayscale/gradient
+Legacy 16 x 28 model files remain readable for audit compatibility. The live
+bundle contains only the door-position and clear-path models. The replacement
+clearance head uses higher-resolution local grayscale/gradient
 features and a small forest. Independent door position uses normalized grayscale
 and gradients from the upper-left door/sky region, excluding the car and floor,
 with its own familiarity gate. Confirmed closed doors remain silent. Confirmed

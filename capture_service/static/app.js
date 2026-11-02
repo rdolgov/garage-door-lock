@@ -262,7 +262,20 @@
       "The model is idle. Select Detection when you want live assessments and music cues." : conservative ?
       assessmentNote || "Possible obstruction; this view differs from training. Check the live view." : effective === "unknown" ?
       `${assessmentNote || assessmentError || "The model cannot confidently assess this view."} Clearance is not confirmed. No happy cue will play.` : assessmentNote || description;
-    $("detection-confidence").textContent = clearanceDisabled ? "Clearance cues disabled" : detecting && state.ready && (effective === "unknown" || conservative) ? "Clearance not confirmed" : detecting && !stale && finite(detector?.confidence) ?
+    const doorFirst = detector?.model?.pipeline === "door_position_then_clearance";
+    const clearOnly = detector?.model?.clearance_model?.approach === "clear_only";
+    $("clearance-stage").hidden = !doorFirst;
+    $("clearance-stage").textContent = !state.ready ? "Clear-path check unavailable" : !detecting ?
+      "Clear-path check inactive in Collection mode" : stale ? "Waiting for fresh door position" :
+      doorFresh && detector.door_state === "closed" ? "Clear-path check skipped: door closed" :
+      !doorFresh || detector.door_state !== "open" ? "Waiting for confirmed open door" :
+      clearanceDisabled ? "Clear-path check disabled" : detector.clearance_evaluated !== true ?
+      "Waiting for clear-path assessment" : effective === "open_clear" ?
+      clearOnly ? "Matches learned clear scenes" : "Clear-path model: clear" :
+      "Clearance not confirmed";
+    $("detection-confidence").textContent = clearanceDisabled ? "Clearance cues disabled" : detecting && state.ready && (effective === "unknown" || conservative) ? "Clearance not confirmed" :
+      doorFirst && detecting && !stale && effective === "closed" ? "Door-position model only" :
+      clearOnly && detecting && !stale && effective === "open_clear" ? "Learned clear-scene match" : detecting && !stale && finite(detector?.confidence) ?
       `Model score ${Math.round(100*Math.max(0, Math.min(1, detector.confidence)))}%` : "Model score —";
     const age = finite(detector?.frame_age_seconds) ? `Frame ${Math.max(0,detector.frame_age_seconds).toFixed(1)}s old` : "Waiting for a frame";
     $("detection-timing").textContent = !state.ready ? "No current connection" : !detecting ? "Detection idle" :

@@ -39,6 +39,8 @@ class DetectionManager:
         self._raw_model_state = self._candidate_state = self._view_match = None
         self._assessment_note = self._decision_basis = None
         self._door_state = self._door_confidence = self._door_view_match = None
+        self._pipeline_stage = self._clearance_evaluated = self._clearance_assessment = None
+        self._clearance_score = self._clearance_threshold = self._clearance_score_kind = None
         self._frame_timestamp = self._last_processed = None
         self._clear_count = 0
         self._generation = 0
@@ -115,6 +117,8 @@ class DetectionManager:
             self._raw_model_state = self._candidate_state = self._view_match = None
             self._door_state = self._door_confidence = self._door_view_match = None
             self._raw_confidence = self._confidence = None
+            self._pipeline_stage = self._clearance_evaluated = self._clearance_assessment = None
+            self._clearance_score = self._clearance_threshold = self._clearance_score_kind = None
         if self.cues is not None:
             self.cues.set_state('unknown')
 
@@ -282,6 +286,12 @@ class DetectionManager:
             self._door_state = prediction.get('door_state')
             self._door_confidence = prediction.get('door_confidence')
             self._door_view_match = prediction.get('door_view_match')
+            self._pipeline_stage = prediction.get('pipeline_stage')
+            self._clearance_evaluated = prediction.get('clearance_evaluated')
+            self._clearance_assessment = prediction.get('clearance_assessment')
+            self._clearance_score = prediction.get('clearance_score')
+            self._clearance_threshold = prediction.get('clearance_threshold')
+            self._clearance_score_kind = prediction.get('clearance_score_kind')
             self._assessment_note = self._decision_basis = None
             if self._clock() - timestamp > MAX_FRAME_AGE:
                 self._unknown_locked('Camera frame became stale during inference.')
@@ -337,7 +347,13 @@ class DetectionManager:
                     model_error = 'Door position could not be confirmed.'
             if conservative_block:
                 state = 'open_blocked'
-                if door_valid and self._door_state == 'open' and self._view_match is True:
+                if prediction.get('rejection_reason') == 'clearance_error':
+                    self._assessment_note = ('Door is open, but the clear-path check failed. '
+                                             'Clearance is not confirmed. Check the live view.')
+                elif prediction.get('rejection_reason') == 'not_clear':
+                    self._assessment_note = ('Door is open, but the view does not match a learned clear scene. '
+                                             'Clearance is not confirmed. Check the live view.')
+                elif door_valid and self._door_state == 'open' and self._view_match is True:
                     self._assessment_note = ('Door is open, but clearance cannot be confirmed. '
                                              'Check the live view.')
                 elif prediction.get('candidate_state') == 'open_clear' or (
@@ -415,6 +431,10 @@ class DetectionManager:
                     'decision_basis': self._decision_basis,
                     'door_state': self._door_state, 'door_confidence': self._door_confidence,
                     'door_view_match': self._door_view_match,
+                    'pipeline_stage': self._pipeline_stage, 'clearance_evaluated': self._clearance_evaluated,
+                    'clearance_assessment': self._clearance_assessment,
+                    'clearance_score': self._clearance_score, 'clearance_threshold': self._clearance_threshold,
+                    'clearance_score_kind': self._clearance_score_kind,
                     'reference_rms': self._reference_rms, 'frame_age_seconds': age,
                     'frame_timestamp': datetime.fromtimestamp(self._frame_timestamp, timezone.utc).isoformat()
                     if self._frame_timestamp is not None else None,
