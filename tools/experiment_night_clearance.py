@@ -72,6 +72,9 @@ def main():
         'verified_cache_source':str(args.cache.resolve()),'cache_sha256':hashlib.sha256((args.cache/'fitting-features.npz').read_bytes()).hexdigest(),
         'trainer_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         'selected_kind':'ExtraTrees','trees':args.trees,'depth':args.depth,'min_samples_leaf':1,
+        'lighting_profile':previous['training'].get('lighting_profile','baseline'),
+        'lighting_weight':previous['training'].get('lighting_weight',1.),
+        'augmentation_counts':dict(Counter(p['augmentation'] for p in provenance)),
         'real_fit_counts':dict(Counter(r['expected_state'] for r in rows)),
         'weight_policy':'Equal event/class mass; all derivatives stay in the source event fold.',
         'fit':'All reviewed open sources and their fitting augmentations. All calibration checks are consumed development evidence.'}

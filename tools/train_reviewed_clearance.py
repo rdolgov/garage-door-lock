@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT/'capture_service'))
 from spatial_clearance import SpatialClearanceClassifier, extract_features
 from tools.train_spatial_clearance import build_training, encoded, estimator, export_model, metrics
+from tools.lighting_augmentation import encoded_lighting_variants
 
 
 def reviewed_open_rows(manifest):
@@ -59,24 +60,31 @@ def event_class_weights(provenance, original_weights):
     return result*len(result)/result.sum()
 
 
-def extra_photos(data):
+def extra_photos(data, lighting_profile='baseline'):
     with Image.open(BytesIO(data)) as source:
         image = source.convert('RGB')
     yield 'brightness_0.45', encoded(ImageEnhance.Brightness(image).enhance(.45))
     yield 'blur_1.2', encoded(image.filter(ImageFilter.GaussianBlur(1.2)))
+    if lighting_profile == 'garage-v2':
+        yield from encoded_lighting_variants(data)
+    elif lighting_profile != 'baseline':
+        raise ValueError('Unknown lighting augmentation profile.')
 
 
-def make_features(rows, seed):
+def make_features(rows, seed, lighting_profile='baseline', lighting_weight=.35):
     x, y, weights, provenance, _ = build_training(rows, augment=True, seed=seed)
-    additions, labels, added_provenance = [], [], []
+    additions, labels, added_provenance, added_weights = [], [], [], []
     for row in rows:
         label = int(row['expected_state'] == 'open_blocked')
-        for name, data in extra_photos(Path(row['path']).read_bytes()):
+        for name, data in extra_photos(Path(row['path']).read_bytes(), lighting_profile):
             additions.append(extract_features(data)); labels.append(label)
+            # Keep genuine sources and the original mild transforms dominant.
+            # Strong directional-light simulations have less reliable visibility.
+            added_weights.append(1. if name in ('brightness_0.45', 'blur_1.2') else lighting_weight)
             added_provenance.append({'source_id': row['id'], 'event_id': row['event_id'],
                                      'augmentation': name, 'label': label})
     return (np.vstack([x, additions]), np.r_[y, labels],
-            np.r_[weights, np.ones(len(additions))], provenance+added_provenance)
+            np.r_[weights, added_weights], provenance+added_provenance)
 
 
 def runtime_scores(runtime, x):
@@ -101,7 +109,11 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--seed', type=int, default=20261107)
     parser.add_argument('--features-only', action='store_true', help='Build the verified feature cache without fitting candidate models.')
+    parser.add_argument('--lighting-profile', choices=('baseline', 'garage-v2'), default='baseline')
+    parser.add_argument('--lighting-weight', type=float, default=.35)
     args = parser.parse_args()
+    if not 0 < args.lighting_weight <= 1:
+        parser.error('--lighting-weight must be greater than zero and at most one.')
     started = time.monotonic(); raw = args.manifest.read_bytes(); manifest = json.loads(raw)
     rows = reviewed_open_rows(manifest)
     args.output.mkdir(parents=True, exist_ok=True)
@@ -110,13 +122,16 @@ def main():
     environment = {'python': platform.python_version(), 'numpy': np.__version__,
                    'pillow': PIL.__version__, 'jpeg': pillow_features.version('jpg'),
                    'libjpeg_turbo': pillow_features.version('libjpeg_turbo')}
-    signature = hashlib.sha256(raw+Path(__file__).read_bytes()+json.dumps(environment, sort_keys=True).encode()).hexdigest()
+    sources = b''.join((ROOT/'tools'/name).read_bytes() for name in
+                       ('train_reviewed_clearance.py', 'train_spatial_clearance.py', 'lighting_augmentation.py'))
+    signature = hashlib.sha256(raw+sources+args.lighting_profile.encode()+str(args.seed).encode()+str(args.lighting_weight).encode()
+                               +json.dumps(environment, sort_keys=True).encode()).hexdigest()
     signature_path = args.output/'feature-cache-signature.txt'
     if cache.exists() and signature_path.exists() and signature_path.read_text() == signature:
         with np.load(cache) as stored: x, y, base_weights = stored['x'], stored['y'], stored['weights']
         provenance = json.loads(provenance_path.read_text())
     else:
-        x, y, base_weights, provenance = make_features(rows, args.seed)
+        x, y, base_weights, provenance = make_features(rows, args.seed, args.lighting_profile, args.lighting_weight)
         np.savez_compressed(cache, x=x, y=y, weights=base_weights)
         provenance_path.write_text(json.dumps(provenance, indent=2))
         signature_path.write_text(signature)
@@ -125,7 +140,7 @@ def main():
         (args.output/'feature-cache-report.json').write_text(json.dumps({'training':{
             'manifest_sha256':hashlib.sha256(raw).hexdigest(),'preprocessing_environment':environment,
             'feature_source_sha256':hashlib.sha256((ROOT/'capture_service/spatial_clearance.py').read_bytes()).hexdigest(),
-            'seed':args.seed,'real_rows':len(rows),'examples':len(y)}},indent=2))
+            'seed':args.seed,'lighting_profile':args.lighting_profile,'lighting_weight':args.lighting_weight,'real_rows':len(rows),'examples':len(y)}},indent=2))
         return
     source_index = {r['id']: i for i, r in enumerate(rows)}
     source_indices = np.asarray([source_index[r['source_id']] for r in provenance])
@@ -179,7 +194,9 @@ def main():
                 'review_export_sha256': manifest['review_export_sha256'],
                 'trainer_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 'feature_source_sha256': hashlib.sha256((ROOT/'capture_service/spatial_clearance.py').read_bytes()).hexdigest(),
-                'seed': args.seed, 'selected_kind': kind, 'selected_parameter': parameter,
+                'seed': args.seed, 'lighting_profile':args.lighting_profile,
+                'lighting_weight':args.lighting_weight,
+                'selected_kind': kind, 'selected_parameter': parameter,
                 'real_fit_counts': dict(Counter(r['expected_state'] for r in rows)),
                 'human_review_fit_counts': dict(Counter(r['expected_state'] for r in rows if r.get('reviewed_by') == 'user')),
                 'fit_events': sorted(set(events)), 'fitting_examples_including_augmentation': len(y),

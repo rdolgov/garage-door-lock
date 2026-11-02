@@ -12,6 +12,13 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
+    'door-first-light-v21': ('Lighting update · not deployed', 'Two-stage experiment', 'rejected', 'Reduced lighting-grid false warnings by 23%, but missed two held-event obstacles versus zero for the selected component. Latest reported snapshots were not present on the Pi.'),
+    'clearance-light-v21-calibrated': ('Lighting coverage · held-event regression', 'Clearance experiment', 'rejected', 'Weighted exposure/shadow training plus a 0.06 boundary restores the night sequence, but worsens held-event obstacle rejection. Not deployed.'),
+    'clearance-light-v21-deep80': ('Weighted lighting · before calibration', 'Clearance experiment', 'superseded', 'Real photos dominate stronger light simulations. Automatic 0.02 cutoff still rejects some previously clear night frames.'),
+    'door-first-light-v20': ('Strong lighting · night regression', 'Two-stage experiment', 'rejected', 'The 128-tree automatic-cutoff candidate warned on the recorded clear night sequence. Not deployed.'),
+    'clearance-light-v20-deep80': ('Strong lighting · fitting failed', 'Clearance experiment', 'rejected', 'Depth-18 fitting could not retain clear coverage without admitting altered obstacle images.'),
+    'clearance-light-v20-deep128': ('Strong lighting · 128 trees', 'Clearance experiment', 'superseded', 'Passed fitting gates but its automatic cutoff regressed the night sequence; calibration worsened held-event obstacle rejection.'),
+    'clearance-light-v20-deep80d26': ('Strong lighting · deeper 80 trees', 'Clearance experiment', 'rejected', 'Automatic cutoff rejected the night clear sequence. Raising it enough to restore the sequence worsened held-event obstacle rejection.'),
     'door-first-recent-v19': ('Recent snapshots · morning lighting update', 'Two-stage pipeline', 'candidate', 'Refitted door and clearance heads, explicit blank-image rejection, and two additional reviewed dark Closed references. Unknown speaks once and stays quiet.'),
     'door-recent-v19-references': ('Door position · reviewed dark references', 'Door-position component', 'candidate_component', 'Adds two hash-verified Closed references with all learned arrays, confidence thresholds and distance gates fixed.'),
     'door-first-recent-v18': ('Quality guard · live check rolled back', 'Two-stage experiment', 'rejected', 'Recorded checks passed, but later dark imagery remained Unknown; v19 adds the reviewed dark references and distinguishes valid abstention from application failure.'),

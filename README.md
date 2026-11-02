@@ -47,6 +47,11 @@ handles bright closed-door lighting, morning reflections in a clear doorway,
 and lit/dark empty-garage views. The report records the earlier candidates,
 the quality guard, and the remaining generalization limits.
 
+The subsequent [lighting experiments](capture_service/LIGHTING_EXPERIMENTS_V20_V21.md)
+add exposure, gamma and directional-shadow training. Their best candidate reduced
+lighting-grid warnings but regressed held-event obstacle rejection, so v19 remains
+deployed. No snapshots newer than 07:29 PST were found during that investigation.
+
 ## Camera collector
 
 For reviewing copied images and training results on this desktop, open
