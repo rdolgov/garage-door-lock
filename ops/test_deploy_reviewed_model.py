@@ -5,10 +5,23 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from ops.deploy_reviewed_model import preservation_checks,replay_passed,validate_inputs
+from ops.deploy_reviewed_model import assessment_healthy,preservation_checks,replay_passed,validate_inputs
 
 
 class DeploymentGateTests(unittest.TestCase):
+    def test_valid_abstention_is_healthy_without_granting_permission(self):
+        from copy import deepcopy
+        status={'detection':{'state':'unknown','can_close':None,'door_state':'unknown',
+            'pipeline_stage':'door_position','clearance_evaluated':False,
+            'error':'Door position could not be confirmed.',
+            'model':{'available':True,'error':None}}}
+        self.assertTrue(assessment_healthy(status))
+        for change in ({'can_close':True}, {'error':'Inference failed.'},
+                       {'model':{'available':False,'error':'Missing model'}},
+                       {'door_state':'closed'}, {'clearance_evaluated':True}):
+            altered=deepcopy(status);altered['detection'].update(change)
+            self.assertFalse(assessment_healthy(altered),change)
+
     def test_failed_or_unrelated_audit_cannot_authorize_candidate(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);model=root/'model.json';model.write_text('{"model_id":"candidate"}')
@@ -37,7 +50,7 @@ class DeploymentGateTests(unittest.TestCase):
         status={'settings':{'rotation_degrees':90},'capture':{'running':False,'session_id':'session'},
             'camera':{'connected':True,'error':None,'last_frame_at':datetime.now(timezone.utc).isoformat()},
             'detection':{'operation_mode':'detect','state':'closed','can_close':None,'clearance_evaluated':False,
-                         'error':None,'audio':{'pending':None,'busy':False}}}
+                         'model':{'available':True,'error':None},'error':None,'audio':{'pending':None,'busy':False}}}
         before={'status':status,'service_enabled':'enabled','service_active':'active','service_pid':'42','release':'release',
                 'config':{'settings':'same'},'frame_count':2,'session_count':1,'files':{'images/frame.jpg':'original'}}
         after=dict(before,active_model_sha256='candidate')
@@ -51,7 +64,7 @@ class DeploymentGateTests(unittest.TestCase):
         status={'settings':{},'capture':{'running':False,'session_id':'s'},
             'camera':{'connected':True,'error':None,'last_frame_at':'2026-11-01T20:00:00+00:00'},
             'detection':{'operation_mode':'detect','state':'closed','can_close':None,'clearance_evaluated':False,
-                         'error':None,'audio':{'pending':None,'busy':False}}}
+                         'model':{'available':True,'error':None},'error':None,'audio':{'pending':None,'busy':False}}}
         before={'status':status,'service_enabled':'enabled','service_active':'active','service_pid':'42','release':'r',
                 'config':{},'frame_count':1,'session_count':1,'files':{'images/f.jpg':'x'}}
         after=deepcopy(before);after.update(active_model_sha256='candidate',checked_at='2026-11-01T20:00:01+00:00')

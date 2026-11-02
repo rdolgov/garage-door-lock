@@ -12,6 +12,18 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
+    'door-first-recent-v19': ('Recent snapshots · morning lighting update', 'Two-stage pipeline', 'candidate', 'Refitted door and clearance heads, explicit blank-image rejection, and two additional reviewed dark Closed references. Unknown speaks once and stays quiet.'),
+    'door-recent-v19-references': ('Door position · reviewed dark references', 'Door-position component', 'candidate_component', 'Adds two hash-verified Closed references with all learned arrays, confidence thresholds and distance gates fixed.'),
+    'door-first-recent-v18': ('Quality guard · live check rolled back', 'Two-stage experiment', 'rejected', 'Recorded checks passed, but later dark imagery remained Unknown; v19 adds the reviewed dark references and distinguishes valid abstention from application failure.'),
+    'door-recent-v18-quality': ('Door position · explicit image-quality guard', 'Door-position component', 'candidate_component', 'Rejects uniform door ROIs before classification; the calibrated radius covers supported lit/dark appearances.'),
+    'door-first-recent-v17': ('Distance-only guard · live check rolled back', 'Two-stage experiment', 'rejected', 'Recorded checks passed but a later dark Closed frame still exceeded the view radius; replaced by the explicit quality guard in v18.'),
+    'door-recent-v17-guarded': ('Door position · distance-only quality guard', 'Door-position experiment', 'superseded', 'Rejected blank probes but was too narrow for later dark-image variation; the learned arrays are retained by the v18 quality-guard component.'),
+    'door-recent-v17-c1': ('Empty-garage fit · quality check failed', 'Door-position experiment', 'rejected', 'Recorded positives matched, but the initial radius admitted blank probes; the guarded artifact replaces it.'),
+    'door-first-recent-v16': ('Morning clearance · live check rolled back', 'Two-stage experiment', 'rejected', 'Passed recorded replay, then rolled back when the shared door head rejected the newly dark empty-garage view. Clearance component retained in v17.'),
+    'clearance-recent-v16-calibrated': ('Clearance · morning reflections', 'Clearance component', 'candidate_component', 'An 80-tree refit includes the two bright open-clear snapshots; calibrated at 0.0625 with reused sequence and obstacle checks.'),
+    'clearance-recent-v16-deep80': ('Morning clearance · automatic cutoff', 'Clearance experiment', 'superseded', 'Automatic 0.03 cutoff passed fitting checks but warned on the reused night clear sequence; calibrated version selected instead.'),
+    'door-first-recent-v15': ('Morning closed-door update', 'Two-stage pipeline', 'candidate', 'Door-position refit includes three recent closed snapshots; the verified clearance component is unchanged.'),
+    'door-recent-v15-c1': ('Door position · morning and dark closed views', 'Door-position component', 'candidate_component', 'Refitted on 322 reviewed open/closed images, including three new manual snapshots. Recorded checks include fitting images.'),
     'door-first-stable-v14': ('Clear-scene stability update', 'Two-stage pipeline', 'candidate', 'Calibrated from the observed clear-scene flicker; includes ordered before/after replay.'),
     'clearance-stable-v14': ('Clearance · noise calibration', 'Clearance component', 'candidate_component', 'Existing forest with a 0.10 clear cutoff; no added warning delay.'),
     'door-first-flicker-v13': ('Flicker refit · rejected', 'Two-stage experiment', 'rejected', 'Refit selected a 0.03 cutoff and warned on 14/16 later clear frames.'),

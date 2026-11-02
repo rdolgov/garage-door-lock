@@ -1,4 +1,4 @@
-"""State speech, repeating blocked/unknown warnings and one clear chime."""
+"""State speech, repeating blocked warnings and one clear chime."""
 from datetime import datetime, timezone
 import threading
 import time
@@ -7,7 +7,7 @@ from audio import DETECTION_MESSAGES
 
 
 STATES = frozenset(('closed', 'open_clear', 'open_blocked', 'unknown'))
-WARNING_STATES = frozenset(('open_blocked', 'unknown'))
+WARNING_STATES = frozenset(('open_blocked',))
 CUE_STATES = WARNING_STATES | {'open_clear'}
 WARNING_REPEAT_SECONDS = 1.0  # Pause after each bounded three-beep warning.
 WARNING_RETRY_SECONDS = 5.0  # A failed/disconnected speaker must not busy-loop.

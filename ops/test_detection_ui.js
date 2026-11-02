@@ -16,7 +16,7 @@ function status(state="unknown", overrides={}) {
 }
 
 
-test("four door states have distinct text and closed stays silent",async()=>{
+test("four door states have distinct text and closed is announced once",async()=>{
   const page=app();
   for (const [value,label] of [["closed","Door closed"],["open_clear","Open · appears clear"],
     ["open_blocked","Open · blocked"],["unknown","Unable to assess"]]) {
@@ -26,7 +26,7 @@ test("four door states have distinct text and closed stays silent",async()=>{
     assert.equal(page.element("start-button").disabled,true);
   }
   await page.show(status("closed"));
-  assert.match(page.element("detection-audio-status").textContent,/music silent/);
+  assert.match(page.element("detection-audio-status").textContent,/announced once, then quiet/);
   assert.match(page.element("detection-model").textContent,/test-prototype/);
   assert.match(page.element("detection-timing").textContent,/26 ms inference/);
 });
@@ -64,6 +64,8 @@ test("unknown prominently explains rejection and marks detection as needing atte
   assert.equal(page.element("run-state").classes.has("collecting"),false);
   assert.match(page.element("detection-description").textContent,/This view differs from training/);
   assert.equal(page.element("detection-confidence").textContent,"Clearance not confirmed");
+  assert.match(page.element("detection-audio-status").textContent,/spoken warning once, then quiet/);
+  assert.doesNotMatch(page.element("detection-audio-status").textContent,/beeps|music|repeating/);
   await page.show(status("closed"));
   assert.equal(page.element("run-state").classes.has("needs-attention"),false);
   assert.equal(page.element("run-state-text").textContent,"Detection running");
@@ -90,14 +92,14 @@ test("workspace switch uses operation mode while keeping collection settings",as
   assert.equal(page.element("detect-mode-button")["aria-pressed"],"true");
 });
 
-test("music toggle sends only its boolean and shows persisted mute",async()=>{
+test("detection sound toggle sends only its boolean and shows persisted mute",async()=>{
   const page=app();await page.show(status("closed"));
   page.element("detection-audio-enabled").checked=false;
   page.element("detection-audio-enabled").fire("change");await flush();
   assert.deepEqual({url:page.posts[0].url,payload:page.posts[0].payload},{url:"/api/detection/settings",payload:{audio_enabled:false}});
   await page.show(status("closed",{audio_enabled:false}));
   assert.equal(page.element("detection-audio-enabled").checked,false);
-  assert.equal(page.element("detection-audio-status").textContent,"Detection music is muted.");
+  assert.equal(page.element("detection-audio-status").textContent,"Detection sounds are muted.");
 });
 
 test("failed clearance verification remains visible in collection mode without changing that mode",async()=>{
@@ -118,7 +120,7 @@ test("failed clearance verification remains visible in collection mode without c
   assert.equal(page.posts.length,0);
 });
 
-test("disabled clearance cannot display a contradictory clear result or enable clearance music",async()=>{
+test("disabled clearance prevents clear but still permits muting state speech",async()=>{
   const page=app();
   await page.show(status("open_clear",{clearance_enabled:false,door_state:"open",door_confidence:.99,door_view_match:true,
     model:{available:true,door_model:{available:true,thresholds:{min_confidence:.9}}}}));
@@ -126,16 +128,16 @@ test("disabled clearance cannot display a contradictory clear result or enable c
   assert.equal(page.element("clearance-disabled-summary").textContent,"More training data is needed. Clearance cues disabled.");
   assert.equal(page.element("detection-state").textContent,"Obstacle detection unavailable");
   assert.equal(page.element("detection-confidence").textContent,"Clearance cues disabled");
-  assert.match(page.element("detection-audio-status").textContent,/Clearance cues disabled/);
+  assert.match(page.element("detection-audio-status").textContent,/Assessment unavailable/);
   assert.doesNotMatch(page.element("detection-audio-status").textContent,/Happy cue/);
-  assert.equal(page.element("detection-audio-enabled").disabled,true);
-  assert.equal(page.element("detection-audio-enabled").checked,false);
+  assert.equal(page.element("detection-audio-enabled").disabled,false);
+  assert.equal(page.element("detection-audio-enabled").checked,true);
   assert.equal(page.element("detect-mode-button").textContent,"Door position only");
   assert.equal(page.element("door-position-state").textContent,"Door open");
-  page.element("detection-audio-enabled").checked=true;
+  page.element("detection-audio-enabled").checked=false;
   page.element("detection-audio-enabled").fire("change");await flush();
-  assert.equal(page.posts.length,0);
-  assert.equal(page.element("detection-audio-enabled").checked,false);
+  assert.equal(page.posts.length,1);
+  assert.deepEqual(page.posts[0].payload,{audio_enabled:false});
 });
 
 test("independent closed-door status is separate from disabled obstacle assessment and expires on disconnect",async()=>{
@@ -172,8 +174,8 @@ test("missing or corrupt model is unavailable without claiming failed verificati
     assert.ok(page.element("detection-description").textContent.includes(reason));
     assert.doesNotMatch(page.element("detection-description").textContent,/failed verification|More training/);
     assert.equal(page.element("detection-result")["data-state"],"unknown");
-    assert.equal(page.element("detection-audio-enabled").disabled,true);
-    assert.equal(page.element("detection-audio-enabled").checked,false);
+    assert.equal(page.element("detection-audio-enabled").disabled,false);
+    assert.equal(page.element("detection-audio-enabled").checked,true);
   }
 });
 

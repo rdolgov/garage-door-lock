@@ -35,11 +35,17 @@ reviewed, and all 20 recorded nighttime views now match. It retrains door
 position, retains the unchanged open-door clearance component, and explicitly
 checks blank/noise rejection before deployment.
 
-The current [clear-scene stability update](capture_service/STABILITY_V14.md)
+The [clear-scene stability update](capture_service/STABILITY_V14.md)
 fixes the observed blocked/clear flicker by calibrating the retained forest's
 cutoff to 0.10. The recorded clear sequence has zero state changes after normal
 confirmation, versus six before. It also checks the closing-door sequence and
 records the remaining generalization limits.
+
+The latest [morning lighting and clear-path update](capture_service/RETRAINING_MORNING_V19.md)
+uses five recent manual snapshots and four diagnostic closed-door views. It
+handles bright closed-door lighting, morning reflections in a clear doorway,
+and lit/dark empty-garage views. The report records the earlier candidates,
+the quality guard, and the remaining generalization limits.
 
 ## Camera collector
 
@@ -117,7 +123,7 @@ inference reuses NumPy and Pillow; no GPU or cloud service is required.
 
 Raw captures, reviewed labels, model weights and detailed reports stay in the
 ignored `data/` directory. Do not commit images or reference features: they
-contain private scene information. The current catalog has 378 images,
+contain private scene information. The current catalog has 387 images,
 including 46 saved user reviews. The latest stability report distinguishes
 fitted images, calibration snapshots, ordered motion checks and reused
 evaluation evidence, with their remaining coverage limits.
@@ -127,8 +133,8 @@ The WebUI's **Detection** button pauses automatic saving and starts inference.
 mode and detection-sound preference survive restarts. State changes announce
 “Door closed,” “Door open and blocked,” “Door open and clear,” or
 “Door status unknown. Do not close the door” once. Danger beeps repeat for
-blocked and unknown states; a happy chime plays once confirmed clear.
-Closed stays quiet after its announcement.
+blocked states; a happy chime plays once confirmed clear.
+Closed and unknown stay quiet after their announcements.
 Snapshots remain available in either mode.
 See the [collector guide](capture_service/README.md) for training,
 installation and interpretation details.

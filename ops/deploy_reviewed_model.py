@@ -94,6 +94,22 @@ def replay_passed(report, digest, count):
             and 0 <= report['maximum_score_difference'] <= 1e-9)
 
 
+def assessment_healthy(status):
+    """An intentional abstention is healthy; an inference or model fault is not."""
+    detection = status['detection']
+    model = detection.get('model', {})
+    if model.get('available') is not True or model.get('error') is not None:
+        return False
+    if detection.get('error') is None:
+        return True
+    return (detection.get('state') == 'unknown'
+            and detection.get('can_close') is None
+            and detection.get('door_state') == 'unknown'
+            and detection.get('pipeline_stage') == 'door_position'
+            and detection.get('clearance_evaluated') is False
+            and detection.get('error') == 'Door position could not be confirmed.')
+
+
 def preservation_checks(before, after, expected_sha):
     status = after['status']; original = before['status']
     detection = status['detection']; audio = detection.get('audio', {})
@@ -115,7 +131,7 @@ def preservation_checks(before, after, expected_sha):
         'stored_metadata_preserved':after['frame_count'] >= before['frame_count'] and after['session_count'] >= before['session_count'],
         'original_images_preserved':bool(before['files']) and all(after['files'].get(name) == value for name,value in before['files'].items()),
         'camera_fresh':status['camera']['connected'] is True and status['camera'].get('error') is None and -2 <= age <= 6,
-        'detector_error_free':detection.get('error') is None,
+        'detector_healthy':assessment_healthy(status),
         'non_open_never_grants_permission':detection['state'] not in ('closed','unknown') or detection.get('can_close') is None,
         'closed_has_no_permission':detection['state'] != 'closed' or detection.get('can_close') is None,
         'closed_skips_clearance':detection['state'] != 'closed' or detection.get('clearance_evaluated') is False,
@@ -238,12 +254,13 @@ def main():
         for _ in range(5):
             status = remote.python(STATUS,timeout=15)
             observations.append({'camera_connected':status['camera']['connected'], 'frame_at':status['camera']['last_frame_at'],
+                'assessment_healthy':assessment_healthy(status),
                 **{k:status['detection'].get(k) for k in ('state','can_close','error','pipeline_stage','clearance_evaluated','operation_mode','inference_ms')}})
             time.sleep(1)
         after = remote.python(INVENTORY)
         (evidence/'after.json').write_text(json.dumps(after,indent=2),encoding='utf-8')
         checks = preservation_checks(before,after,digest)
-        checks['status_polls'] = all(r['camera_connected'] and r['error'] is None
+        checks['status_polls'] = all(r['camera_connected'] and r['assessment_healthy']
              and r['operation_mode'] == before['status']['detection']['operation_mode'] for r in observations)
         checks['closed_polls'] = all(r['state'] != 'closed' or
             (r['can_close'] is None and r['clearance_evaluated'] is False) for r in observations)

@@ -175,7 +175,6 @@
     const detector = state.status?.detection, detecting = detector?.operation_mode === "detect";
     $("collect-mode-button").disabled = !state.ready || state.busy || !detector || !detecting;
     $("detect-mode-button").disabled = !state.ready || state.busy || !detector || detecting;
-    const clearanceDisabled = detector?.clearance_enabled === false || detector?.model?.clearance_enabled === false;
     $("detection-audio-enabled").disabled = !state.ready || state.detectionAudioBusy || !detector;
     $("start-button").disabled = !state.ready || state.busy || running || detecting;
     $("stop-button").disabled = !state.ready || state.busy || !running || detecting;
@@ -247,7 +246,7 @@
       closed:["—", "Door closed", "Door closed is announced once. No closing assessment is needed."],
       open_clear:["✓", "Open · appears clear", "The model recognizes the clear view. A spoken update and happy chime play once."],
       open_blocked:["!", "Open · blocked", "The model sees a possible obstruction. A spoken update plays once; warning beeps repeat while blocked."],
-      unknown:["?", "Unable to assess", "Door status is unknown. Do not close the door. Warning beeps repeat until the state changes."]
+      unknown:["?", "Unable to assess", "Door status is unknown. Do not close the door. Spoken warning once; no tones or repeats."],
     };
     const [symbol, title, description] = states[effective];
     $("detection-result").setAttribute("data-state", effective);
@@ -261,7 +260,7 @@
       `${disabledReason || "No usable obstacle model is installed."} Clearance cues are disabled.` : !detecting ?
       "The model is idle. Select Detection when you want live assessments and sound cues." : conservative ?
       assessmentNote || "Possible obstruction; this view differs from training. Check the live view." : effective === "unknown" ?
-      `${assessmentNote || assessmentError || "The model cannot confidently assess this view."} Clearance is not confirmed. Do not close the door.` : assessmentNote || description;
+      `${assessmentNote || assessmentError || "The model cannot confidently assess this view."} Clearance is not confirmed. No happy cue will play. Do not close the door.` : assessmentNote || description;
     const doorFirst = detector?.model?.pipeline === "door_position_then_clearance";
     const clearOnly = detector?.model?.clearance_model?.approach === "clear_only";
     $("clearance-stage").hidden = !doorFirst;
@@ -291,10 +290,10 @@
     if (!state.detectionAudioBusy) $("detection-audio-enabled").checked = Boolean(detector?.audio_enabled);
     const audio = detector?.audio || {};
     $("detection-audio-status").textContent = audio.error ? `Sound unavailable: ${audio.error}` : !detector?.audio_enabled ?
-      "Detection sounds are muted." : !detecting ? "State speech and sounds start with Detection. Blocked and unknown states trigger warnings." :
+      "Detection sounds are muted." : !detecting ? "State speech and sounds start with Detection. Unknown is announced once without tones." :
       audio.speech_error ? `Voice unavailable: ${audio.speech_error}. Warning tones remain enabled.` :
       effective === "closed" ? (audio.busy ? "Announcing door closed…" : "Door closed · announced once, then quiet.") : effective === "unknown" ?
-      (state.ready && detector?.state === "unknown" && audio.warning_repeating === true ? "Status unknown · do not close. Spoken warning and repeating danger beeps." : "Assessment unavailable · do not close. Sound status unconfirmed.") :
+      (state.ready && detector?.state === "unknown" ? "Status unknown · spoken warning once, then quiet. Do not close." : "Assessment unavailable · do not close. Sound status unconfirmed.") :
       effective === "open_blocked" ? "Door open and blocked · spoken once, with repeating warning beeps." :
       audio.busy ? "Announcing clear and playing the happy chime…" : "Door open and clear · spoken once with a happy chime.";
     $("detection-audio-status").classList.toggle("speaker-error", Boolean(audio.error || audio.speech_error));

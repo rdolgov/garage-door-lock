@@ -17,7 +17,7 @@ ROI = [0.0, 0.03, 0.40, 0.40]
 CLASSES = ('closed', 'open')
 
 
-def extract_door_features(jpeg):
+def extract_door_features(jpeg, *, reject_uniform=False):
     with Image.open(BytesIO(jpeg)) as image:
         if image.size != (INPUT['width'], INPUT['height']):
             raise ValueError('Door-position input dimensions differ from calibration.')
@@ -25,6 +25,8 @@ def extract_door_features(jpeg):
                     for i, v in enumerate(ROI))
         gray = np.asarray(image.convert('L').crop(box).resize((10, 15), Image.Resampling.BILINEAR),
                           dtype=np.float64) / 255.0
+    if reject_uniform and np.ptp(gray) == 0:
+        raise ValueError('Door-position ROI has no visible contrast.')
     # Remove global affine illumination before any training normalization.
     # A range floor prevents flat/occluded views from amplifying JPEG noise.
     lower, upper = np.quantile(gray, [.05, .95])
@@ -88,6 +90,13 @@ class DoorStateClassifier:
                 raise ValueError('Invalid door-position '+key)
         result.min_confidence = float(thresholds['min_confidence'])
         result.max_reference_rms_by_class = {k: float(v) for k, v in distances.items()}
+        quality = payload.get('quality', {})
+        if (not isinstance(quality, dict) or set(quality)-{'reject_uniform_roi'}
+                or type(quality.get('reject_uniform_roi', False)) is not bool):
+            raise ValueError('Invalid door-position quality guard.')
+        # Older bundles retain their exact behavior. New calibrated bundles
+        # can reject uninformative uniform inputs independently of view radius.
+        result.reject_uniform_roi = quality.get('reject_uniform_roi', False)
         for key in ('model_id', 'trained_at'):
             if not isinstance(payload.get(key), str) or not 1 <= len(payload[key]) <= 200:
                 raise ValueError('Door-position model requires a short '+key)
@@ -96,7 +105,8 @@ class DoorStateClassifier:
             raise ValueError('Invalid door-position training metadata.')
         result._metadata = {key: payload[key] for key in ('model_id', 'trained_at')}
         result._metadata.update(available=True, feature_schema=FEATURE_SCHEMA, roi=list(ROI),
-                                input=dict(INPUT), thresholds=dict(thresholds), training=training)
+                                input=dict(INPUT), thresholds=dict(thresholds), training=training,
+                                quality={'reject_uniform_roi': result.reject_uniform_roi})
         return result
 
     def metadata(self):
@@ -106,7 +116,7 @@ class DoorStateClassifier:
         if type(rotation_degrees) is not int or rotation_degrees != 90:
             return self._invalid('Door-position rotation differs from calibration.')
         try:
-            z = (extract_door_features(jpeg) - self.mean) / self.scale
+            z = (extract_door_features(jpeg, reject_uniform=self.reject_uniform_roi) - self.mean) / self.scale
             with np.errstate(over='raise', invalid='raise'):
                 logit = float(self.weights @ z + self.bias)
                 # Stable sigmoid, avoiding overflow for finite extreme logits.

@@ -2,7 +2,8 @@
 
 Installed on the existing Raspberry Pi 3 (`pi3-robot`) with the NexiGo N60 USB
 camera. This service captures training images and runs a local advisory model.
-It does not classify obstructions, operate GPIO, or control the garage opener.
+Detection mode estimates door position and clearance. It does not operate GPIO
+or control the garage opener. See the latest [training and verification notes](RETRAINING_MORNING_V19.md).
 
 Open on your home network:
 
@@ -276,11 +277,11 @@ Manual snapshots remain available in both modes.
   clear open-door candidates can trigger this warning when the view is unfamiliar.
 - **Unknown:** insufficient match, stale/missing video, changed rotation, corrupt
   input or unusable model. Say “Door status unknown. Do not close the door.”
-  once, then repeat the same danger beeps as Blocked until the state changes.
-  No happy cue. It is not permission to close.
+  once, then stay quiet. No beeps, music or repeated speech while the state
+  remains unknown. It is not permission to close.
 
 Speech plays once per state change; the happy chime plays once on entering
-confirmed open/clear. Blocked and unknown warnings repeat. Changing to clear
+confirmed open/clear. Only blocked warning beeps repeat. Changing to clear
 cancels the warning before the happy chime starts. Closed cancels the warning
 and speaks its status once. Muting **Detection sounds** or leaving Detection
 cancels queued and in-flight speech
