@@ -66,7 +66,8 @@ def main():
         'ordered_clear_and_closing_sequence':{**sequence['candidate'],'kind':'regression',
             'scope':'Consumed ordered regression: Clear confirmation followed by a static scene, then closing-door observations. Not an independent session.'}}
     report={'model_id':model['model_id'],'trained_at':model['trained_at'],
-        'training':{'architecture':'MobileNetV3-Small spatial encoder + HOG/grayscale + 128 ExtraTrees + independent edge veto',
+        'training':{'architecture':head['training']['architecture']+' + independent veto',
+                    'veto_architecture':head['guard_model']['training'].get('architecture','HOG/grayscale ExtraTrees'),
                     'door_head':'Unchanged v19 normalized logistic regression with references and quality guard',
                     'encoder_fitting_originals':prototype_sources,'final_clearance_fitting_originals':fit_sources,
                     'final_fit_counts':head['training']['fit_counts'],'final_fusion_examples':head['training']['fit_examples'],

@@ -17,6 +17,7 @@ def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('run-directory','audit-directory','decision','output'):parser.add_argument('--'+name,type=Path,required=True)
+    parser.add_argument('--ledger-id',default='garage-gpu-experiment-ledger-v27')
     args=parser.parse_args();plan=read(args.run_directory/'plan.json');run=read(args.run_directory/'parallel/run-report.json');decision=read(args.decision)
     if run['plan_sha256']!=sha(args.run_directory/'plan.json') or not run['all_training_jobs_passed']:
         raise ValueError('The complete training receipt must match this frozen plan.')
@@ -25,6 +26,7 @@ def main():
         report_path=ROOT/spec['output']/'training-report.json';report=read(report_path);training=report['training']
         history=next(row for row in report['history'] if row['epoch']==training['selected_epoch'])
         trials.append({'trial':spec['id'],'parameters':spec['parameters'],'selected_epoch':training['selected_epoch'],
+            **{key:training[key] for key in ('architecture','encoder_parameters','input_pixels_per_assessment','embedding_count') if key in training},
             'encoder_fine_tuned':training['encoder_fine_tuned'],'calibration_argmax_correct':history['calibration_correct'],
             'calibration_loss':history['calibration_loss'],'peak_gpu_allocated_mib':training['peak_gpu_allocated_mib'],
             'torch_onnx_max_logit_error':report['torch_onnx_max_logit_error']})
@@ -35,7 +37,7 @@ def main():
         sources[file.stem]=sha(file)
         candidate=audit['results']['candidate']
         final='final' in file.stem
-        scope='Final all-Open-source refit; original replay overlaps fitting.' if final else 'Door trials replace door position only; clearance prototypes are matched on 82 fitting sources.'
+        scope='Final all-Open-source refit; original replay overlaps fitting.' if final else 'See the frozen plan for matched fitting sources and the component changed in each experiment.'
         evaluations[file.stem+'_originals']={'predictions':[r for r in candidate if r['state']!=r['expected']],'metrics':summarize(candidate),
             'kind':'in_sample' if final else 'development','scope':'Metrics cover all common frozen originals; case list shows label disagreements only. Fitting and consumed events are included. '+scope+' Not independent accuracy.'}
         if audit['lighting'].get('candidate'):
@@ -49,9 +51,10 @@ def main():
     limits=[*decision.get('limitations',[]),'Calibration argmax scores are not gated operational accuracy.',
         'All historical Open events and synthetic banks are consumed development data. Final all-source refits overlap fitting.',
         'The new Closed hourly photo remains outside fitting/calibration; it cannot validate open-door obstruction reliability.']
-    report={'model_id':'garage-gpu-experiment-ledger-v27','trained_at':run['finished_at'],
+    report={'model_id':args.ledger_id,'trained_at':run['finished_at'],
         'training':{'gpu':gpu['gpu'],'torch':gpu['torch'],'cuda_runtime':gpu['cuda_runtime'],
-            'parallel_workers':run['max_parallel'],'six_training_export_jobs_seconds':round(duration,3),
+            'parallel_workers':run['max_parallel'],'training_export_jobs':len(trials),'training_export_jobs_seconds':round(duration,3),
+            'selection_outcome':decision.get('outcome','See the recorded selection decision.'),
             'peak_sampled_machine_gpu_utilization_percent':max(float(s[1]) for s in samples),
             'veto_trial_parameters':read(args.run_directory/'guard-protocol.json')['guard_trials'],
             'trials':trials,'selection_decision':decision,'limitations':limits},

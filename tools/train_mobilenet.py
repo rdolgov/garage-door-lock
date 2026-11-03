@@ -21,7 +21,7 @@ from PIL import Image
 from PIL import ImageDraw
 import torch
 from torch import nn
-from torchvision.models import mobilenet_v3_small,MobileNet_V3_Small_Weights
+from torchvision.models import mobilenet_v3_small,MobileNet_V3_Small_Weights,mobilenet_v3_large,MobileNet_V3_Large_Weights
 
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'capture_service'))
 sys.path.insert(0,str(ROOT))
@@ -31,17 +31,23 @@ TRAINER_SHA256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
 class Network(nn.Module):
     def __init__(self,task):
-        super().__init__();self.regions=len(CONFIG[task]['rois']);self.features=mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.IMAGENET1K_V1,progress=False).features
+        super().__init__();config=CONFIG[task];self.regions=len(config['rois']);self.channels=config.get('channels',576)
+        self.backbone=config.get('backbone','mobilenet_v3_small')
+        factory,weights=(mobilenet_v3_large,MobileNet_V3_Large_Weights.IMAGENET1K_V2) if self.backbone=='mobilenet_v3_large' else (mobilenet_v3_small,MobileNet_V3_Small_Weights.IMAGENET1K_V1)
+        self.pretrained_name=weights.name;self.pretrained_filename=weights.url.rsplit('/',1)[-1]
+        self.features=factory(weights=weights,progress=False).features
         width,height=CONFIG[task]['size'];self.grid=(int(np.ceil(height/32)),int(np.ceil(width/32)))
-        self.head=nn.Sequential(nn.Dropout(.15),nn.Linear(self.regions*4608,len(CONFIG[task]['classes'])))
+        self.embedding_count=self.regions*self.channels*8
+        self.head=nn.Sequential(nn.Dropout(.15),nn.Linear(self.embedding_count,len(CONFIG[task]['classes'])))
 
-    def forward(self,images):
+    def spatial_features(self,images):
         features=self.features(images);h,w=self.grid;parts=[]
         for y0,y1 in ((0,h//2),(h//2,h)):
             for x0,x1 in ((0,w//2),(w//2,w)):
                 cell=features[:,:,y0:y1,x0:x1];parts.extend((cell.mean((2,3)),cell.amax((2,3))))
-        pooled=torch.cat(parts,dim=1).reshape(-1,self.regions*4608)
-        return self.head(pooled)
+        return torch.cat(parts,dim=1).reshape(-1,self.embedding_count)
+
+    def forward(self,images):return self.head(self.spatial_features(images))
 
 
 def load_partition(document,task,split):
@@ -211,7 +217,9 @@ def train(args):
     raw=destination.read_bytes();now=datetime.now(timezone.utc).isoformat()
     payload={'schema_version':1,'task':args.task,**CONFIG[args.task],'input':INPUT,'model_id':'garage-mobilenet-'+args.task+'-'+now[:26].replace('-','').replace(':','').replace('.',''),
              'trained_at':now,'thresholds':boundary,'onnx_sha256':hashlib.sha256(raw).hexdigest(),'onnx_base64':base64.b64encode(raw).decode(),
-             'training':{'manifest_sha256':hashlib.sha256(args.manifest.read_bytes()).hexdigest(),'architecture':'MobileNetV3-Small ImageNet1K V1 + spatial mean/max2x2 + linear task head',
+             'training':{'manifest_sha256':hashlib.sha256(args.manifest.read_bytes()).hexdigest(),'architecture':model.backbone+' '+model.pretrained_name+' + spatial mean/max2x2 + linear task head',
+                         'encoder_parameters':sum(p.numel() for p in model.features.parameters()),'classifier_parameters':sum(p.numel() for p in model.head.parameters()),
+                         'input_pixels_per_assessment':len(CONFIG[args.task]['rois'])*width*height,'embedding_count':model.embedding_count,
                          'seed':args.seed,'warmup_epochs':args.warmup,'fine_tune_epochs':args.epochs,'fine_tune_last_blocks':args.blocks,'feature_lr':args.lr,'head_lr':args.head_lr,
                          'training_device':str(device),'gpu':torch.cuda.get_device_name() if device.type=='cuda' else None,'mixed_precision':mixed,'peak_gpu_allocated_mib':gpu_peak,
                          'augmentation_strength':args.augmentation_strength,'minimum_finetune_epochs':args.minimum_finetune_epochs,'batch_size':args.batch,'trainer_sha256':TRAINER_SHA256,
@@ -220,7 +228,7 @@ def train(args):
                          'selection':'Minimum original fitting obstacle misses at fixed .25 bound, then balanced calibration loss.' if args.require_fit_obstacles else 'Minimum event/class-balanced calibration cross-entropy. Evaluation never opened by trainer.',
                          'augmentations':'Coherent exposure/gamma/contrast/color/directional shadows/noise on all classes; no camera geometry changes.',
                          'synthetic_policy':'Fit-only clear-source 2D projected-band interventions, .25 weight; assumed depth is development training, never physical evidence.' if args.synthetic_per_clear else 'No synthetic object fitting examples.',
-                         'pillow':PIL.__version__,'torch':torch.__version__,'torchvision_pretrained_sha256':hashlib.sha256((ROOT/'data/models/embedding-v1/pretrained-cache/checkpoints/mobilenet_v3_small-047dcff4.pth').read_bytes()).hexdigest(),
+                         'pillow':PIL.__version__,'torch':torch.__version__,'torchvision_pretrained_sha256':hashlib.sha256((ROOT/'data/models/embedding-v1/pretrained-cache/checkpoints'/model.pretrained_filename).read_bytes()).hexdigest(),
                          'limitations':document['limits']}}
     (args.output/'head.json').write_text(json.dumps(payload,separators=(',',':'))+'\n')
     from mobilenet_head import MobileNetHead

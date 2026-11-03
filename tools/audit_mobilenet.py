@@ -70,7 +70,8 @@ def main():
                 image=path.parent/item['image'];raw=image.read_bytes()
                 for name,model in models.items():
                     c=model.clearance_model.predict(raw,rotation_degrees=90)
-                    report['banks'][name].append({'id':item.get('case_id',item.get('id')),'bank':bank,'path':str(image),'expected':expected,'state':c['state'],'score':c.get('blocked_score')})
+                    report['banks'][name].append({'id':item.get('case_id',item.get('id')),'bank':bank,'path':str(image),'expected':expected,'state':c['state'],'score':c.get('blocked_score'),
+                        'fusion_score':c.get('fusion_score'),'edge_guard_score':c.get('edge_guard_score')})
     report['summary']={name:{split:summarize([r for r in rows if r['split']==split]) for split in ('fit','calibration','evaluation')} for name,rows in report['results'].items()}
     report['conditional_summary']={name:{split:summarize([r for r in rows if r['split']==split]) for split in ('fit','calibration','evaluation')} for name,rows in report['conditional_clearance'].items()}
     report['lighting_summary']={name:summarize(rows) for name,rows in report['lighting'].items()}

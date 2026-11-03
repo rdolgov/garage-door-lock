@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image,ImageDraw
 
 from mobilenet_head import CONFIG,INPUT,MobileNetHead,crops
-from mobilenet_fusion import MobileNetFusion,FEATURE_COUNT as FUSION_COUNT,FEATURE_SCHEMA as FUSION_SCHEMA
+from mobilenet_fusion import MobileNetFusion,FEATURE_COUNT as FUSION_COUNT,FEATURE_SCHEMA as FUSION_SCHEMA,VARIABLE_FEATURE_SCHEMA
 
 
 def picture(color=None):
@@ -81,6 +81,13 @@ class MobileNetTests(unittest.TestCase):
         before=crops(a,'clearance_context');after=crops(b,'clearance_context')
         self.assertFalse(np.array_equal(before[0],after[0]));self.assertTrue(np.array_equal(before[1:],after[1:]))
 
+    def test_larger_and_detail_heads_preserve_declared_input_geometry(self):
+        for task in ('clearance_large','clearance_large_hr','clearance_small_hr','clearance_strip'):
+            model,session=loaded(task,[6.,0.]);self.assertEqual(model.predict(picture())['state'],'open_clear')
+            config=CONFIG[task];self.assertEqual(session.inputs[0].shape,(len(config['rois']),3,config['size'][1],config['size'][0]))
+            p=payload(task);p['channels']=123
+            with self.assertRaises(ValueError):MobileNetHead.from_dict(p)
+
 
 class FusionTests(unittest.TestCase):
     def payload(self):
@@ -122,6 +129,20 @@ class FusionTests(unittest.TestCase):
         with patch.dict('sys.modules',{'onnxruntime':SimpleNamespace(SessionOptions=Options,InferenceSession=lambda *a,**k:session)}):model=MobileNetFusion.from_dict(p)
         result=model.predict(picture());self.assertEqual(result['state'],'open_blocked');self.assertEqual(result['fusion_score'],0.)
         self.assertGreater(result['blocked_score'],.5)
+
+    def test_variable_fusion_validates_width_and_retains_large_embedding_features(self):
+        for task in ('clearance_large','clearance_large_hr','clearance_small_hr','clearance_strip'):
+            config=CONFIG[task];width=len(config['rois'])*config['channels']*8;count=6076+width
+            p=self.payload();p.update(feature_schema=VARIABLE_FEATURE_SCHEMA,task=task,
+                **{k:config[k] for k in ('backbone','channels','size','rois')},mean=[0.]*count,scale=[1.]*count)
+            p['trees'][0]['feature'][0]=count-1
+            session=Session(task,[0.,0.]);session.get_outputs=lambda:[SimpleNamespace(name='features',shape=[1,width])]
+            session.run=lambda *args:[np.ones((1,width),dtype=np.float32)]
+            fake=SimpleNamespace(SessionOptions=Options,InferenceSession=lambda *a,**k:session)
+            with patch.dict('sys.modules',{'onnxruntime':fake}):model=MobileNetFusion.from_dict(p)
+            self.assertEqual(model.predict(picture())['state'],'open_blocked')
+            wrong=deepcopy(p);wrong['channels']=576 if config['channels']==960 else 960
+            with self.assertRaises(ValueError):MobileNetFusion.from_dict(wrong)
 
 
 if __name__=='__main__':unittest.main()

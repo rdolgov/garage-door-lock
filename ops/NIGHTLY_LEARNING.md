@@ -90,6 +90,14 @@ Keep original frames and their derivatives together. Serialize candidate selecti
 and deployment; parallel work does not justify comparing different data folds or
 selectively reporting only winning trials. See `capture_service/GPU_EXPERIMENTS_V27.md`.
 
+Larger encoder and input-resolution options are documented in
+`capture_service/LARGER_MODELS_V28.md`: `clearance_large`,
+`clearance_small_hr`, `clearance_large_hr` and `clearance_strip`. Compare a
+matched Small control before attributing gains to capacity. Use actual Pi Open
+latency, rather than a median dominated by Closed frames. More detail and a
+gradient-only veto did not automatically improve the v28 comparisons. Never
+remove the independent veto solely because raw CNN calibration looks better.
+
 The current MobileNet hybrid recipe is documented in
 `capture_service/MOBILENET_V26.md`. Read the live deployment identity first.
 Do not silently replace a hybrid clearance component with the older edge-only

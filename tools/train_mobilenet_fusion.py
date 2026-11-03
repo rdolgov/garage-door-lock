@@ -18,8 +18,8 @@ import onnxruntime as ort
 
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT),str(ROOT/'capture_service')]
 from tools.train_mobilenet import Network,normalized
-from mobilenet_head import crops,MEAN,STD
-from mobilenet_fusion import MobileNetFusion,FEATURE_SCHEMA
+from mobilenet_head import crops,MEAN,STD,CONFIG
+from mobilenet_fusion import MobileNetFusion,FEATURE_SCHEMA,VARIABLE_FEATURE_SCHEMA
 from spatial_clearance import extract_features
 from tools.experiment_night_clearance import model_for
 from tools.train_reviewed_clearance import event_class_weights
@@ -29,11 +29,7 @@ from tools.train_spatial_clearance import export_model
 class Encoder(nn.Module):
     def __init__(self,network):super().__init__();self.network=network
     def forward(self,images):
-        features=self.network.features(images);h,w=self.network.grid;parts=[]
-        for y0,y1 in ((0,h//2),(h//2,h)):
-            for x0,x1 in ((0,w//2),(w//2,w)):
-                cell=features[:,:,y0:y1,x0:x1];parts.extend((cell.mean((2,3)),cell.amax((2,3))))
-        return torch.cat(parts,1).reshape(1,3*4608)
+        return self.network.spatial_features(images)
 
 
 def encoded(image):
@@ -67,13 +63,16 @@ def main():
     if PIL.__version__!='10.2.0':raise ValueError('Use Pi-compatible Pillow10.2.0.')
     args.output.mkdir(parents=True);torch.set_num_threads(8)
     torch.hub.set_dir(str(ROOT/'data/models/embedding-v1/pretrained-cache'))
-    network=Network('clearance_context');network.load_state_dict(torch.load(args.encoder_source/'weights.pt',weights_only=True));network.eval()
+    source_head=json.loads((args.encoder_source/'head.json').read_bytes());task=source_head['task']
+    if not task.startswith('clearance'):raise ValueError('Fusion requires a clearance encoder.')
+    config=CONFIG[task]
+    network=Network(task);network.load_state_dict(torch.load(args.encoder_source/'weights.pt',weights_only=True));network.eval()
     encoder=Encoder(network).eval();encoder_path=args.output/'encoder.onnx'
-    torch.onnx.export(encoder,torch.zeros(3,3,320,192),str(encoder_path),input_names=['images'],output_names=['features'],opset_version=18,dynamo=False)
+    torch.onnx.export(encoder,torch.zeros(len(config['rois']),3,config['size'][1],config['size'][0]),str(encoder_path),input_names=['images'],output_names=['features'],opset_version=18,dynamo=False)
     options=ort.SessionOptions();options.intra_op_num_threads=2;options.inter_op_num_threads=1
     session=ort.InferenceSession(str(encoder_path),options,providers=['CPUExecutionProvider'])
     def features(raw):
-        with Image.open(BytesIO(raw)) as image:a=crops(image,'clearance_context').astype(np.float32)/255
+        with Image.open(BytesIO(raw)) as image:a=crops(image,task).astype(np.float32)/255
         tensor=np.ascontiguousarray(((a-MEAN)/STD).transpose(0,3,1,2))
         return np.concatenate((extract_features(raw),session.run(['features'],{'images':tensor})[0].ravel()))
     document=json.loads(args.manifest.read_bytes());fit=[r for r in document['items'] if r['split']=='fit' and r['clearance_eligible']]
@@ -94,7 +93,8 @@ def main():
     xc=np.asarray([features(Path(r['path']).read_bytes()) for r in cal]);yc=np.asarray([r['clearance']=='blocked' for r in cal]);p=estimator.predict_proba((xc-mean)/scale)[:,1]
     cutoff=max(.000001,min(.25,float(p[yc].min())*.75))
     raw=encoder_path.read_bytes();now=datetime.now(timezone.utc).isoformat()
-    training={'architecture':'Fine-tuned MobileNetV3-Small spatial features + detailed HOG/grayscale + 128 ExtraTrees',
+    training={'architecture':network.backbone+' spatial features + detailed HOG/grayscale + 128 ExtraTrees','task':task,
+              'encoder_parameters':sum(p.numel() for p in network.features.parameters()),'embedding_count':network.embedding_count,
               'fit_originals':len(fit),'fit_examples':len(x),'fit_counts':dict(Counter(r['clearance'] for r in fit)),
               'fit_groups':sorted({r['group'] for r in fit}),'calibration_originals':len(cal),'calibration_groups':sorted({r['group'] for r in cal}),
               'manifest_sha256':hashlib.sha256(args.manifest.read_bytes()).hexdigest(),'encoder_source_head_sha256':hashlib.sha256((args.encoder_source/'head.json').read_bytes()).hexdigest(),
@@ -102,7 +102,9 @@ def main():
               'calibration_overlaps_fit':bool({r['id'] for r in fit}&{r['id'] for r in cal}),
               'limits':document['limits'],'warnings':['Synthetic interventions assume a 2D closing band and do not establish physical clearance.','Calibration/evaluation have been consumed by earlier project development.']}
     payload=export_model(estimator,'forest',mean,scale,{'clear_max':cutoff,'blocked_min':cutoff+.000001},training)
-    payload.update(feature_schema=FEATURE_SCHEMA,onnx_base64=base64.b64encode(raw).decode(),onnx_sha256=hashlib.sha256(raw).hexdigest(),model_id='garage-mobilenet-fusion-'+now[:26].replace('-','').replace(':','').replace('.',''))
+    payload.update(feature_schema=FEATURE_SCHEMA if task=='clearance_context' else VARIABLE_FEATURE_SCHEMA,
+        task=task,onnx_base64=base64.b64encode(raw).decode(),onnx_sha256=hashlib.sha256(raw).hexdigest(),model_id='garage-mobilenet-fusion-'+now[:26].replace('-','').replace(':','').replace('.',''))
+    if task!='clearance_context':payload.update({k:config[k] for k in ('backbone','channels','size','rois')})
     runtime=MobileNetFusion.from_dict(payload)
     error=max(abs(runtime.score(v)-float(prob)) for v,prob in zip(xc,p))
     if error>1e-8:raise RuntimeError('Exported forest differs from sklearn.')

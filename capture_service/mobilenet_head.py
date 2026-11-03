@@ -22,6 +22,15 @@ CONFIG = {
     'clearance_context': {'feature_schema':'mobilenetv3small-clearance-context-rois-v1',
                          'rois':[[0,0,720,1280],[180,390,520,1280],[280,350,720,1000]],
                          'size':[192,320],'classes':['clear','blocked']}}
+# Experimental variants keep the calibrated camera geometry and explicit ROIs.
+for _task,_backbone,_channels,_size,_strip in (
+        ('clearance_small_hr','mobilenet_v3_small',576,[256,448],False),
+        ('clearance_large','mobilenet_v3_large',960,[192,320],False),
+        ('clearance_large_hr','mobilenet_v3_large',960,[256,448],False),
+        ('clearance_strip','mobilenet_v3_small',576,[160,448],True)):
+    CONFIG[_task]={'feature_schema':'cnn-'+_task.replace('_','-')+'-v2',
+        'rois':[list(r) for r in CONFIG['clearance_context']['rois']]+([[210,470,460,1280]] if _strip else []),
+        'size':_size,'classes':['clear','blocked'],'backbone':_backbone,'channels':_channels}
 MEAN = np.array([.485,.456,.406],dtype=np.float32)
 STD = np.array([.229,.224,.225],dtype=np.float32)
 
@@ -54,8 +63,10 @@ class MobileNetHead:
                 or payload.get('input')!=INPUT or payload.get('feature_schema')!=config['feature_schema']
                 or payload.get('rois')!=config['rois'] or payload.get('size')!=config['size']
                 or payload.get('classes')!=config['classes']):raise ValueError('Invalid MobileNet calibration.')
+        if any(payload.get(k)!=config[k] for k in ('backbone','channels') if k in config):raise ValueError('Invalid CNN backbone calibration.')
         encoded=payload.get('onnx_base64')
-        if not isinstance(encoded,str) or len(encoded)>16*1024*1024:raise ValueError('Invalid MobileNet bytes.')
+        limit=32 if 'backbone' in config else 16
+        if not isinstance(encoded,str) or len(encoded)>limit*1024*1024:raise ValueError('Invalid MobileNet bytes.')
         try:raw=base64.b64decode(encoded,validate=True)
         except ValueError as exc:raise ValueError('Invalid MobileNet encoding.') from exc
         if not raw or hashlib.sha256(raw).hexdigest()!=payload.get('onnx_sha256'):raise ValueError('MobileNet checksum mismatch.')

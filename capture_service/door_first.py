@@ -56,10 +56,11 @@ class DoorFirstClassifier:
         elif schema == 'clear-scene-spatial-rbf-v1':
             from clear_scene import ClearSceneClassifier as ClearModel
             result.clear_only = True
-        elif schema in ('mobilenetv3small-clearance-rois-v1','mobilenetv3small-clearance-context-rois-v1'):
+        elif schema in ('mobilenetv3small-clearance-rois-v1','mobilenetv3small-clearance-context-rois-v1',
+                        'cnn-clearance-small-hr-v2','cnn-clearance-large-v2','cnn-clearance-large-hr-v2','cnn-clearance-strip-v2'):
             from mobilenet_head import MobileNetHead as ClearModel
             result.clear_only = False
-        elif schema == 'mobilenetv3small-hog-fusion-v1':
+        elif schema in ('mobilenetv3small-hog-fusion-v1','cnn-spatial-hog-fusion-v2'):
             from mobilenet_fusion import MobileNetFusion as ClearModel
             result.clear_only = False
         else:

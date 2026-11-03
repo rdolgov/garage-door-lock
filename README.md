@@ -22,6 +22,11 @@ and consumed development lighting warnings decreased from 172/495 to 111/495.
 The report records the failed first refit, stricter veto, one additional synthetic
 Clear-bank warning and seven existing door-position Unknown cases.
 
+The [larger-model comparison](capture_service/LARGER_MODELS_V28.md) tests
+MobileNetV3-Large, higher input resolution, a dedicated closing-strip crop and
+gradient-only warning checks. It records paired obstacle/lighting outcomes and
+actual Pi memory and latency, including options that performed worse.
+
 The original clearance model failed verification. Its replacement uses
 higher-resolution local features and newly trained weights for the hatch,
 doorway and floor. It passed replay of the historical 100-obstacle bank, while still
