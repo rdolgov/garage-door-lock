@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Garage Lab · Desktop review</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/workbench.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="/" aria-label="Garage Lab home"><span class="brand-mark" aria-hidden="true">G<span>·</span></span><span>Garage Lab<small>DATA & MODEL WORKBENCH</small></span></a>
+    <nav class="global-nav" aria-label="Workbench sections"><button id="images-tab" type="button" class="tab active" aria-current="page">Images <span id="library-count"></span></button><button id="models-tab" type="button" class="tab">Models</button><button id="training-tab" type="button" class="tab">Training</button></nav>
     <div class="connection"><span id="connection-dot" class="status-dot"></span><span id="connection-text">Connecting to desktop…</span><span class="desktop-tag">DESKTOP DATA</span></div>
   </header>
   <main id="main" class="shell">
@@ -23,10 +25,10 @@
       <article class="metric"><p>Needs attention</p><strong id="metric-pending">—</strong><small>Unreviewed or marked for another look</small></article>
       <article class="metric"><p>Recording events</p><strong id="metric-events">—</strong><small id="last-index">Waiting for index</small></article>
     </section>
-    <nav class="tabs" aria-label="Workbench sections"><button id="images-tab" type="button" class="tab active" aria-current="page">Image library <span id="library-count"></span></button><button id="models-tab" type="button" class="tab">Models & training</button></nav>
     <section id="images-view" aria-labelledby="images-title">
       <div class="section-heading"><div><h2 id="images-title">A closer look at every frame</h2><p class="muted">One click labels and saves. Open an image for a larger view and keyboard shortcuts.</p></div><span id="results-count" class="count-label" aria-live="polite">Loading images…</span></div>
       <div class="quick-save-bar"><span id="quick-save-status" role="status">Labels save automatically on this computer.</span><button id="undo-quick-review" class="text-button" type="button" hidden>Undo last label</button></div>
+      <nav id="category-piles" class="category-piles" aria-label="Image categories"></nav>
       <form id="filter-form" class="filters" role="search">
         <label class="search-field">Search<input id="filter-search" type="search" placeholder="Filename, notes, event…" autocomplete="off"></label>
         <label>Door position<select id="filter-door"><option value="">All positions</option><option value="open">Open</option><option value="closed">Closed</option><option value="transition">In transition</option><option value="unknown">Unknown</option></select></label>
@@ -49,7 +51,18 @@
       <div id="model-grid" class="model-grid"></div>
       <article id="model-detail" class="model-detail" hidden aria-live="polite"></article>
     </section>
-    <footer><span>Images and saved labels stay on your desktop.</span><span>No training or deployment is started here.</span></footer>
+    <section id="training-view" aria-labelledby="training-title" hidden>
+      <div class="section-heading"><div><p class="eyebrow">FROM CORRECTIONS TO A BETTER MODEL</p><h2 id="training-title">Training queue</h2><p class="muted">Save your reviews, then ask Codex to train with the latest labels.</p></div><button id="refresh-training" class="button secondary" type="button">Refresh status</button></div>
+      <div id="training-message" class="notice" role="status" hidden></div>
+      <div class="training-panels">
+        <article class="training-panel"><h3>Use the latest reviews</h3><p>Queue a desktop training and verification run. A qualifying improvement is deployed to the Pi; otherwise the current model stays selected.</p><button id="queue-training" class="button" type="button">Queue training</button><p class="field-help">Uses the saved labels when Codex picks up the request. Repeated clicks share the same queued run.</p></article>
+        <article class="training-panel"><h3>Overnight schedule</h3><p id="schedule-current" class="muted">Reading the applied schedule…</p><form id="schedule-form"><label>Daily time · Pacific<input id="schedule-time" type="time" value="02:00" required></label><label class="schedule-toggle"><input id="schedule-enabled" type="checkbox" checked>Enable nightly training</label><button id="queue-schedule" class="button secondary" type="submit">Queue schedule change</button></form><p class="field-help">The applied schedule changes only after Codex processes this request.</p></article>
+      </div>
+      <p id="training-worker" class="muted">Codex checks requests about every 15 minutes while this desktop is awake and the app is running.</p>
+      <div class="section-heading"><h3>Requests & results</h3><span class="count-label">Newest first · updates automatically</span></div>
+      <div id="training-jobs" class="training-jobs" aria-live="polite"></div>
+    </section>
+    <footer><span>Images and saved labels stay on your desktop.</span><span>Training requests are reviewed and run by Codex.</span></footer>
   </main>
   <dialog id="image-dialog" aria-labelledby="detail-title">
     <div class="dialog-header"><div><p class="eyebrow">IMAGE REVIEW</p><h2 id="detail-title">Recorded image</h2></div><button id="close-detail" class="icon-button" type="button" aria-label="Close image review">×</button></div>

@@ -16,6 +16,7 @@ DOOR_STATES = ('open', 'closed', 'transition', 'unknown')
 CLEARANCES = ('clear', 'blocked', 'uncertain', 'not_applicable')
 REVIEW_STATUSES = ('unreviewed', 'needs_review', 'reviewed')
 CONFIDENCES = ('high', 'moderate', 'low', 'unknown')
+CATEGORIES = ('all','open_clear','open_blocked','closed','uncertain','needs_review')
 ID_PATTERN = re.compile(r'^[a-f0-9]{64}$')
 CAPTURE_NAME = re.compile(r'^(\d{8})T(\d{6})(?:_?(\d{6}))?Z')
 FIELDS = ('door_state', 'clearance', 'review_status', 'confidence', 'notes', 'event_id', 'reviewed_by')
@@ -314,10 +315,19 @@ class Catalog:
         record['media_url'], record['thumbnail_url'] = '/media/'+record['id'], '/thumbs/'+record['id']
         return record
 
-    def list_images(self, *, door_state=None, clearance=None, review_status=None, event_id=None, q=None, limit=48, offset=0):
+    def _category_expression(self, category):
+        if category not in CATEGORIES:raise ValueError('Invalid image category.')
+        door=self._expression('door_state');clearance=self._expression('clearance');review=self._expression('review_status')
+        return {'all':'1=1','open_clear':f"({door}='open' AND {clearance}='clear')",
+                'open_blocked':f"({door}='open' AND {clearance}='blocked')",'closed':f"{door}='closed'",
+                'uncertain':f"({door} IN ('unknown','transition') OR ({door}='open' AND {clearance}='uncertain'))",
+                'needs_review':f"{review} IN ('unreviewed','needs_review')"}[category]
+
+    def list_images(self, *, category=None, door_state=None, clearance=None, review_status=None, event_id=None, q=None, limit=48, offset=0):
         if type(limit) is not int or not 1 <= limit <= 200 or type(offset) is not int or not 0 <= offset <= 10_000_000:
             raise ValueError('Invalid pagination.')
         filters, values = [], []
+        if category:filters.append(self._category_expression(category))
         for field, value, choices in [('door_state',door_state,DOOR_STATES),('clearance',clearance,CLEARANCES),('review_status',review_status,REVIEW_STATUSES)]:
             if value:
                 if value not in choices:
@@ -394,7 +404,9 @@ class Catalog:
             events = self._db.execute('SELECT '+event+' AS event_id,COUNT(*) AS count FROM images i LEFT JOIN overlays o ON o.image_id=i.id GROUP BY '+event+' ORDER BY '+event).fetchall()
             stamp = self._db.execute('SELECT value FROM settings WHERE key=?', ('last_index_at',)).fetchone()
             return {'total_images': self._db.execute('SELECT COUNT(*) FROM images').fetchone()[0],
-                    'counts': counts, 'events': [dict(r) for r in events], 'last_index_at': stamp['value'] if stamp else None}
+                    'counts': counts,
+                    'categories':{category:self._db.execute('SELECT COUNT(*) FROM images i LEFT JOIN overlays o ON o.image_id=i.id WHERE '+self._category_expression(category)).fetchone()[0] for category in CATEGORIES},
+                    'events': [dict(r) for r in events], 'last_index_at': stamp['value'] if stamp else None}
 
     def media_path(self, image_id, *, thumbnail=False):
         if not ID_PATTERN.fullmatch(image_id) or self.get_image(image_id, detail=False) is None:

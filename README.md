@@ -76,6 +76,14 @@ Home-network review uses **http://192.168.1.54:8766/** from a phone on home Wi-F
 with the desktop awake. The launcher remembers `-Lan` mode; the review guide
 describes its scoped firewall exception and how to return to desktop-only access.
 
+The global **Images / Models / Training** menu includes category piles with live
+counts and one-click label corrections. Corrections save immediately and move
+out of a mismatching pile; **Undo last label** restores a mistaken change.
+**Training** queues a run using the latest saved reviews, or a change to the
+nightly Pacific schedule. Codex checks requests about every 15 minutes while the
+desktop and app are running. Queued work is distinct from running/completed work;
+only a verified qualifying candidate is deployed. See the [queue guide](ops/TRAINING_QUEUE.md).
+
 The LAN WebUI provides a live preview, motion-triggered or interval collection,
 manual snapshots, a gallery, ZIP exports, storage limits and Start/Stop controls.
 English status announcements and the speaker test run locally, without cloud

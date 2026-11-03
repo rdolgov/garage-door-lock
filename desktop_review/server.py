@@ -13,6 +13,7 @@ import threading
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from .catalog import Catalog, RevisionConflict, utc
+from .training_queue import TrainingQueue
 
 LOG = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent/'static'
@@ -47,6 +48,11 @@ class ReviewServer(ThreadingHTTPServer):
         self.project_hash = hashlib.sha256(self.project_root.as_posix().casefold().encode('utf-8')).hexdigest()
         self.csrf_token = secrets.token_urlsafe(32)
         super().__init__(address, Handler)
+        self.training_queue = TrainingQueue(catalog.data_dir)
+
+    def server_close(self):
+        super().server_close()
+        if hasattr(self,'training_queue'):self.training_queue.close()
 
     def client_allowed(self, address):
         client = ipaddress.ip_address(address)
@@ -124,7 +130,7 @@ class Handler(BaseHTTPRequestHandler):
         return values[0]
 
     def _image_filters(self, query):
-        allowed = {'door_state','clearance','review_status','event_id','q','limit','offset'}
+        allowed = {'category','door_state','clearance','review_status','event_id','q','limit','offset'}
         if set(query)-allowed:
             raise ValueError('Unknown image-list parameter.')
         values = {key: self._one(query,key) for key in allowed-{'limit','offset'}}
@@ -154,6 +160,8 @@ class Handler(BaseHTTPRequestHandler):
                             'port': self.server.server_port, 'time': utc(), **self.server.access()})
             elif path == '/api/summary':
                 self._json(self.server.summary())
+            elif path == '/api/training':
+                self._json(self.server.training_queue.status())
             elif path == '/api/images':
                 self._json(self.server.catalog.list_images(**self._image_filters(query)))
             elif path.startswith('/api/images/'):
@@ -204,7 +212,8 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 static = {'/': ('index.html','text/html; charset=utf-8'),
                           '/static/app.js': ('app.js','text/javascript; charset=utf-8'),
-                          '/static/style.css': ('style.css','text/css; charset=utf-8')}
+                          '/static/style.css': ('style.css','text/css; charset=utf-8'),
+                          '/static/workbench.css': ('workbench.css','text/css; charset=utf-8')}
                 if path not in static or not (STATIC/static[path][0]).is_file():
                     self._error('Not found.',404,'not_found')
                 else:
@@ -242,6 +251,11 @@ class Handler(BaseHTTPRequestHandler):
             match = re.fullmatch(r'/api/images/([a-f0-9]{64})/review',path)
             if match:
                 self._json({'item':self.server.catalog.review(match[1],payload)})
+            elif path == '/api/training/requests':
+                self._json({'job':self.server.training_queue.enqueue(payload)},202)
+            elif re.fullmatch(r'/api/training/requests/[a-f0-9]{32}/cancel',path):
+                if payload:raise ValueError('Cancel takes an empty object.')
+                self._json({'job':self.server.training_queue.cancel(path.split('/')[-2])})
             elif path == '/api/reindex':
                 if payload:
                     raise ValueError('Reindex takes an empty object.')

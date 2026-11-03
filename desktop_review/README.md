@@ -3,8 +3,23 @@
 This separate application runs on the Windows desktop at
 **http://127.0.0.1:8766/**. With home-network access enabled, your phone can use
 **http://192.168.1.54:8766/** on the same home Wi-Fi. It reads the desktop capture archive and training
-reports. It does not connect to the Pi, train models, deploy them, or control
-the garage door.
+reports. Its Training page queues requests for Codex; the web server itself does
+not run training or deployment commands and does not control the garage door.
+
+Use the global **Images / Models / Training** menu. In Images, choose **Open ·
+clear**, **Open · blocked**, **Closed**, **Unsure** or **Needs review** to browse
+that pile. The four **Move to** buttons under each thumbnail save with one click.
+The image leaves its old pile immediately after server confirmation, and counts
+update automatically. **Undo last label** restores the previous labels. Needs
+review is an overlapping workflow pile; Unsure includes unknown/transition views.
+
+In Training, **Queue training** requests a verified run with the latest saved
+labels at pickup. The daily time and enable switch queue schedule changes; the
+applied schedule stays visible separately until Codex applies them. Requests can
+be cancelled while queued. Codex checks about every 15 minutes while the desktop
+and app are running. Completed results state whether a model qualified for
+deployment; completion does not itself imply deployment. The page refreshes job
+status automatically. See [worker and queue details](../ops/TRAINING_QUEUE.md).
 
 Start it from the project directory:
 

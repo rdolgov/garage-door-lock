@@ -2,6 +2,10 @@
 
 This recurring task runs in the existing Codex chat at **02:00 America/Los_Angeles**.
 Its app automation ID is `improve-garage-detection-overnight`.
+Before any training work, follow `ops/TRAINING_QUEUE.md`: enqueue the scheduled
+retraining request, claim work serially, and publish checkpoints/results to the
+desktop Training page. Do not duplicate a running queue job. Pending schedule
+requests are applied using the official app automation tool.
 The desktop must be on with the app running. The Pi's separate systemd timer saves
 approximately one image per hour, including during Detection mode and after reboot.
 It does not depend on the desktop or play collection announcements.

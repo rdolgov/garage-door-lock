@@ -64,6 +64,16 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(self.catalog.get_image(self.second_id)['review_status'],'unreviewed')
         self.assertEqual(self.catalog.media_path(self.image_id).read_bytes(),self.fixture.first.read_bytes())
 
+    def test_category_moves_after_correction_and_restoration(self):
+        self.assertEqual(self.catalog.list_images(category='closed')['total'],1)
+        self.catalog.review(self.image_id,review_payload())
+        self.assertEqual(self.catalog.list_images(category='closed')['total'],0)
+        self.assertEqual(self.catalog.summary()['categories']['open_clear'],1)
+        self.catalog.review(self.image_id,{**review_payload(1),'door_state':'closed','clearance':'not_applicable'})
+        self.assertEqual(self.catalog.list_images(category='closed')['total'],1)
+        self.assertEqual(self.catalog.summary()['categories']['open_clear'],0)
+        with self.assertRaises(ValueError):self.catalog.list_images(category='anything')
+
     def test_newest_captured_images_first_with_added_time_fallback_and_pagination(self):
         self.assertEqual([r['id'] for r in self.catalog.list_images()['items']],
                          [self.second_id,self.image_id])

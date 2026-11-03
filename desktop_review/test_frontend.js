@@ -21,6 +21,51 @@ test("filters are escaped and pagination is included",()=>{
   assert.equal(url.searchParams.get("q"),"hatch & bicycle");assert.equal(url.searchParams.get("event_id"),"a/b ?");
   assert.equal(url.searchParams.get("offset"),"36");assert.equal(url.searchParams.get("door_state"),"open");
   assert.equal(url.searchParams.has("clearance"),false);
+  assert.equal(new URL(helpers.imageQuery({category:"open_clear"}),"http://localhost").searchParams.get("category"),"open_clear");
+});
+
+test("a correction moves between category piles with live counts and Undo",async()=>{
+  const page=browser();await flush();
+  await page.element("category-piles").children[4].fire("click");await flush();
+  assert.equal(page.element("image-grid").children.length,2);
+  await page.card(0).children[1].children[0].fire("click");await flush();
+  assert.equal(page.element("image-grid").children.length,1);
+  assert.equal(page.element("category-piles").children[1].textContent,"Open · clear · 1");
+  await page.element("category-piles").children[1].fire("click");await flush();
+  assert.equal(page.element("image-grid").children.length,1);
+  assert.equal(page.card(0).children[1].children[0].attributes["aria-pressed"],"true");
+  await page.element("undo-quick-review").fire("click");await flush();
+  assert.equal(page.element("image-grid").children.length,0);
+  assert.equal(page.element("category-piles").children[4].textContent,"Unsure · 2");
+});
+
+test("global Training navigation queues and cancels work without claiming it started",async()=>{
+  const page=browser();await flush();await page.element("training-tab").fire("click");await flush();
+  assert.equal(page.element("images-view").hidden,true);assert.equal(page.element("training-view").hidden,false);
+  assert.match(page.element("schedule-current").textContent,/02:00.*applied/);
+  await page.element("queue-training").fire("click");await flush();
+  assert.match(page.element("training-message").textContent,/queued.*not started/);
+  assert.equal(page.element("training-jobs").children.length,1);
+  await page.element("training-jobs").children[0].children[1].fire("click");await flush();
+  assert.match(page.element("training-jobs").children[0].children[0].children[1].textContent,/Cancelled/);
+  page.element("schedule-time").value="03:30";page.element("schedule-enabled").checked=false;
+  await page.element("schedule-time").fire("input");
+  await page.element("refresh-training").fire("click");await flush();
+  assert.equal(page.element("schedule-time").value,"03:30","Background status refresh must preserve an edited schedule");
+  await page.element("schedule-form").fire("submit",{preventDefault(){}});await flush();
+  assert.match(page.element("training-message").textContent,/Schedule change queued/);
+  assert.match(page.element("schedule-current").textContent,/02:00/);
+  assert.equal(page.element("schedule-time").value,"03:30");
+  assert.match(page.element("training-jobs").children.at(-1).children[0].children[0].textContent,/pause nightly training/);
+  await page.element("images-tab").fire("click");await flush();
+});
+
+test("a failed queue write is clearly unsaved and can be retried",async()=>{
+  const page=browser({failQueue:true});await flush();await page.element("training-tab").fire("click");await flush();
+  await page.element("queue-training").fire("click");await flush();
+  assert.match(page.element("training-message").textContent,/not saved.*Queue unavailable/);
+  assert.equal(page.element("queue-training").disabled,false);
+  await page.element("images-tab").fire("click");await flush();
 });
 
 test("component navigation resolves exact model identities without guessing stage names",()=>{
@@ -56,10 +101,10 @@ class Element {
   remove(){}
 }
 
-function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDetail=false,saveGate=null,detailGate=null,failSecond=false,recordCount=2,hideReviewed=false}={}){
+function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDetail=false,saveGate=null,detailGate=null,failSecond=false,recordCount=2,hideReviewed=false,failQueue=false}={}){
   const html=fs.readFileSync(path.join(ROOT,"static/index.html"),"utf8"),source=fs.readFileSync(path.join(ROOT,"static/app.js"),"utf8");
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
-  const elements=new Map(ids.map(id=>[id,new Element()])),calls=[],posts=[];
+  const elements=new Map(ids.map(id=>[id,new Element()])),calls=[],posts=[],jobs=[];
   elements.get("advance-after-label").checked=true;
   for(const [id,labels] of [["review-door",helpers.DOOR],["review-clearance",helpers.CLEARANCE],["review-status",helpers.REVIEW]])elements.get(id).options=Object.keys(labels).map(value=>({value,disabled:false}));
   const image={id:ID,filename:"frame.jpg",width:720,height:1280,door_state:"open",clearance:"uncertain",review_status:"unreviewed",notes:"",event_id:"hatch test",revision:1,provenance:[{source:"assistant",reason:"Check the raised hatch",confidence:"moderate"}]};
@@ -72,10 +117,18 @@ function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDet
   const document={getElementById:id=>{assert.ok(elements.has(id),"Unknown HTML id "+id);return elements.get(id);},createElement:tag=>new Element(tag),body:new Element("body"),addEventListener(name,fn){documentListeners.set(name,fn);}};
   const fetch=async(url,options={})=>{
     calls.push({url,options});
-    if(url==="/api/summary")return json({csrf_token:"local-token",total_images:2,counts:{review_status:{unreviewed:2}},events:[{event_id:"hatch test",count:2}]});
+    const inPile=(record,key)=>!key||key==="all"?true:key==="uncertain"?record.clearance==="uncertain":key==="closed"?record.door_state==="closed":key==="needs_review"?record.review_status!=="reviewed":record.door_state==="open"&&record.clearance===(key==="open_clear"?"clear":"blocked");
+    if(url==="/api/summary")return json({csrf_token:"local-token",total_images:records.length,categories:Object.fromEntries(["all","open_clear","open_blocked","closed","uncertain","needs_review"].map(key=>[key,records.filter(r=>inPile(r,key)).length])),counts:{review_status:{unreviewed:2}},events:[{event_id:"hatch test",count:2}]});
+    if(url==="/api/training")return json({jobs,schedule:{available:true,enabled:true,time:"02:00",cadence:"Daily"},last_checked:null});
+    if(url==="/api/training/requests"){
+      if(failQueue)return json({error:"Queue unavailable"},503);
+      const data=JSON.parse(options.body);assert.equal(options.headers["X-CSRF-Token"],"local-token");
+      jobs.push({id:"c".repeat(32),kind:data.kind,status:"queued",payload:data,updated_at:"2026-11-02T12:00:00Z"});return json({job:jobs.at(-1)},202);
+    }
+    if(url.endsWith("/cancel")){jobs[0].status="cancelled";return json({job:jobs[0]});}
     if(url.startsWith("/api/images?")){
       const query=new URLSearchParams(url.split("?")[1]),offset=Number(query.get("offset")||0),limit=Number(query.get("limit")||36);
-      const matching=hideReviewed?records.filter(record=>record.review_status!=="reviewed"):records;
+      const matching=records.filter(record=>(!hideReviewed || record.review_status!=="reviewed") && inPile(record,query.get("category")));
       return json({items:matching.slice(offset,offset+limit),total:matching.length,offset,limit});
     }
     const match=url.match(/^\/api\/images\/([a-f0-9]{64})(\/review)?$/);

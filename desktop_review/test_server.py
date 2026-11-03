@@ -76,6 +76,16 @@ class HTTPTests(unittest.TestCase):
             self.assertEqual(code,200);self.assertEqual(health['app'],'garage-desktop-review')
             self.assertEqual(len(health['project_hash']),64)
 
+    def test_training_queue_api_requires_csrf_and_never_executes_jobs(self):
+        self.assertEqual(self.request('/static/workbench.css')[0],200)
+        self.assertEqual(self.request('/api/training/requests',{'kind':'retrain'},token=False)[0],403)
+        code,result,_=self.request('/api/training/requests',{'kind':'retrain'})
+        self.assertEqual(code,202);job=result['job'];self.assertEqual(job['status'],'queued')
+        self.assertEqual(self.request('/api/training/requests',{'kind':'retrain','command':'bad'})[0],400)
+        self.assertEqual(self.request('/api/training')[1]['jobs'][0]['id'],job['id'])
+        self.assertEqual(self.request('/api/training/requests/'+job['id']+'/cancel',{})[0],200)
+        self.assertEqual(self.request('/api/training/requests/'+job['id']+'/cancel',{})[0],409)
+
     def test_model_case_adapter_cannot_serve_outside_workspace(self):
         with tempfile.TemporaryDirectory() as outside:
             image=Path(outside)/'private.jpg';image.write_bytes(jpeg('yellow'))

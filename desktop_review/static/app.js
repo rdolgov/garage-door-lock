@@ -18,7 +18,7 @@
   };
   function imageQuery(filters, offset=0, limit=36) {
     const query = new URLSearchParams({limit:String(limit),offset:String(offset)});
-    for (const key of ["door_state","clearance","review_status","event_id","q"]) {
+    for (const key of ["category","door_state","clearance","review_status","event_id","q"]) {
       const value=String(filters[key] ?? "").trim();if(value)query.set(key,value);
     }
     return "/api/images?"+query;
@@ -58,7 +58,16 @@
   const $=id=>document.getElementById(id);
   const state={summary:null,csrf:null,items:[],total:0,offset:0,requestedOffset:0,limit:36,imageSeq:0,detailSeq:0,
                selected:null,dirty:false,saving:false,detailLoading:false,modelsLoaded:false,modelSeq:0,modelCards:[],
-               savePromise:null,autosaveTimer:null,quickButtons:[],undo:null,closeRequested:false};
+               savePromise:null,autosaveTimer:null,quickButtons:[],undo:null,closeRequested:false,
+               category:"all",view:"images",trainingBusy:false,trainingLoading:false,trainingTimer:null};
+  const CATEGORIES={all:"All images",open_clear:"Open · clear",open_blocked:"Open · blocked",closed:"Closed",uncertain:"Unsure",needs_review:"Needs review"};
+  function inCategory(image,category){
+    if(category==="all")return true;
+    if(category==="closed")return image.door_state==="closed";
+    if(category==="needs_review")return ["unreviewed","needs_review"].includes(image.review_status);
+    if(category==="uncertain")return ["unknown","transition"].includes(image.door_state) || (image.door_state==="open" && image.clearance==="uncertain");
+    return image.door_state==="open" && image.clearance===(category==="open_clear"?"clear":"blocked");
+  }
   const element=(tag,text,classes)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(classes)node.className=classes;return node;};
   function badge(value,labels=DOOR){return element("span",labels[value] || humanize(value),"badge "+(Object.hasOwn(labels,value)?value:"neutral"));}
   function message(id,text,kind="") {const node=$(id);node.textContent=text || "";node.hidden=!text;if(kind)node.className="notice "+kind;}
@@ -80,7 +89,22 @@
     if(!state.csrf)return Promise.reject(new Error("Reconnect to the desktop server before saving changes."));
     return request(path,{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":state.csrf},body:JSON.stringify(payload)});
   };
-  function filters(){return{door_state:$("filter-door").value,clearance:$("filter-clearance").value,review_status:$("filter-review").value,event_id:$("filter-event").value,q:$("filter-search").value};}
+  function filters(){return{category:state.category==="all"?"":state.category,door_state:$("filter-door").value,clearance:$("filter-clearance").value,review_status:$("filter-review").value,event_id:$("filter-event").value,q:$("filter-search").value};}
+  function renderPiles(){
+    $("category-piles").replaceChildren();
+    for(const [key,label] of Object.entries(CATEGORIES)){
+      const button=element("button",label+" · "+number(state.summary?.categories?.[key] ?? (key==="all"?state.summary?.total_images:0)),"pile "+key);button.type="button";
+      button.setAttribute("aria-pressed",String(state.category===key));
+      button.addEventListener("click",()=>{state.category=key;for(const id of ["filter-door","filter-clearance","filter-review"])$(id).value="";renderPiles();loadImages();});
+      $("category-piles").append(button);
+    }
+  }
+  function applySavedToGrid(saved){
+    const index=state.items.findIndex(item=>item.id===saved.id);if(index<0)return;
+    const f=filters(),matches=inCategory(saved,state.category) && ["door_state","clearance","review_status"].every(key=>!f[key] || saved[key]===f[key]);
+    if(matches)state.items[index]=saved;else{state.items.splice(index,1);state.total=Math.max(0,state.total-1);}
+    renderImageGrid();
+  }
 
   async function loadSummary(){
     const summary=await request("/api/summary");state.summary=summary;state.csrf=summary.csrf_token;
@@ -94,6 +118,7 @@
     const selected=$("filter-event").value;$("filter-event").replaceChildren(element("option","All events"));$("filter-event").firstChild.value="";
     for(const item of summary.events || []){const option=element("option",(item.event_id || "Ungrouped")+" · "+number(item.count));option.value=item.event_id || "";$("filter-event").append(option);}
     $("filter-event").value=selected;
+    renderPiles();
     return summary;
   }
   function renderImageGrid(){
@@ -115,6 +140,7 @@
       for(const action of QUICK_LABELS){
         const button=element("button",action.label,"quick-label "+action.tone);button.type="button";
         button.setAttribute("aria-label",`Mark ${image.filename || "image"} as ${action.label}`);
+        button.setAttribute("aria-pressed",String(image.door_state===action.door_state && image.clearance===action.clearance));
         button.disabled=state.saving;button.addEventListener("click",()=>saveGridLabel(image,action));
         actions.append(button);state.quickButtons.push(button);
       }
@@ -169,9 +195,9 @@
       const before=await request("/api/images/"+record.id);
       if(before.revision!==record.revision)throw new Error("This image changed in another tab. Open or refresh it before labeling; nothing was overwritten.");
       const payload=reviewPayload(before,{...before,...action}),data=await post("/api/images/"+record.id+"/review",payload);
-      assertSaved(data.item,record.id);showUndo(before,data.item);
+      assertSaved(data.item,record.id);showUndo(before,data.item);applySavedToGrid(data.item);
       await Promise.allSettled([loadSummary(),loadImages(state.requestedOffset)]);
-      $("quick-save-status").textContent="Saved: "+action.label+" · "+record.filename;
+      $("quick-save-status").textContent="Saved: moved to "+action.label+" · "+record.filename;
     }catch(error){$("quick-save-status").textContent="Label not saved — try again.";message("global-error",error.message);}
     finally{state.saving=false;setEditorBusy(false);}
   }
@@ -183,6 +209,7 @@
       const data=await post("/api/images/"+undo.before.id+"/review",reviewPayload({...undo.before,revision:undo.revision},undo.before));
       assertSaved(data.item,undo.before.id);state.undo=null;$("undo-quick-review").hidden=true;$("detail-undo-review").hidden=true;
       if($("image-dialog").open && state.selected?.id===undo.before.id)populateDetail(data.item);
+      applySavedToGrid(data.item);
       await Promise.allSettled([loadSummary(),loadImages(state.requestedOffset)]);
       $("quick-save-status").textContent="Previous labels restored and saved.";
     }catch(error){$("quick-save-status").textContent="Undo not saved.";message($("image-dialog").open?"detail-error":"global-error",error.message);}
@@ -263,6 +290,7 @@
     state.savePromise=(async()=>{try{
       const data=await post("/api/images/"+id+"/review",payload),image=data.item;
       assertSaved(image,id);
+      applySavedToGrid(image);
       populateDetail({...state.selected,...image});$("save-status").textContent="Saved locally · revision "+image.revision;
       await Promise.allSettled([loadSummary(),loadImages(state.requestedOffset)]);
       return true;
@@ -391,16 +419,54 @@
     catch(error){if(sequence===state.modelSeq)message("global-error",error.message);}finally{if(sequence===state.modelSeq)$("model-loading").hidden=true;}
   }
   function selectTab(name){
-    const models=name==="models";$("images-view").hidden=models;$("models-view").hidden=!models;
-    for(const [id,active] of [["models-tab",models],["images-tab",!models]]){$(id).classList.toggle("active",active);if(active)$(id).setAttribute("aria-current","page");else $(id).removeAttribute("aria-current");}
-    if(models && !state.modelsLoaded)loadModels();
+    state.view=name;
+    for(const view of ["images","models","training"]){const active=name===view;$(view+"-view").hidden=!active;$(view+"-tab").classList.toggle("active",active);if(active)$(view+"-tab").setAttribute("aria-current","page");else $(view+"-tab").removeAttribute("aria-current");}
+    clearTimeout(state.trainingTimer);
+    if(name==="models" && !state.modelsLoaded)loadModels();
+    if(name==="training")loadTraining();
+  }
+
+  async function loadTraining(){
+    if(state.trainingLoading)return;state.trainingLoading=true;clearTimeout(state.trainingTimer);
+    try{
+      const data=await request("/api/training"),schedule=data.schedule || {};
+      $("schedule-current").textContent=schedule.available?(schedule.enabled?`${schedule.cadence} at ${schedule.time || "the configured time"} · Pacific · applied`:"Nightly training is paused · applied"):"Applied schedule is unavailable. Refresh after Codex reconnects.";
+      if(!state.scheduleDraft){$("schedule-time").value=schedule.time || "02:00";$("schedule-enabled").checked=!!schedule.enabled;}
+      $("training-worker").textContent="Codex checks about every 15 minutes while the desktop and app are running. Last check: "+(data.last_checked?date(data.last_checked):"not yet")+".";
+      $("training-jobs").replaceChildren();
+      if(!data.jobs?.length)$("training-jobs").append(element("p","No requests yet. Your saved corrections are ready for the next training run.","empty-state"));
+      for(const job of data.jobs || []){
+        const row=element("article",undefined,"training-job"),info=element("div");
+        info.append(element("strong",job.kind==="retrain"?"Train with latest reviews":`Schedule: ${job.payload.enabled?job.payload.time+" Pacific daily":"pause nightly training"}`),element("p",humanize(job.status)+(job.phase?" · "+humanize(job.phase):"")+" · "+date(job.updated_at),"muted"));
+        if(job.message)info.append(element("p",job.message));row.append(info);
+        if(job.status==="queued"){const cancel=element("button","Cancel","text-button");cancel.type="button";cancel.addEventListener("click",()=>trainingAction("/api/training/requests/"+job.id+"/cancel",{},"Request cancelled."));row.append(cancel);}
+        $("training-jobs").append(row);
+      }
+    }catch(error){message("training-message",error.message,"error");}
+    finally{state.trainingLoading=false;scheduleTrainingRefresh();}
+  }
+  function scheduleTrainingRefresh(){
+    clearTimeout(state.trainingTimer);if(state.view!=="training")return;
+    state.trainingTimer=setTimeout(()=>{if(!document.hidden)loadTraining();else scheduleTrainingRefresh();},5000);
+    state.trainingTimer.unref?.();
+  }
+  async function trainingAction(path,payload,success){
+    if(state.trainingBusy)return;state.trainingBusy=true;$("queue-training").disabled=true;$("queue-schedule").disabled=true;
+    try{await post(path,payload);message("training-message",success,"success");await loadTraining();}
+    catch(error){message("training-message","Request not saved: "+error.message,"error");}
+    finally{state.trainingBusy=false;$("queue-training").disabled=false;$("queue-schedule").disabled=false;}
   }
 
   $("images-tab").addEventListener("click",()=>selectTab("images"));$("models-tab").addEventListener("click",()=>selectTab("models"));
+  $("training-tab").addEventListener("click",()=>selectTab("training"));
+  $("refresh-training").addEventListener("click",loadTraining);
+  $("queue-training").addEventListener("click",()=>trainingAction("/api/training/requests",{kind:"retrain"},"Training queued for Codex. It has not started yet."));
+  for(const id of ["schedule-time","schedule-enabled"])for(const event of ["input","change"])$(id).addEventListener(event,()=>{state.scheduleDraft=true;});
+  $("schedule-form").addEventListener("submit",event=>{event.preventDefault();trainingAction("/api/training/requests",{kind:"schedule",time:$("schedule-time").value,enabled:$("schedule-enabled").checked},"Schedule change queued. The applied schedule stays in effect until Codex processes it.");});
   $("filter-form").addEventListener("submit",event=>{event.preventDefault();loadImages();});
-  for(const id of ["filter-door","filter-clearance","filter-review","filter-event"])$(id).addEventListener("change",()=>loadImages());
+  for(const id of ["filter-door","filter-clearance","filter-review","filter-event"])$(id).addEventListener("change",()=>{state.category="all";renderPiles();loadImages();});
   let searchTimer;$("filter-search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadImages(),250);});
-  $("clear-filters").addEventListener("click",()=>{for(const id of ["filter-door","filter-clearance","filter-review","filter-event","filter-search"])$(id).value="";loadImages();});
+  $("clear-filters").addEventListener("click",()=>{state.category="all";renderPiles();for(const id of ["filter-door","filter-clearance","filter-review","filter-event","filter-search"])$(id).value="";loadImages();});
   $("previous-page").addEventListener("click",()=>loadImages(Math.max(0,state.offset-state.limit)));
   $("next-page").addEventListener("click",()=>loadImages(state.offset+state.limit));
   $("review-door").addEventListener("change",()=>{enforceClearanceOptions();scheduleAutosave(0);});
