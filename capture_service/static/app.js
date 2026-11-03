@@ -8,7 +8,7 @@
     statusAttempt:null, recoveryTimer:null, lastStatusAt:0, lastPreviewAt:0, healthAt:0,
     connectionMessage:"", connectionKind:"initial", issueGeneration:0, recovering:true,
     gallery:[], galleryTotal:0, offset:0, galleryLoading:false, gallerySignature:"", galleryRequest:0,
-    selected:0, previewBusy:false, previewAttempt:null, previewUrl:null, previewLoaded:false, toastTimer:null, speakerBusy:false, voiceBusy:false, detectionAudioBusy:false};
+    selected:0, previewBusy:false, previewAttempt:null, previewLoaded:false, compatibleReads:false, toastTimer:null, speakerBusy:false, voiceBusy:false, detectionAudioBusy:false};
   const activeRequests = new Map();
   const eventNames = new Set(["request_failed","request_recovered","render_error","pageshow","visibility","online","offline","runtime_error","health_result"]);
   const diagnosticPaths = new Set(["/api/status","/api/frames","/preview.jpg","/preview-small.jpg","/api/health"]);
@@ -103,15 +103,44 @@
     $("toast").hidden = false;
     state.toastTimer = setTimeout(() => { $("toast").hidden = true; }, error ? 7000 : 3500);
   }
+  function requestBudget(controller, timeoutMs) {
+    let reject, timedOut=false;
+    const cancelled=new Promise((_,no)=>{reject=no;});
+    const cancel=()=>{const error=new Error(timedOut ? "Request deadline exceeded" : "Request cancelled");error.name="AbortError";reject(error);};
+    controller.signal.addEventListener("abort",cancel,{once:true});
+    const timer=setTimeout(()=>{timedOut=true;controller.abort();},timeoutMs);
+    if (controller.signal.aborted) cancel();
+    return {wait:operation=>Promise.race([operation,cancelled]),get timedOut(){return timedOut;},
+      close(){clearTimeout(timer);controller.signal.removeEventListener("abort",cancel);}};
+  }
+  function compatibleRead(path, controller, timeoutMs) {
+    return new Promise((resolve,reject)=>{
+      const xhr=new XMLHttpRequest();
+      const finish=(error,response)=>{
+        controller.signal.removeEventListener("abort",cancel);
+        xhr.onload=xhr.onerror=xhr.ontimeout=xhr.onabort=null;
+        error ? reject(error) : resolve(response);
+      };
+      const cancel=()=>{xhr.abort();const error=new Error("Request cancelled");error.name="AbortError";finish(error);};
+      xhr.open("GET",path,true);xhr.timeout=timeoutMs;
+      xhr.onload=()=>{const text=xhr.responseText;finish(null,{status:xhr.status,ok:xhr.status>=200&&xhr.status<300,text:async()=>text});};
+      xhr.onerror=()=>finish(new TypeError("Dashboard connection failed"));
+      xhr.ontimeout=()=>{const error=new Error("Request deadline exceeded");error.name="AbortError";finish(error);};
+      xhr.onabort=()=>{const error=new Error("Request cancelled");error.name="AbortError";finish(error);};
+      controller.signal.addEventListener("abort",cancel,{once:true});
+      if (controller.signal.aborted) cancel();else xhr.send();
+    });
+  }
   async function jsonRequest(path, options={}, {timeoutMs=15000,controller=new AbortController()}={}) {
     const serial=++requestSerial, startedAt=Date.now(), requestPath=path.split("?")[0];
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    const budget=requestBudget(controller,timeoutMs), read=!options.method || options.method === "GET";
+    const compatibility=read && state.compatibleReads && typeof XMLHttpRequest !== "undefined";
     let stage="fetch", status=null;
     activeRequests.set(serial,{controller,startedAt,get:!options.method || options.method === "GET"});
     try {
-      const response = await fetch(path, {...options, cache:"no-store", signal:controller.signal});
+      const response = await budget.wait(compatibility ? compatibleRead(path,controller,timeoutMs) : fetch(path, {...options, cache:"no-store", signal:controller.signal}));
       status=response.status;stage="body";
-      const text = await response.text();
+      const text = await budget.wait(response.text());
       stage="parse";
       let data;
       try { data = text ? JSON.parse(text) : {}; }
@@ -123,13 +152,15 @@
       }
       return data;
     } catch (error) {
-      const message=error.name === "AbortError" ? "The dashboard request timed out. Retrying…" :
+      // Only read operations change transport. A mutation is never retried.
+      if (read && !compatibility && (budget.timedOut || error instanceof TypeError && !controller.signal.aborted)) state.compatibleReads=true;
+      const message=error.name === "AbortError" ? (read ? "The dashboard request timed out. Retrying…" : "The request timed out. Refresh status before trying again; it may have completed.") :
         error instanceof TypeError ? "This browser cannot reach the dashboard. Retrying…" : error.message;
       const failure=new Error(message);
       failure.requestDetails={request:requestPath,stage,status,duration_ms:Date.now()-startedAt,
         name:error.name || "Error",message:stage === "fetch" || stage === "body" ? error.message : message};
       throw failure;
-    } finally { clearTimeout(timeout);activeRequests.delete(serial); }
+    } finally { budget.close();activeRequests.delete(serial); }
   }
   async function post(path, payload) {
     if (!state.status?.csrf_token) throw new Error("Waiting for the Pi connection. Please try again.");
@@ -326,7 +357,7 @@
     if (!connected) {
       $("preview-message").textContent = camera.error || "The camera is unavailable. Check its USB connection.";
       $("preview-placeholder").hidden = false;
-    } else if (state.previewLoaded) $("preview-placeholder").hidden = true;
+    } else if (state.previewLoaded && age(state.lastPreviewAt) < 6000) $("preview-placeholder").hidden = true;
     $("image-count").textContent = Number(capture.total_images || 0).toLocaleString();
     $("last-saved").textContent = capture.last_saved_at ? date(capture.last_saved_at, true) : "No images yet";
     $("last-saved").title = date(capture.last_saved_at);
@@ -465,22 +496,17 @@
     if (state.previewBusy || document.hidden || !state.ready) return;
     state.previewBusy = true;
     const controller = new AbortController();
-    const attempt={controller,timedOut:false}, serial=++requestSerial, startedAt=Date.now();
+    const attempt={controller}, serial=++requestSerial, startedAt=Date.now();
     state.previewAttempt=attempt;
     activeRequests.set(serial,{controller,startedAt,get:true});
-    let stage="fetch",status=null,next=null,promoted=false;
-    const timeout = setTimeout(() => { attempt.timedOut=true;controller.abort(); },4500);
+    const budget=requestBudget(controller,4500), loaded=new Image();
+    let promoted=false;
     try {
-      const response = await fetch(`/preview-small.jpg?t=${Date.now()}`,{cache:"no-store",signal:controller.signal});
-      status=response.status;stage="body";
-      if (!response.ok || !(response.headers.get("Content-Type")||"").startsWith("image/")) throw new Error("Preview is not ready");
-      const blob = await response.blob();
-      next = URL.createObjectURL(blob);
-      const loaded = new Image();
-      stage="render";
-      // Some embedded browsers leave Image.decode() pending indefinitely even
-      // after a valid JPEG loads. Native image events are the primary signal.
-      await new Promise((resolve,reject)=>{
+      // Native image loading avoids fetch body streams, blob URLs and decode()
+      // promises that have stalled in embedded browsers. Promote the same node
+      // after load so Cache-Control:no-store cannot trigger a second transfer.
+      loaded.id="preview-image";loaded.alt="Latest camera preview";loaded.decoding="async";
+      await budget.wait(new Promise((resolve,reject)=>{
         let settled=false;
         const finish=error=>{
           if (settled) return;settled=true;
@@ -488,7 +514,7 @@
           controller.signal.removeEventListener("abort",cancel);
           error ? reject(error) : resolve();
         };
-        const cancel=()=>{const error=new Error(attempt.timedOut ? "Camera preview exceeded its 4.5 second deadline" : "Camera preview cancelled after a browser connection change");error.name=attempt.timedOut ? "PreviewTimeout" : "PreviewCancelled";finish(error);};
+        const cancel=()=>{const error=new Error(budget.timedOut ? "Camera preview exceeded its 4.5 second deadline" : "Camera preview cancelled after a browser connection change");error.name=budget.timedOut ? "PreviewTimeout" : "PreviewCancelled";finish(error);};
         loaded.onload=()=>{
           if (loaded.naturalWidth > 0 && loaded.naturalHeight > 0) finish();
           else {const error=new Error("Camera preview loaded without image dimensions");error.name="PreviewLoadError";finish(error);}
@@ -496,36 +522,34 @@
         loaded.onerror=()=>{const error=new Error("Camera preview image could not be loaded");error.name="PreviewLoadError";finish(error);};
         controller.signal.addEventListener("abort",cancel,{once:true});
         if (controller.signal.aborted) cancel();
-        else loaded.src=next;
-      });
+        else loaded.src=`/preview-small.jpg?t=${Date.now()}`;
+      }));
       if (state.previewAttempt !== attempt || document.hidden || !state.ready) return;
       setPreviewAspect(loaded.naturalWidth, loaded.naturalHeight);
-      const old = state.previewUrl;
-      $("preview-image").src = next; $("preview-image").hidden = false;
-      state.previewUrl = next; state.previewLoaded = true;
+      $("preview-image").replaceWith(loaded);loaded.hidden=false;
+      state.previewLoaded = true;
       promoted=true;
       state.lastPreviewAt=Date.now();
-      if (old) URL.revokeObjectURL(old);
       $("preview-time").textContent = `Updated ${timeOnly.format(new Date())}`;
       if (state.status?.camera?.connected !== false) $("preview-placeholder").hidden = true;
     } catch (error) {
       if (controller.signal.aborted) {
-        error=new Error(attempt.timedOut ? "Camera preview exceeded its 4.5 second deadline" : "Camera preview cancelled after a browser connection change");
-        error.name=attempt.timedOut ? "PreviewTimeout" : "PreviewCancelled";
+        error=new Error(budget.timedOut ? "Camera preview exceeded its 4.5 second deadline" : "Camera preview cancelled after a browser connection change");
+        error.name=budget.timedOut ? "PreviewTimeout" : "PreviewCancelled";
       }
       if (error.name === "PreviewCancelled") {
-        recordEvent("request_failed",{request:"/preview-small.jpg",stage,status,duration_ms:Date.now()-startedAt,name:error.name,message:error.message});return;
+        recordEvent("request_failed",{request:"/preview-small.jpg",stage:"render",status:null,duration_ms:Date.now()-startedAt,name:error.name,message:error.message});return;
       }
       if (state.previewAttempt !== attempt || document.hidden) return;
-      // A missing image during camera warm-up is already explained by status.
-      if (status !== 503) recordEvent("request_failed",{request:"/preview-small.jpg",stage,status,duration_ms:Date.now()-startedAt,name:error.name,message:error.message});
+      if (state.status?.camera?.connected !== false) recordEvent("request_failed",{request:"/preview-small.jpg",stage:"render",status:null,duration_ms:Date.now()-startedAt,name:error.name,message:error.message});
       if (!state.previewLoaded) {
         $("preview-placeholder").hidden = false;
         $("preview-message").textContent = state.status?.camera?.error || "Waiting for the camera preview…";
       }
     } finally {
-      if (next && !promoted) URL.revokeObjectURL(next);
-      clearTimeout(timeout);activeRequests.delete(serial);
+      loaded.onload=loaded.onerror=null;
+      if (!promoted) loaded.removeAttribute("src");
+      budget.close();activeRequests.delete(serial);
       if (state.previewAttempt === attempt) { state.previewAttempt=null;state.previewBusy=false; }
     }
   }
@@ -654,6 +678,7 @@
   }
 
   $("settings-form").addEventListener("input",() => { state.dirty = true; updateControls(); });
+  $("reconnect-button").addEventListener("click",recoverRequests);
   $("mode").addEventListener("change",syncModeFields);
   $("settings-form").addEventListener("submit",event => { event.preventDefault(); const data = formSettings(); if (data) action("/api/settings",data,"Settings applied",true); });
   $("start-button").addEventListener("click",() => { const data = formSettings(); if (data) action("/api/start",data,"Collection started",true); });
@@ -692,8 +717,7 @@
   });
   window.addEventListener("pagehide",() => {
     clearTimeout(state.recoveryTimer);state.recoveryTimer=null;stopGetRequests();
-    if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
-    state.previewUrl=null;state.previewLoaded=false;
+    $("preview-image").removeAttribute("src");state.previewLoaded=false;
   });
   window.addEventListener("error",event => recordEvent("runtime_error",{stage:"render",name:event.error?.name || "Error",message:event.message || "Dashboard runtime error"}));
   window.addEventListener("unhandledrejection",event => recordEvent("runtime_error",{stage:"render",name:event.reason?.name || "UnhandledRejection",message:event.reason?.message || "Unhandled dashboard promise rejection"}));
@@ -702,6 +726,10 @@
   setInterval(refreshPreview,2000);
   setInterval(() => { if (!document.hidden) loadGallery(); },5000);
   setInterval(()=>{
+    if (!document.hidden && state.ready && state.previewLoaded && age(state.lastPreviewAt) > 6000) {
+      $("preview-placeholder").hidden=false;
+      $("preview-message").textContent="Camera preview is stale. Door status is updated separately; waiting for a fresh image.";
+    }
     if (!document.hidden && state.ready && age(state.lastStatusAt) > 6000) {
       recordEvent("request_failed",{request:"/api/status",stage:"fetch",name:"StatusStale",message:"No fresh dashboard status for six seconds"});
       // Expire the assessment without starving a slow but valid status GET.

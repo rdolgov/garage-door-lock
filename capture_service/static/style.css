@@ -82,3 +82,6 @@ dialog.portrait-dialog{width:min(620px,calc(100vw - 32px))}
   .detection-details{flex-direction:column;padding:14px 16px 16px;gap:13px}
   .detection-audio{width:auto}
 }
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.header-actions .button{min-height:36px;padding:8px 12px;font-size:12px}
+@media(max-width:540px){.page-header{flex-wrap:wrap;gap:14px}.header-actions{width:100%;justify-content:space-between}}

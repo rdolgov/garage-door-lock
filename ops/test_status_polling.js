@@ -97,10 +97,10 @@ test("diagnostics are bounded small batches without CSRF tokens in event payload
 
 test("preview uses small route and pauses while dashboard status is recovering",async()=>{
   const page=app({health:false});await page.show(fixture());await page.advance(3000);
-  assert.ok(page.fetches.some(item=>item.url.startsWith("/preview-small.jpg?t=")));assert.ok(!page.fetches.some(item=>item.url.startsWith("/preview.jpg")));
+  assert.ok(page.imageRequests.some(item=>item.url.startsWith("/preview-small.jpg?t=")));assert.ok(!page.fetches.some(item=>item.url.startsWith("/preview")));
   page.pendingStatus.reject(new TypeError("Status failed"));await flush();
-  const before=page.fetches.filter(item=>item.url.startsWith("/preview-small.jpg")).length;await page.advance(2000);
-  assert.equal(page.fetches.filter(item=>item.url.startsWith("/preview-small.jpg")).length,before);
+  const before=page.imageRequests.length;await page.advance(2000);
+  assert.equal(page.imageRequests.length,before);
 });
 
 test("native image load updates the preview even when decode would never settle",async()=>{
@@ -112,8 +112,8 @@ test("native image load updates the preview even when decode would never settle"
   const first=page.element("preview-image").src;
   await page.advance(2000);
   assert.notEqual(page.element("preview-image").src,first);
-  assert.equal(page.revokedUrls.filter(url=>url===first).length,1);
-  assert.ok(!page.revokedUrls.includes(page.element("preview-image").src));
+  assert.equal(page.createdUrls.length,0,"native preview must not allocate blob URLs");
+  assert.equal(page.element("preview-image"),page.images.at(-1),"promote the loaded node without a second image transfer");
 });
 
 function previewEvents(page){
@@ -121,13 +121,13 @@ function previewEvents(page){
   return [...queued,...page.telemetry.flatMap(item=>item.payload.events)].filter(item=>item.request==="/preview-small.jpg");
 }
 
-test("native image errors remain preview-only and retry releases abandoned URLs",async()=>{
+test("native image errors remain preview-only and retry cancels abandoned loads",async()=>{
   const page=app({imageLoad:"error"});await page.show(fixture());
   assert.doesNotMatch(page.element("preview-time").textContent,/Updated/);
   assert.equal(page.element("start-button").disabled,false);
   assert.equal(page.element("connection-error").hidden,true);
-  assert.ok(previewEvents(page).some(event=>event.name==="PreviewLoadError"&&event.stage==="render"&&event.status===200));
-  assert.deepEqual(page.revokedUrls,page.createdUrls);
+  assert.ok(previewEvents(page).some(event=>event.name==="PreviewLoadError"&&event.stage==="render"&&event.status===null));
+  assert.equal(page.images[0].src,"");
   page.setImageLoad(true);await page.advance(2000);
   assert.match(page.element("preview-time").textContent,/Updated/);
   assert.equal(page.element("start-button").disabled,false);
@@ -152,7 +152,7 @@ test("late native load after visibility abort cannot replace a newer preview",as
   page.setVisible(false);await flush();
   assert.equal(cancelledImage.onload,null);
   assert.equal(cancelledImage.onerror,null);
-  assert.equal(page.revokedUrls.filter(url=>url===cancelledImage.src).length,1);
+  assert.equal(cancelledImage.src,"");
   assert.ok(previewEvents(page).some(event=>event.name==="PreviewCancelled"));
   page.setImageLoad(true);page.setVisible(true);await page.advance(0);await page.show(fixture());
   const current=page.element("preview-image").src;
@@ -162,7 +162,7 @@ test("late native load after visibility abort cannot replace a newer preview",as
   assert.equal(page.element("connection-error").hidden,true);
   assert.ok(!page.revokedUrls.includes(current));
   page.fireWindow("pagehide");await flush();
-  assert.equal(page.revokedUrls.filter(url=>url===current).length,1);
+  assert.equal(page.element("preview-image").src,"");
 });
 
 test("completed control with pending status stays successful while a 503 status recovers",async()=>{
@@ -181,4 +181,47 @@ test("completed control with pending status stays successful while a 503 status 
   assert.equal(page.element("stop-button").disabled,false);
   assert.equal(page.element("run-state-text").textContent,"Collecting images");
   assert.equal(page.posts.length,1,"status retry must not repeat the successful mutation");
+});
+
+test("a body that ignores abort cannot wedge polling and a late body cannot overwrite fresh status",async()=>{
+  const page=app({ignoreAbort:true});await page.show(fixture());await page.advance(3000);
+  let finishBody;const body=new Promise(resolve=>{finishBody=resolve;});
+  page.pendingStatus.resolve(null,{text:body});await flush();await page.advance(8000);
+  assert.equal(page.element("start-button").disabled,true);
+  await page.advance(3000);
+  assert.ok(page.xhrRequests.some(xhr=>xhr.url==="/api/status"),"transport failure must switch subsequent reads to XHR");
+  await page.show(fixture(true));
+  finishBody(JSON.stringify(fixture(false)));await flush();
+  assert.equal(page.element("run-state-text").textContent,"Collecting images");
+  assert.equal(page.element("connection-error").hidden,true);
+});
+
+test("a fetch that ignores abort and a stalled compatibility read both release their deadlines",async()=>{
+  const page=app({ignoreAbort:true,health:false});await page.advance(11000);
+  assert.equal(page.requests.length,2);assert.ok(page.requests[0].aborted);
+  assert.ok(page.xhrRequests.some(xhr=>xhr.url==="/api/status"));
+  await page.advance(11000);assert.equal(page.requests.length,3);assert.ok(page.requests[1].aborted);
+  await page.show(fixture());assert.equal(page.element("connection-error").hidden,true);
+});
+
+test("a hung mutation releases controls without automatically repeating a possibly completed action",async()=>{
+  const page=app({controlHangs:true});await page.show(fixture());
+  page.element("start-button").fire("click");await flush();await page.advance(15000);
+  assert.equal(page.posts.length,1);assert.match(page.element("toast").textContent,/may have completed/);
+  await page.show(fixture(true));assert.equal(page.element("stop-button").disabled,false);assert.equal(page.posts.length,1);
+});
+
+test("manual reconnect preserves unsaved settings and never sends a control action",async()=>{
+  const page=app();await page.show(fixture());page.element("motion-threshold").value="7";page.element("settings-form").fire("input");
+  page.element("reconnect-button").fire("click");await page.advance(0);await page.show(fixture());
+  assert.equal(page.element("motion-threshold").value,"7");assert.equal(page.posts.length,0);assert.equal(page.element("connection-error").hidden,true);
+});
+
+test("stale previews are covered while fresh door status remains usable",async()=>{
+  const page=app();await page.show(fixture());page.setImageLoad(false);
+  await page.advance(3000);await page.show(fixture());await page.advance(3000);await page.show(fixture());await page.advance(1000);
+  assert.equal(page.element("preview-placeholder").hidden,false);assert.match(page.element("preview-message").textContent,/preview is stale/);
+  assert.equal(page.element("start-button").disabled,false);assert.equal(page.element("connection-error").hidden,true);
+  page.setImageLoad(true);await page.advance(1000);page.images.at(-1).onload?.();await flush();
+  assert.equal(page.element("preview-placeholder").hidden,true);
 });

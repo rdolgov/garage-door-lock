@@ -10,6 +10,9 @@ Open on your home network:
 - http://pi3-robot.local:8080/
 - http://192.168.1.47:8080/ (the Pi's current address)
 
+Use the numeric address if a browser cannot resolve `pi3-robot.local`. The Pi
+can remain online and continue detection while that browser's name lookup fails.
+
 Use the explicit **http://** link. Port 8080 serves HTTP on the home network;
 an HTTPS attempt on that port cannot complete a TLS connection.
 
@@ -27,11 +30,19 @@ cannot replace the newer state. Unsaved form values are retained during
 reconnection. After updating the service, refresh an already-open page once
 to load the new JavaScript.
 
+**Reconnect** restarts dashboard reads without changing the workspace mode,
+recording state, audio preferences or unsaved form values. All JSON operations
+have an application-level deadline as well as network cancellation. Even if a
+browser leaves `fetch()` or `response.text()` pending after abort, the dashboard
+releases that attempt and continues. A read transport failure selects
+XMLHttpRequest for subsequent GETs. Control POSTs are never automatically retried:
+a timeout may mean the server completed the action but its reply was lost.
+
 Foreground, online and `pageshow` events cancel obsolete reads, including pages
 restored from the browser's back/forward cache. The last assessment and preview
 are covered after six seconds without fresh status. This does not cancel a slow
 status request before its own eight-second deadline. Preview/gallery requests
-pause while status recovers, and image decoding has a cancellation deadline.
+pause while status recovers, and image loading has a cancellation deadline.
 Controls keep their existing longer deadline; recovery preserves unsaved settings.
 
 `/api/health` is independent of camera, capture, inference and disk status. A
@@ -40,9 +51,28 @@ status components are logged to the service journal. The browser distinguishes
 rendering errors, stale status and transport failures rather than labeling every
 failure as "Pi disconnected."
 
-The dashboard fetches `/preview-small.jpg` at most every two seconds. Its cached
+The dashboard loads `/preview-small.jpg` at most every two seconds. Its cached
 JPEG has a longest edge of 854 pixels at quality 80, with no crop. The original
 `/preview.jpg`, saved captures and inference frames remain full resolution.
+Preview uses a native image request instead of fetch/body streams, blob URLs or
+`Image.decode()`. The already-loaded image node is promoted directly, avoiding a
+second transfer of a no-store image. Failed/cancelled loads are discarded after
+4.5 seconds. A preview older than six seconds is covered independently of door
+status, so a stalled image cannot appear to be a current camera view.
+
+`ops/install_dashboard_update.py` deploys only these three static assets in an
+immutable clone of the current Pi release. It verifies unrelated source files,
+served asset hashes, model identity, settings, sessions and image hashes, with
+automatic release rollback if checks fail. It retains the existing Pi Python
+runtime, trained model, systemd unit and network configuration.
+
+The November 3, 2026 update passed 35 client regression tests, including ignored
+abort signals, hanging response bodies, late stale replies, XHR recovery,
+non-repeated control POSTs, unsaved settings and stale-image masking. The actual
+Pi passed 90 concurrent status/health/preview reads with no failures: median
+172 ms, p95 344 ms and maximum 625 ms. Browser review confirmed a fresh Closed
+assessment, updating native previews and successful Reconnect. These checks
+verify this update; they do not guarantee future network availability.
 
 Browser lifecycle/failure diagnostics keep at most 40 events locally and upload
 small CSRF-protected batches after reconnecting. On the Pi,

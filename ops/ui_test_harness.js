@@ -13,15 +13,16 @@ class Element {
   addEventListener(name,fn){this.listeners.set(name,fn);}
   fire(name,event={}){return this.listeners.get(name)?.(event);}
   setAttribute(name,value){this[name]=value;}removeAttribute(name){delete this[name];}
+  replaceWith(element){this.replaceNode?.(element);}
   closest(){return this;}replaceChildren(){this.children=[];}append(...items){this.children.push(...items);}prepend(item){this.children.unshift(item);}
   reportValidity(){return true;}
 }
-function app({ignoreAbort=false,health=true,preview=true,decode=true,imageLoad=true,stored=null,controlResponse=null}={}){
+function app({ignoreAbort=false,health=true,preview=true,decode=true,imageLoad=true,stored=null,controlResponse=null,controlHangs=false,xhr=true}={}){
   let now=1700000000000,nextId=0,active=0,maxActive=0;
   const timers=new Map(),elements=new Map(),events=new Map(),docEvents=new Map(),storage=new Map();
   if(stored)storage.set("garage-camera-client-events-v1",JSON.stringify(stored));
-  const requests=[],posts=[],telemetry=[],fetches=[],images=[],createdUrls=[],revokedUrls=[];
-  const element=id=>{assert.ok(identifiers.has(id),`Missing HTML element: ${id}`);if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
+  const requests=[],posts=[],telemetry=[],fetches=[],images=[],imageRequests=[],xhrRequests=[],createdUrls=[],revokedUrls=[];
+  const element=id=>{assert.ok(identifiers.has(id),`Missing HTML element: ${id}`);if(!elements.has(id)){const node=new Element();node.id=id;node.replaceNode=replacement=>{elements.set(id,replacement);replacement.replaceNode=node.replaceNode;};elements.set(id,node);}return elements.get(id);};
   const schedule=(fn,delay,interval=0)=>{const id=++nextId;timers.set(id,{fn,at:now+delay,interval});return id;};
   const response=(data,{status=200,text=null}={})=>({ok:status>=200&&status<300,status,text:async()=>text===null?JSON.stringify(data):text});
   const document={hidden:false,visibilityState:"visible",getElementById:element,createElement:()=>new Element(),addEventListener:(name,fn)=>docEvents.set(name,fn)};
@@ -29,10 +30,11 @@ function app({ignoreAbort=false,health=true,preview=true,decode=true,imageLoad=t
   class ClockDate extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
   class BlobURL extends URL{static createObjectURL(){const url="blob:fixture-"+(createdUrls.length+1);createdUrls.push(url);return url;}static revokeObjectURL(url){revokedUrls.push(url);}}
   let decodeCalls=0;
-  class FixtureImage{
-    constructor(){this.naturalWidth=480;this.naturalHeight=854;images.push(this);}
-    set src(value){this._src=value;if(imageLoad==="sync")this.onload?.();else if(imageLoad===true)Promise.resolve().then(()=>this.onload?.());else if(imageLoad==="error")Promise.resolve().then(()=>this.onerror?.());}
+  class FixtureImage extends Element{
+    constructor(){super();this.naturalWidth=480;this.naturalHeight=854;images.push(this);}
+    set src(value){this._src=value;imageRequests.push({image:this,url:value});if(!preview||imageLoad==="error")Promise.resolve().then(()=>this.onerror?.());else if(imageLoad==="sync")this.onload?.();else if(imageLoad===true)Promise.resolve().then(()=>this.onload?.());}
     get src(){return this._src;}
+    removeAttribute(name){if(name==="src")this._src="";else super.removeAttribute(name);}
     decode(){decodeCalls++;return decode?Promise.resolve():new Promise(()=>{});}
   }
   const context={console,Intl,Date:ClockDate,URL:BlobURL,Image:FixtureImage,AbortController,TypeError,TextEncoder,document,navigator,
@@ -52,14 +54,20 @@ function app({ignoreAbort=false,health=true,preview=true,decode=true,imageLoad=t
       if(options.method==="POST"){
         const entry={url,payload:JSON.parse(options.body),headers:options.headers};
         if(url==="/api/client-events")telemetry.push(entry);else posts.push(entry);
+        if(controlHangs && url!=="/api/client-events")return new Promise(()=>{});
         return Promise.resolve(response(url==="/api/client-events" ? {ok:true} : controlResponse || {ok:true}));
       }
       if(url.startsWith("/api/frames"))return Promise.resolve(response({items:[],total:0}));
       if(url.startsWith("/preview-small.jpg"))return preview?Promise.resolve({ok:true,status:200,headers:{get:()=>"image/jpeg"},blob:async()=>({})}):Promise.reject(new TypeError("Synthetic preview failure"));
       return Promise.reject(new Error("Unexpected URL "+url));
     }};
+  if(xhr)context.XMLHttpRequest=class {
+    open(method,url){this.url=url;this.method=method;this.controller=new AbortController();}
+    send(){xhrRequests.push(this);context.fetch(this.url,{method:this.method,signal:this.controller.signal}).then(async response=>{this.status=response.status;this.responseText=await response.text();this.onload?.();},()=>this.onerror?.());}
+    abort(){this.controller.abort();this.onabort?.();}
+  };
   vm.runInNewContext(source,context,{filename:"app.js"});
-  const page={element,requests,posts,telemetry,fetches,storage,navigator,images,createdUrls,revokedUrls,get decodeCalls(){return decodeCalls;},get maxActive(){return maxActive;},
+  const page={element,requests,posts,telemetry,fetches,storage,navigator,images,imageRequests,xhrRequests,createdUrls,revokedUrls,get decodeCalls(){return decodeCalls;},get maxActive(){return maxActive;},
     get pendingStatus(){return requests.find(request=>!request.settled&&!request.aborted);},
     setHealth:value=>{health=value;},
     setDecode:value=>{decode=value;},
