@@ -7,6 +7,12 @@ speaker to gather images and run an experimental fixed-view detection model.
 The software collects and exports training images and can switch to local
 detection. It does not operate GPIO or control the garage door.
 
+The latest [MobileNet hybrid update](capture_service/MOBILENET_V26.md) adds a
+fine-tuned MobileNetV3-Small encoder to open-door clearance, alongside detailed
+edge features and an independent edge veto. The door-position head remains
+unchanged after CNN door trials performed worse. The report records rejected
+experiments, actual Pi timing, fitting overlap and remaining limitations.
+
 The original clearance model failed verification. Its replacement uses
 higher-resolution local features and newly trained weights for the hatch,
 doorway and floor. It passed replay of the historical 100-obstacle bank, while still

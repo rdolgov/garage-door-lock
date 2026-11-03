@@ -251,6 +251,11 @@ the smoke test downloaded one local ZIP to verify export integrity.
 
 ## Detection mode and local training
 
+The [MobileNet hybrid release](MOBILENET_V26.md) documents the current optional CNN
+clearance backend and its isolated ONNX Runtime installation. Door position is
+still evaluated first; Closed and unconfirmed door views skip CNN inference.
+Older training recipes below are retained for reproducibility.
+
 The failed original model was replaced after [further spatial retraining](RETRAINING_V5.md).
 The [current two-model pipeline](DOOR_FIRST.md) evaluates door position first;
 closed or uncertain doors skip clearance entirely. The WebUI shows each stage.

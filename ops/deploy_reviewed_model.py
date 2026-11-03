@@ -197,6 +197,8 @@ def main():
         print('Connecting with saved SSH host verification.', flush=True)
         remote = Remote(args.host,args.username)
         before = remote.python(INVENTORY)
+        if manifest.get('allow_preexisting_door_unknown') and before['active_model_sha256']!=manifest.get('baseline_model_sha256'):
+            raise RuntimeError('The live baseline differs from the audited door-abstention comparison.')
         (evidence/'baseline.json').write_text(json.dumps(before,indent=2),encoding='utf-8')
         if before['service_active'] != 'active' or before['service_enabled'] != 'enabled':
             raise RuntimeError('Existing capture service must be active and boot-enabled before model deployment.')
@@ -227,9 +229,11 @@ def main():
         print(f'Dry-running {len(mapped)} reviewed cases on the Pi before installation.', flush=True)
         replay_error = None
         try:
-            remote.run(['/usr/bin/python3',str(job/'replay_composite_candidate.py'),'--source-dir','/opt/garage-capture/current',
+            replay_arguments=['/usr/bin/python3',str(job/'replay_composite_candidate.py'),'--source-dir','/opt/garage-capture/current',
                         '--model',str(job/'candidate.json'),'--manifest',str(job/'replay-manifest.json'),
-                        '--output',str(job/'pi-replay.json')],timeout=600)
+                        '--output',str(job/'pi-replay.json')]
+            if manifest.get('allow_preexisting_door_unknown'):replay_arguments.extend(['--baseline-model',str(job/'previous-model.json')])
+            remote.run(replay_arguments,timeout=600)
         except RuntimeError as exc:
             replay_error = exc
         replay_file = evidence/'pi-replay.json'; remote.sftp.get(str(job/'pi-replay.json'),str(replay_file))

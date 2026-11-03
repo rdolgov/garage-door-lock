@@ -27,18 +27,35 @@ class Collection:
     def stop(self): pass
 
 
+def unchanged_unconfirmed_door(result, baseline):
+    """Preserve a baseline door abstention, never conceal a clearance failure."""
+    return all(row.get('state')=='unknown' and row.get('door_state')=='unknown'
+               and row.get('pipeline_stage')=='door_position' and row.get('clearance_evaluated') is False
+               and row.get('error')=='Door position could not be confirmed.'
+               and row.get('can_close') is None for row in (result,baseline))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source-dir', type=Path, required=True)
     parser.add_argument('--model', type=Path, required=True)
     parser.add_argument('--manifest', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--baseline-model',type=Path)
     args = parser.parse_args()
     sys.path.insert(0, str(args.source_dir.resolve()))
     from classifier import LinearSceneClassifier
     from detection import DetectionManager
     model = LinearSceneClassifier.load(args.model)
     manifest = json.loads(args.manifest.read_text())
+    baseline=None
+    if manifest.get('allow_preexisting_door_unknown'):
+        if args.baseline_model is None or hashlib.sha256(args.baseline_model.read_bytes()).hexdigest()!=manifest.get('baseline_model_sha256'):
+            raise ValueError('Door-abstention comparison requires the verified active baseline.')
+        baseline=LinearSceneClassifier.load(args.baseline_model)
+        candidate_payload=json.loads(args.model.read_bytes());baseline_payload=json.loads(args.baseline_model.read_bytes())
+        if candidate_payload.get('door_model')!=baseline_payload.get('door_model'):
+            raise ValueError('This compatibility allowance requires the unchanged door head.')
     records, latencies = [], []
     manager, clock = Collection(), [1000.]
     with tempfile.TemporaryDirectory(prefix='garage-candidate-replay-') as temporary:
@@ -61,12 +78,14 @@ def main():
                     detector._observe_once()
                     latencies.append((time.perf_counter()-started)*1000)
                 result = detector.status()
+                previous=baseline.predict(data,rotation_degrees=90) if baseline else {}
                 score = result['probabilities'].get('open_blocked')
                 records.append({**item, 'state': result['state'], 'can_close': result['can_close'],
                                 'raw_state': result['raw_model_state'], 'blocked_score': score,
                                 'door_state': result['door_state'], 'decision_basis': result['decision_basis'],
                                 'inference_ms': result['inference_ms'],
                                 'clearance_evaluated': result.get('clearance_evaluated'),
+                                'unchanged_unconfirmed_door':unchanged_unconfirmed_door(result,previous),
                                 'matches_desktop_policy': result['state'] == item['desktop_state'],
                                 'score_difference': abs(score-item['desktop_score']) if score is not None else None})
         finally:
@@ -74,7 +93,8 @@ def main():
     blocked = [r for r in records if r['expected'] == 'open_blocked']
     clear = [r for r in records if r['expected'] == 'open_clear']
     closed = [r for r in records if r['expected'] == 'closed']
-    checks = {'all_obstacles_warned': all(r['state'] == 'open_blocked' for r in blocked),
+    obstacle_key='obstacles_warned_or_unchanged_door_abstention' if baseline else 'all_obstacles_warned'
+    checks = {obstacle_key: all(r['state'] == 'open_blocked' or (baseline and r['unchanged_unconfirmed_door']) for r in blocked),
               'no_obstacle_clear_permission': all(r['can_close'] is not True for r in blocked),
               'closed_silent_state': all(r['state'] == 'closed' for r in closed),
               'clear_scene_acceptance_not_always_warning': sum(r['state'] == 'open_clear' for r in clear) >= len(clear)//2}
@@ -83,6 +103,8 @@ def main():
               'checks': checks, 'all_checks_passed': all(checks.values()), 'count': len(records),
               'confusion': dict(Counter(r['expected']+' -> '+r['state'] for r in records)),
               'desktop_policy_matches': sum(r['matches_desktop_policy'] for r in records),
+              'blocked_warned':sum(r['state']=='open_blocked' for r in blocked),
+              'blocked_unchanged_door_unknown':sum(r['unchanged_unconfirmed_door'] for r in blocked),
               'maximum_score_difference': max((r['score_difference'] or 0. for r in records), default=0.),
               'median_ms_by_expected_state': {expected: statistics.median(r['inference_ms'] for r in records if r['expected'] == expected)
                   for expected in sorted({r['expected'] for r in records})},

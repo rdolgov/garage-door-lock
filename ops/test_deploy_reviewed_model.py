@@ -9,6 +9,16 @@ from ops.deploy_reviewed_model import assessment_healthy,preservation_checks,rep
 
 
 class DeploymentGateTests(unittest.TestCase):
+    def test_existing_door_abstention_cannot_hide_new_or_clearance_failures(self):
+        from ops.replay_composite_candidate import unchanged_unconfirmed_door
+        row={'state':'unknown','can_close':None,'door_state':'unknown','pipeline_stage':'door_position',
+             'clearance_evaluated':False,'error':'Door position could not be confirmed.'}
+        self.assertTrue(unchanged_unconfirmed_door(row,row))
+        for changed in ({'state':'open_clear','can_close':True},{'state':'closed'},{'door_state':'open'},
+                        {'pipeline_stage':'clearance','clearance_evaluated':True},{'error':'Inference failed.'}):
+            self.assertFalse(unchanged_unconfirmed_door({**row,**changed},row))
+            self.assertFalse(unchanged_unconfirmed_door(row,{**row,**changed}))
+
     def test_valid_abstention_is_healthy_without_granting_permission(self):
         from copy import deepcopy
         status={'detection':{'state':'unknown','can_close':None,'door_state':'unknown',

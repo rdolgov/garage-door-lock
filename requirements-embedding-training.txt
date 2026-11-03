@@ -1,4 +1,5 @@
-# Optional desktop comparison experiment only; no Pi runtime dependency.
+# Desktop MobileNet training/export environment; never install this on the Pi.
+# The Pi uses isolated ONNX Runtime 1.22.1 with its existing NumPy/Pillow.
 # Use an isolated environment. CPU wheels come from the official PyTorch index.
 --extra-index-url https://download.pytorch.org/whl/cpu
 numpy==2.5.4

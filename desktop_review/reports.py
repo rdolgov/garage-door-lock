@@ -12,8 +12,30 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
-    'door-first-recent-v24': ('Night snapshots · false-warning correction', 'Two-stage pipeline', 'candidate', 'Three new user-confirmed Clear night snapshots with tail lights on/off. A 128-tree clearance refit preserves obstacle and sequence checks; broad lighting stress limits are documented.'),
-    'clearance-recent-v24-calibrated': ('Clearance · new night snapshots', 'Clearance component', 'candidate_component', '115 real Open sources, 128 trees, depth 24 and a 0.03 boundary selected using paired held-event checks. No added held-event original obstacle misses.'),
+    'door-first-mobilenet-v26': ('MobileNet hybrid · reviewed release', 'Two-stage pipeline', 'candidate', 'Retains the verified door-position head. Open-door clearance combines MobileNetV3-Small, detailed edges and a separate edge veto. Final replay includes fitting data; inspect the remaining Unknown cases and lighting false warnings.'),
+    'mobilenet-clearance-fusion-v26-guarded': ('MobileNet + edges · guarded clearance', 'Clearance component', 'candidate_component', 'CNN spatial features plus HOG and 128 ExtraTrees, with an independent edge veto. Refitted on 139 reviewed open-door sources after event-separated recipe comparison.'),
+    'clearance-edge-v26': ('Independent edge veto · reviewed refit', 'Clearance guard', 'candidate_component', 'Can withdraw Clear when edge evidence indicates an obstacle. It cannot grant Clear on its own.'),
+    'mobilenet-clearance-fusion-v26-refit': ('MobileNet fusion · before final guard', 'Clearance experiment', 'superseded', 'Intermediate refit. Its automatic cutoff was replaced by the frozen prototype boundary and independent edge veto.'),
+    'mobilenet-clearance-fusion-v25-guarded': ('MobileNet hybrid · event-separated prototype', 'Clearance experiment', 'superseded', 'Recipe comparison against an edge-only forest fitted to the same 82 originals. Retains 22/24 event-held Clear views and warns on all 15 conditional obstacle views; these events are consumed development evidence.'),
+    'mobilenet-clearance-fusion-v25-calibrated': ('MobileNet fusion · missing edge veto', 'Clearance experiment', 'rejected', 'Calibration preserved clear-scene coverage, but four consumed obstacle-bank cases were missed. Never installed.'),
+    'mobilenet-clearance-fusion-v25': ('MobileNet fusion · overly narrow boundary', 'Clearance experiment', 'rejected', 'Initial automatic cutoff rejected all calibration Clear scenes. Superseded before deployment.'),
+    'mobilenet-clearance-v25-a': ('MobileNet classifier · two detail views', 'Clearance experiment', 'rejected', 'Missed small obstacles and partly closing-door views. Never installed.'),
+    'mobilenet-clearance-v25-b': ('MobileNet classifier · lower-rate trial', 'Clearance experiment', 'rejected', 'Did not improve obstacle coverage enough to qualify. Never installed.'),
+    'mobilenet-clearance-v25-c': ('MobileNet classifier · spatial context', 'Encoder source / rejected classifier', 'rejected', 'The standalone classifier missed obstacles. Its fine-tuned spatial encoder is reused by the guarded hybrid; the classifier itself is not deployed.'),
+    'mobilenet-clearance-v25-d2': ('MobileNet classifier · auxiliary negatives', 'Clearance experiment', 'rejected', 'Accepted only 1/10 calibration Clear views and still missed consumed obstacle cases. Never installed.'),
+    'mobilenet-door-v25-a': ('CNN door position · top crop', 'Door-position experiment', 'rejected', 'Admitted a false Closed and a transitional Clear view. The existing door head was retained.'),
+    'mobilenet-door-v25-b': ('CNN door position · fine-tuned trial', 'Door-position experiment', 'rejected', 'Did not outperform the existing door-position head. Never installed.'),
+    'mobilenet-door-v25-c': ('CNN door position · full-height context', 'Door-position experiment', 'rejected', 'Strict gating rejected many known Closed views; transitional decisions remained unsuitable. Never installed.'),
+    'door-first-fair-v25': ('Paired edge-only baseline · 82 sources', 'Comparison baseline', 'superseded', 'Edge-only recipe fitted on the same events as the hybrid prototype; supports a matched-data comparison.'),
+    'door-first-mobilenet-v25': ('Two-CNN pipeline · initial trial', 'Two-stage experiment', 'rejected', 'Door and clearance regressions prevented installation.'),
+    'door-first-mobilenet-v25-c': ('CNN clearance · context trial pipeline', 'Two-stage experiment', 'rejected', 'Standalone context classifier missed small obstacle cases; never installed.'),
+    'door-first-mobilenet-v25-d': ('CNN clearance · auxiliary-negative pipeline', 'Two-stage experiment', 'rejected', 'Insufficient Clear coverage and obstacle regressions; never installed.'),
+    'door-first-mobilenet-fusion-v25': ('Fusion pipeline · before edge veto', 'Two-stage experiment', 'rejected', 'Four consumed bank obstacles were missed; never installed.'),
+    'door-first-mobilenet-fusion-v25-guarded': ('Guarded fusion pipeline · prototype', 'Two-stage experiment', 'superseded', 'Matched-event recipe used for v26 final refit, not a separate live deployment.'),
+    'mobilenet-clearance-v25-d': ('MobileNet training · interrupted before fit', 'Failed experiment', 'failed', 'Missing import stopped this run before fitting; fixed and rerun as D2.'),
+    'door-fair-v25': ('Door refit · failed quality probes', 'Door-position experiment', 'rejected', 'Uniform-image probes failed. Never installed.'),
+    'door-first-recent-v24': ('Night snapshots · false-warning correction', 'Previous pipeline', 'superseded', 'Previous deployment before the MobileNet hybrid. Three Clear night snapshots were incorporated; its clearance head predates some later Blocked corrections.'),
+    'clearance-recent-v24-calibrated': ('Clearance · new night snapshots', 'Previous clearance component', 'superseded', '115 real Open sources, 128 trees and depth 24. Replaced by the guarded MobileNet hybrid using the newer reviewed labels.'),
     'clearance-recent-v22-deep128d24': ('Night refit · automatic cutoff', 'Clearance experiment', 'superseded', 'Fitting candidate before paired calibration. The 0.03 calibrated version retains baseline held-event Clear coverage.'),
     'door-first-recent-v22': ('Night refit · depth 18 trial', 'Two-stage experiment', 'superseded', 'Fixed the three original snapshots but covered fewer lighting stress views than the selected 128-tree candidate.'),
     'door-first-recent-v23': ('Night refit · deeper 80-tree trial', 'Two-stage experiment', 'superseded', 'Fixed originals and preserved critical checks; selected candidate has fewer lighting-grid warnings and fewer transformed CV misses.'),
@@ -96,7 +118,7 @@ def _read(path):
 def _small(value, depth=0):
     if depth > 7: return '[nested details omitted]'
     if isinstance(value, dict):
-        return {str(k): _small(v, depth+1) for k,v in value.items() if k not in ARRAY_KEYS and k not in ('predictions', 'results')}
+        return {str(k): _small(v, depth+1) for k,v in value.items() if k not in ARRAY_KEYS and k not in ('predictions', 'results','onnx_base64')}
     if isinstance(value, list):
         return [_small(v, depth+1) for v in value[:60]] + ([f'{len(value)-60} more entries'] if len(value)>60 else [])
     if isinstance(value, float) and not math.isfinite(value): return None

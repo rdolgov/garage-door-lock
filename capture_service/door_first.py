@@ -38,9 +38,13 @@ class DoorFirstClassifier:
             raise ValueError('Disabled clearance requires an explanation.')
         result.clearance_disabled_reason = reason.strip() if not result.clearance_enabled else None
         door = payload.get('door_model')
-        if not isinstance(door, dict) or door.get('feature_schema') != 'door-roi-graynorm10x15-gradients-v2':
+        if not isinstance(door, dict):
             raise ValueError('Door-first mode requires the independent normalized door-position model.')
-        from door_state_v2 import DoorStateClassifier
+        if door.get('feature_schema') == 'door-roi-graynorm10x15-gradients-v2':
+            from door_state_v2 import DoorStateClassifier
+        elif door.get('feature_schema') in ('mobilenetv3small-door-roi-v1','mobilenetv3small-door-height-v1'):
+            from mobilenet_head import MobileNetHead as DoorStateClassifier
+        else:raise ValueError('Unsupported door-position model features.')
         result.door_model = DoorStateClassifier.from_dict(door)
         clearance = payload.get('clearance_model')
         if not isinstance(clearance, dict):
@@ -52,6 +56,12 @@ class DoorFirstClassifier:
         elif schema == 'clear-scene-spatial-rbf-v1':
             from clear_scene import ClearSceneClassifier as ClearModel
             result.clear_only = True
+        elif schema in ('mobilenetv3small-clearance-rois-v1','mobilenetv3small-clearance-context-rois-v1'):
+            from mobilenet_head import MobileNetHead as ClearModel
+            result.clear_only = False
+        elif schema == 'mobilenetv3small-hog-fusion-v1':
+            from mobilenet_fusion import MobileNetFusion as ClearModel
+            result.clear_only = False
         else:
             raise ValueError('Unsupported door-first clearance model features.')
         try:

@@ -73,6 +73,16 @@ coverage gap rather than refitting clearance on pseudo-labels or duplicates.
 
 ## 3. Train on the desktop
 
+The current MobileNet hybrid recipe is documented in
+`capture_service/MOBILENET_V26.md`. Read the live deployment identity first.
+Do not silently replace a hybrid clearance component with the older edge-only
+recipe below. For hybrid updates, retain or explicitly retrain its encoder, fit
+the fusion forest with `tools/train_mobilenet_fusion.py`, and compose the
+independent veto with `tools/add_mobilenet_veto.py`. Use fresh frozen manifests,
+an isolated desktop ML environment and Pi-compatible preprocessing. Record which
+sources trained the encoder, forest and veto separately. A final all-source refit
+does not preserve the original event holdout; describe it as fitting regression.
+
 Use the Pi-matched preprocessing profile and a fresh output directory:
 
 ```powershell
@@ -105,7 +115,7 @@ on obstacles in held-event/later-event checks. Replaying fitting images perfectl
 does not establish reliability. Do not relax thresholds to conceal a regression.
 
 When new reviews change the dataset, do not compare two old CV summaries with
-different folds. Use `ops/compare_clearance_event_folds.py` with the candidate's
+different folds. For an edge-only candidate, use `ops/compare_clearance_event_folds.py` with the candidate's
 frozen manifest/cache/report and the active clearance component. It refits the
 accepted recipe from its original verified cache, excluding the same current
 events as the candidate. Current event names apply to all older derivatives,
@@ -115,6 +125,15 @@ IDs as well as totals; swapping which obstacle is missed is still a regression.
 cutoff that adds no held-event obstacle misses and does not reduce held-event
 Clear coverage. It verifies model/report/baseline/manifest hashes. This remains
 consumed development calibration and does not approve deployment by itself.
+
+The older fold helper cannot refit a CNN/hybrid baseline. For a hybrid candidate,
+use identical event partitions and source exclusions for both encoder and forest
+recipes; compare conditional clearance and the complete gated pipeline separately.
+`tools/audit_mobilenet.py` performs common lighting/bank/original comparisons.
+`ops/audit_mobilenet_release.py` is the v26 release auditor; its required paired
+comparison and sequence inputs must describe the candidate recipe, never stale
+evidence from a different dataset/model. Preserve hash provenance throughout.
+Do not use final fitting replay alone to justify another model deployment.
 
 Run `ops/audit_reviewed_models.py` for current human reviews, all reviewed images,
 closed/transition cases and the consumed obstacle banks. Preserve zero missed
@@ -143,6 +162,11 @@ audit with candidate/image hashes and all required checks, including held-event
 non-regression. Use `ops/deploy_reviewed_model.py` for strict Pi replay and atomic
 model-only installation with automatic rollback. That helper rejects failed
 release audits and mismatched data. Do not connect GPIO or operate the garage door.
+For the unchanged v19 door head, v26 records seven existing partly closing-door
+Unknown outcomes under Open/blocked review labels. Never rewrite their labels or
+count them as Blocked warnings. The narrow compatibility allowance requires the
+actual active baseline hash and an identical door payload on actual Pi replay;
+it cannot excuse a new Unknown, clearance failure, false Closed or false Clear.
 
 Preserve mode, camera orientation, capture settings, audio preference, original
 images, current service unit/tuning and boot behavior. Never play speaker tests

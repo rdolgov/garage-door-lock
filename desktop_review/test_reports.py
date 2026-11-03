@@ -27,6 +27,17 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(model['training']['fit_clear'],14)
         self.assertEqual(len(list_models(self.root)['items']),1)
 
+    def test_cnn_reports_hide_embedded_runtime_model_bytes(self):
+        (self.folder/'report.json').write_text(json.dumps({'training':{
+            'architecture':'MobileNetV3-Small',
+            'encoder':{'onnx_base64':'private-model-bytes','onnx_sha256':'public-digest',
+                       'trees':[{'weights':[1234567.1234]}]}}}))
+        detail=get_model(self.root,'clear-scene-v2')
+        serialized=json.dumps(detail)
+        self.assertNotIn('private-model-bytes',serialized)
+        self.assertNotIn('1234567.1234',serialized)
+        self.assertEqual(detail['training']['encoder']['onnx_sha256'],'public-digest')
+
     def test_model_index_skips_case_processing_without_poisoning_detail_cache(self):
         (self.folder/'report.json').write_text(json.dumps({'evaluations':{'sample':{
             'predictions':[{'id':'case','expected':'open_clear','state':'open_clear'}]}}}))
