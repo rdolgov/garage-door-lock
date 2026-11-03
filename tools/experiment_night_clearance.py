@@ -29,6 +29,13 @@ def model_for(trees, depth):
         max_features=.25 if trees==80 else .5,n_jobs=4,random_state=17)
 
 
+def obstacle_cost_weights(weights, labels, blocked_cost):
+    """Apply a fitting loss cost after event/class balancing, never at inference."""
+    if not np.isfinite(blocked_cost) or blocked_cost < 1:
+        raise ValueError('Blocked training cost must be finite and at least one.')
+    return weights*np.where(labels==1,blocked_cost,1.)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest',type=Path,required=True)
@@ -36,7 +43,10 @@ def main():
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--trees',type=int,choices=(80,128),required=True)
     parser.add_argument('--depth',type=int,default=18)
+    parser.add_argument('--blocked-cost',type=float,default=1.,help='Training-only obstacle loss multiplier after event/class balancing; does not change runtime thresholds.')
     args=parser.parse_args(); started=time.monotonic()
+    if not np.isfinite(args.blocked_cost) or args.blocked_cost < 1:
+        parser.error('--blocked-cost must be finite and at least one.')
     if PIL.__version__!='10.2.0':raise ValueError('Use the Pi-compatible Pillow10.2.0 profile.')
     if (args.output/'refit-all-model.json').exists():raise ValueError('Preserve existing experiments; choose a new output directory.')
     raw=args.manifest.read_bytes(); document=json.loads(raw); rows=reviewed_open_rows(document)
@@ -62,16 +72,18 @@ def main():
         fit_mask=np.isin(source_indices,train);test=np.isin(source_indices,valid)&evaluate
         mean=x[fit_mask].mean(0);scale=np.maximum(x[fit_mask].std(0),.05)
         weights=event_class_weights([p for p,used in zip(provenance,fit_mask) if used],base_weights[fit_mask])
+        weights=obstacle_cost_weights(weights,y[fit_mask],args.blocked_cost)
         model=model_for(args.trees,args.depth).fit((x[fit_mask]-mean)/scale,y[fit_mask],sample_weight=weights)
         scores[test]=model.predict_proba((x[test]-mean)/scale)[:,1]
         fold_info.append({'fold':fold,'train_events':sorted(set(events[train])),'validation_events':sorted(set(events[valid]))})
     weights=event_class_weights(provenance,base_weights);mean=x.mean(0);scale=np.maximum(x.std(0),.05)
+    weights=obstacle_cost_weights(weights,y,args.blocked_cost)
     model=model_for(args.trees,args.depth).fit((x-mean)/scale,y,sample_weight=weights)
     training={'manifest':str(args.manifest.resolve()),'manifest_sha256':hashlib.sha256(raw).hexdigest(),
         'preprocessing_environment':previous['training']['preprocessing_environment'],
         'verified_cache_source':str(args.cache.resolve()),'cache_sha256':hashlib.sha256((args.cache/'fitting-features.npz').read_bytes()).hexdigest(),
         'trainer_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-        'selected_kind':'ExtraTrees','trees':args.trees,'depth':args.depth,'min_samples_leaf':1,
+        'selected_kind':'ExtraTrees','trees':args.trees,'depth':args.depth,'min_samples_leaf':1,'blocked_training_cost':args.blocked_cost,
         'lighting_profile':previous['training'].get('lighting_profile','baseline'),
         'lighting_weight':previous['training'].get('lighting_weight',1.),
         'augmentation_counts':dict(Counter(p['augmentation'] for p in provenance)),

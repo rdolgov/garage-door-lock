@@ -37,6 +37,7 @@
     const fmt = (v,places=3) => Number.isFinite(v) ? v.toFixed(places) : 'unavailable';
     const names = {closed:'Closed',open_clear:'Open · clear',open_blocked:'Open · blocked',unknown:'Unknown'};
     const stateClass = state => ({open_clear:'clear',open_blocked:'blocked',closed:'closed',unknown:'unknown'}[state] || 'unknown');
+    if ($('snapshot-version')) $('snapshot-version').textContent='DEPLOYED '+(D.display_version || 'MODEL')+' · RECORDED SNAPSHOT';
     const shape = v => v.join(' × ');
     let exampleIndex=1, layerIndex=0, cropIndex=0, overlay='cnn', stage='cnn', count=0, guide=null;
     const sample = () => D.examples[exampleIndex];

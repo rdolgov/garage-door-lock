@@ -108,6 +108,13 @@ remove the independent veto solely because raw CNN calibration looks better.
 
 The current MobileNet hybrid recipe is documented in
 `capture_service/MOBILENET_V26.md`. Read the live deployment identity first.
+The targeted morning-veto update is documented in
+`capture_service/RETRAINING_MORNING_V29.md`: diagnose door/fusion/veto scores
+separately before choosing what to retrain. It retains the CNN and production
+fusion, with a separately fitted cost-sensitive veto. Reproduce the active
+guard's recorded depth, lighting weight and `blocked_training_cost` for matched
+controls; the trainer's default cost1 describes older recipes. This is a fitting
+loss multiplier after event/class balancing, not an inference threshold change.
 Do not silently replace a hybrid clearance component with the older edge-only
 recipe below. For hybrid updates, retain or explicitly retrain its encoder, fit
 the fusion forest with `tools/train_mobilenet_fusion.py`, and compose the

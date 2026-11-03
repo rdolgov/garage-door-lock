@@ -139,6 +139,26 @@ def preservation_checks(before, after, expected_sha):
     }
 
 
+def settled_inventory(read_inventory, before, expected_sha, *, timeout=20., clock=time.monotonic, pause=time.sleep):
+    """Let an in-flight status phrase finish; retain every preservation gate.
+
+    Closed has a spoken announcement but no music. An instantaneous inventory
+    can catch that phrase still playing. Wait only for that exact busy/pending
+    condition, with a bounded deadline. Any other failed check returns at once.
+    """
+    deadline=clock()+timeout; observations=[]
+    while True:
+        after=read_inventory(); checks=preservation_checks(before,after,expected_sha)
+        detection=after['status']['detection']; audio=detection.get('audio',{})
+        observations.append({'checked_at':after.get('checked_at'),'state':detection.get('state'),
+                             'busy':audio.get('busy'),'pending':audio.get('pending'),
+                             'closed_music_silent':checks['closed_music_silent']})
+        other_failure=any(not value for name,value in checks.items() if name!='closed_music_silent')
+        if checks['closed_music_silent'] or other_failure or clock()>=deadline:
+            return after,checks,observations
+        pause(min(1.,max(0.,deadline-clock())))
+
+
 class Remote:
     def __init__(self, host, username):
         keys = Path.home()/'.ssh/known_hosts'
@@ -264,14 +284,13 @@ def main():
                 'assessment_healthy':assessment_healthy(status),
                 **{k:status['detection'].get(k) for k in ('state','can_close','error','pipeline_stage','clearance_evaluated','operation_mode','inference_ms')}})
             time.sleep(1)
-        after = remote.python(INVENTORY)
+        after,checks,audio_settle = settled_inventory(lambda:remote.python(INVENTORY),before,digest)
         (evidence/'after.json').write_text(json.dumps(after,indent=2),encoding='utf-8')
-        checks = preservation_checks(before,after,digest)
         checks['status_polls'] = all(r['camera_connected'] and r['assessment_healthy']
              and r['operation_mode'] == before['status']['detection']['operation_mode'] for r in observations)
         checks['closed_polls'] = all(r['state'] != 'closed' or
             (r['can_close'] is None and r['clearance_evaluated'] is False) for r in observations)
-        report.update(checks=checks,observations=observations,all_checks_passed=all(checks.values()),
+        report.update(checks=checks,observations=observations,audio_settle_observations=audio_settle,all_checks_passed=all(checks.values()),
                       previous_model_sha256=before['active_model_sha256'],previous_model_id=before['active_model_id'])
         if not report['all_checks_passed']:
             raise RuntimeError('Post-install verification failed: '+', '.join(k for k,v in checks.items() if not v))

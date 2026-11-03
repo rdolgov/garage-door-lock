@@ -16,7 +16,7 @@ experiments, actual Pi timing, fitting overlap and remaining limitations.
 The [parallel GPU experiments](capture_service/GPU_EXPERIMENTS_V27.md) use this
 desktop's RTX 5090 through a separate CUDA environment. They record every trial,
 including rejected door-position candidates, and keep deployment conditional on
-the same recorded obstacle and event checks. The selected v27 model is now
+the same recorded obstacle and event checks. The selected v27 model was
 deployed: 405/405 Pi replay decisions match, Open inference is about 0.65–0.69 s,
 and consumed development lighting warnings decreased from 172/495 to 111/495.
 The report records the failed first refit, stricter veto, one additional synthetic
@@ -27,6 +27,15 @@ MobileNetV3-Large, higher input resolution, a dedicated closing-strip crop and
 gradient-only warning checks. It records paired obstacle/lighting outcomes and
 actual Pi memory and latency, including options that performed worse.
 
+The latest [morning Clear correction](capture_service/RETRAINING_MORNING_V29.md)
+uses four user-confirmed snapshots from 07:27 Pacific in one new fitting event.
+v29 is deployed after 411/411 actual Pi replay decisions matched. All four photos
+now read Open/Clear; the independent veto is retrained while the door head,
+MobileNet encoder, fusion weights and runtime thresholds stay fixed. On the same
+lighting grid, false warnings decreased from 146/531 to 121/531, with no added
+obstacle misses. The report includes all nine veto recipes, remaining seven
+closing-door Unknown results and the deployment check's transient-speech fix.
+
 The local **interactive model explorer** is available from the desktop review
 **Models → Interactive model map** link, or `/model-explorer` on port 8766.
 Its default **Start here** view is an eight-chapter, plain-English guide covering
@@ -34,7 +43,7 @@ the two questions, photo preparation, door position, convolution, channels/layer
 pooling, tree decisions, and training limitations. A sliding-filter illustration,
 quadrant summaries and real early/middle/late feature maps connect the terms to
 examples. The technical diagram and each layer link back to expanded explanations.
-It follows five recorded scenes through the exact deployed v27 model: door
+It follows five recorded scenes through the exact currently deployed model: door
 position, calibrated crops, all 13 MobileNet encoder stages with actual feature
 maps, spatial pooling, fusion/veto tree traces and fresh-frame confirmation.
 Its Decision lab simulates the thresholds without controlling the Pi. The

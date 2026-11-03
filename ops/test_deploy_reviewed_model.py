@@ -5,10 +5,31 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from ops.deploy_reviewed_model import assessment_healthy,preservation_checks,replay_passed,validate_inputs
+from ops.deploy_reviewed_model import assessment_healthy,preservation_checks,replay_passed,settled_inventory,validate_inputs
 
 
 class DeploymentGateTests(unittest.TestCase):
+    def test_status_speech_can_finish_but_stuck_audio_or_other_failures_still_fail(self):
+        from copy import deepcopy
+        status={'settings':{},'capture':{'running':False,'session_id':'s'},
+                'camera':{'connected':True,'error':None,'last_frame_at':datetime.now(timezone.utc).isoformat()},
+                'detection':{'operation_mode':'detect','state':'closed','can_close':None,'clearance_evaluated':False,
+                             'model':{'available':True,'error':None},'error':None,'audio':{'busy':False,'pending':None}}}
+        before={'status':status,'service_enabled':'enabled','service_active':'active','service_pid':'42','release':'r',
+                'config':{},'frame_count':1,'session_count':1,'files':{'images/f.jpg':'x'}}
+        idle=deepcopy(before);idle['active_model_sha256']='candidate'
+        busy=deepcopy(idle);busy['status']['detection']['audio']['busy']=True
+        samples=iter([busy,busy,idle]);now=[0.]
+        def pause(seconds):now[0]+=seconds
+        after,checks,observations=settled_inventory(lambda:deepcopy(next(samples)),before,'candidate',clock=lambda:now[0],pause=pause)
+        self.assertTrue(all(checks.values()));self.assertEqual(len(observations),3)
+        self.assertFalse(after['status']['detection']['audio']['busy'])
+        _,checks,observations=settled_inventory(lambda:deepcopy(busy),before,'candidate',timeout=1.,clock=lambda:now[0],pause=pause)
+        self.assertFalse(checks['closed_music_silent']);self.assertEqual(len(observations),2)
+        changed=deepcopy(busy);changed['status']['settings']={'changed':True}
+        _,checks,observations=settled_inventory(lambda:changed,before,'candidate',clock=lambda:now[0],pause=pause)
+        self.assertFalse(checks['settings_preserved']);self.assertEqual(len(observations),1)
+
     def test_existing_door_abstention_cannot_hide_new_or_clearance_failures(self):
         from ops.replay_composite_candidate import unchanged_unconfirmed_door
         row={'state':'unknown','can_close':None,'door_state':'unknown','pipeline_stage':'door_position',

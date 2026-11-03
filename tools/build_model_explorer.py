@@ -11,6 +11,7 @@ from html import escape
 from io import BytesIO
 import json
 from pathlib import Path
+import re
 import sys
 
 import numpy as np
@@ -128,7 +129,7 @@ def layer_diagram(data):
         for i,line in enumerate(lines):text(x+18,y+57+22*i,line,14,'#526e66')
     def arrow(x,y,x1,y1):
         svg.append(f'<path d="M{x} {y}L{x1} {y1}" stroke="#6e8b7c" stroke-width="2" fill="none" marker-end="url(#arrow)"/>')
-    text(40,46,'GARAGE LAB / DEPLOYED v27',13,'#14796d',700)
+    text(40,46,'GARAGE LAB / DEPLOYED '+data['display_version'],13,'#14796d',700)
     text(40,96,'From pixels to a doorway assessment',34,weight=650)
     text(40,127,'A door-position head gates a MobileNetV3-Small + tree-ensemble clearance model.',17,'#526e66')
     box(40,160,280,112,'1 · Portrait input',['720 × 1280 RGB JPEG','90° rotation of 1280 × 720'])
@@ -183,15 +184,19 @@ def main():
     torch.set_num_threads(4); torch.hub.set_dir(str(ROOT/'data/models/embedding-v1/pretrained-cache'))
     network = Network(task); network.load_state_dict(torch.load(source/'weights.pt',weights_only=True)); network.eval()
     layers = describe_layers(network)
-    audit = json.loads((ROOT/'data/audit/gpu-v27/final-tight-comparison.json').read_bytes())
+    audit_path = ROOT/deployment.get('comparison_path','data/audit/gpu-v27/final-tight-comparison.json')
+    audit = json.loads(audit_path.read_bytes())
     if audit['models']['candidate'] != deployment['model_sha256']:
         raise ValueError('Example audit belongs to another model.')
-    selections = [('Door closed','closed','closed-hourly-later'),('Open and clear','open_clear','recent-v16-morning-clear'),
+    clear_group = deployment.get('explorer_clear_group','recent-v16-morning-clear')
+    selections = [('Door closed','closed','closed-hourly-later'),('Open and clear','open_clear',clear_group),
                   ('Raised hatch','open_blocked','hatch-cycle-one'),('Person in doorway','open_blocked','bike-and-person'),
                   ('Door moving / uncertain','unknown','opening-two')]
     examples = []; maximum_error = 0
     for title,state,group in selections:
-        row = next(r for r in audit['results']['candidate'] if r['state']==state and r['group']==group)
+        requested_id = deployment.get('explorer_clear_id') if state=='open_clear' else None
+        row = next(r for r in audit['results']['candidate'] if r['state']==state and r['group']==group
+                   and (requested_id is None or r['id']==requested_id))
         raw = Path(row['path']).read_bytes()
         if hashlib.sha256(raw).hexdigest() != row['image_sha256']:
             raise ValueError('Example JPEG changed.')
@@ -227,14 +232,18 @@ def main():
                          'maps':maps,'prediction':{k:prediction.get(k) for k in ('state','door_state','clearance_evaluated','clearance_score','rejection_reason')},
                          'door':{k:door.get(k) for k in ('state','candidate_state','confidence','reference_rms','probabilities','rejection_reason')},
                          'fusion':fusion,'guard':guard,'assessment':assessment})
-    data = {'generated_at':datetime.now(timezone.utc).isoformat(),'model_id':payload['model_id'],'model_sha256':deployment['model_sha256'],
+    version = re.search(r'(?:^|-)v\d+(?:-|$)',deployment['model_folder'])
+    display_version = deployment.get('display_version',version.group().strip('-') if version else deployment['model_folder'])
+    guard_counts = head['guard_model'].get('training',{}).get('real_fit_counts',{})
+    data = {'generated_at':datetime.now(timezone.utc).isoformat(),'model_id':payload['model_id'],'model_sha256':deployment['model_sha256'],'display_version':display_version,
             'encoder_sha256':head['onnx_sha256'],'activation_max_abs_error':maximum_error,'encoder_parameters':sum(l['parameters'] for l in layers),
             'door':{'roi':payload['door_model']['roi'],'features':425,'references':len(payload['door_model']['references']),**payload['door_model']['thresholds']},
             'cnn':{'task':task,'rois':CONFIG[task]['rois'],'size':CONFIG[task]['size'],'mean':MEAN.tolist(),'std':STD.tolist(),'layers':layers},
             'edges':[{'name':name,'roi':list(box),'size':list(size),'hog_count':(size[0]//8-1)*(size[1]//8-1)*36,'gray_count':size[0]//4*(size[1]//4)} for name,box,size in REGIONS],
             'thresholds':{'fusion':head['fusion_threshold'],'veto':head['guard_threshold'],**head['thresholds']},
             'feature_count':len(head['mean']),'fusion_trees':len(head['trees']),'veto_trees':len(head['guard_model']['trees']),
-            'training':{'encoder_sources':source_head['training']['fit_originals'],'encoder_fit_counts':source_head['training']['fit_counts'],'final_open_sources':head['training']['fit_originals'],'fit_counts':head['training']['fit_counts']},
+            'training':{'encoder_sources':source_head['training']['fit_originals'],'encoder_fit_counts':source_head['training']['fit_counts'],'final_open_sources':head['training']['fit_originals'],'fit_counts':head['training']['fit_counts'],
+                        'veto_sources':sum(guard_counts.values()),'veto_fit_counts':guard_counts},
             'policy':{'clear_samples':3,'max_frame_age_seconds':3},'examples':examples}
     args.output.mkdir(parents=True,exist_ok=True)
     encoded = json.dumps(data,separators=(',',':'),allow_nan=False).replace('<','\\u003c')
