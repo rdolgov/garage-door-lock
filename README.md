@@ -29,6 +29,11 @@ actual Pi memory and latency, including options that performed worse.
 
 The local **interactive model explorer** is available from the desktop review
 **Models → Interactive model map** link, or `/model-explorer` on port 8766.
+Its default **Start here** view is an eight-chapter, plain-English guide covering
+the two questions, photo preparation, door position, convolution, channels/layers,
+pooling, tree decisions, and training limitations. A sliding-filter illustration,
+quadrant summaries and real early/middle/late feature maps connect the terms to
+examples. The technical diagram and each layer link back to expanded explanations.
 It follows five recorded scenes through the exact deployed v27 model: door
 position, calibrated crops, all 13 MobileNet encoder stages with actual feature
 maps, spatial pooling, fusion/veto tree traces and fresh-frame confirmation.

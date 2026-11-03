@@ -234,7 +234,7 @@ def main():
             'edges':[{'name':name,'roi':list(box),'size':list(size),'hog_count':(size[0]//8-1)*(size[1]//8-1)*36,'gray_count':size[0]//4*(size[1]//4)} for name,box,size in REGIONS],
             'thresholds':{'fusion':head['fusion_threshold'],'veto':head['guard_threshold'],**head['thresholds']},
             'feature_count':len(head['mean']),'fusion_trees':len(head['trees']),'veto_trees':len(head['guard_model']['trees']),
-            'training':{'encoder_sources':source_head['training']['fit_originals'],'final_open_sources':head['training']['fit_originals'],'fit_counts':head['training']['fit_counts']},
+            'training':{'encoder_sources':source_head['training']['fit_originals'],'encoder_fit_counts':source_head['training']['fit_counts'],'final_open_sources':head['training']['fit_originals'],'fit_counts':head['training']['fit_counts']},
             'policy':{'clear_samples':3,'max_frame_age_seconds':3},'examples':examples}
     args.output.mkdir(parents=True,exist_ok=True)
     encoded = json.dumps(data,separators=(',',':'),allow_nan=False).replace('<','\\u003c')
@@ -243,8 +243,9 @@ def main():
     template = (static/'model-explorer.html').read_text(encoding='utf-8')
     hosted = template.replace('MODEL_DATA_PLACEHOLDER',encoded)
     (args.output/'index.html').write_text(hosted,encoding='utf-8')
-    standalone = hosted.replace('<link rel="stylesheet" href="/static/model-explorer.css">','<style>'+(static/'model-explorer.css').read_text()+'</style>')
-    standalone = standalone.replace('<script src="/static/model-explorer.js" defer></script>','<script defer>'+(static/'model-explorer.js').read_text()+'</script>')
+    standalone = hosted.replace('<link rel="stylesheet" href="/static/model-explorer.css">','<style>'+(static/'model-explorer.css').read_text(encoding='utf-8')+'</style>')
+    standalone = standalone.replace('<script src="/static/model-explorer.js" defer></script>','<script defer>'+(static/'model-explorer.js').read_text(encoding='utf-8')+'</script>')
+    standalone = standalone.replace('<script src="/static/model-guide.js" defer></script>','<script defer>'+(static/'model-guide.js').read_text(encoding='utf-8')+'</script>')
     (args.output/'garage-model-explorer.html').write_text(standalone,encoding='utf-8')
     (args.output/'garage-model-layers.svg').write_text(layer_diagram(data),encoding='utf-8')
     contact = Image.new('RGB',(len(examples)*180,345),'white');draw=ImageDraw.Draw(contact)

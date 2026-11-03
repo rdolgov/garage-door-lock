@@ -90,7 +90,7 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(headers['Content-Disposition'],'attachment; filename="garage-model-explorer.html"')
         self.assertEqual(self.request('/model-explorer?file=../../secret')[0],400)
         self.assertEqual(self.request('/model-explorer/../../secret')[0],404)
-        for path in ('/static/model-explorer.js','/static/model-explorer.css'):
+        for path in ('/static/model-explorer.js','/static/model-explorer.css','/static/model-guide.js'):
             self.assertEqual(self.request(path)[0],200)
         with patch('desktop_review.server.MAX_EXPLORER',4):
             self.assertEqual(self.request('/model-explorer')[0],413)

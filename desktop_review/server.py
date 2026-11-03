@@ -228,6 +228,7 @@ class Handler(BaseHTTPRequestHandler):
                           '/static/app.js': ('app.js','text/javascript; charset=utf-8'),
                           '/static/style.css': ('style.css','text/css; charset=utf-8'),
                           '/static/model-explorer.js': ('model-explorer.js','text/javascript; charset=utf-8'),
+                          '/static/model-guide.js': ('model-guide.js','text/javascript; charset=utf-8'),
                           '/static/model-explorer.css': ('model-explorer.css','text/css; charset=utf-8'),
                           '/static/workbench.css': ('workbench.css','text/css; charset=utf-8')}
                 if path not in static or not (STATIC/static[path][0]).is_file():

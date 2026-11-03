@@ -38,17 +38,17 @@
     const names = {closed:'Closed',open_clear:'Open · clear',open_blocked:'Open · blocked',unknown:'Unknown'};
     const stateClass = state => ({open_clear:'clear',open_blocked:'blocked',closed:'closed',unknown:'unknown'}[state] || 'unknown');
     const shape = v => v.join(' × ');
-    let exampleIndex=1, layerIndex=0, cropIndex=0, overlay='cnn', stage='cnn', count=0;
+    let exampleIndex=1, layerIndex=0, cropIndex=0, overlay='cnn', stage='cnn', count=0, guide=null;
     const sample = () => D.examples[exampleIndex];
     function switchTab(name) {
       all('[data-tab]').forEach(b => b.setAttribute('aria-selected',String(b.dataset.tab === name)));
-      ['pipeline','layers','lab'].forEach(v => { $('view-'+v).hidden=v !== name; });
+      ['guide','pipeline','layers','lab'].forEach(v => { $('view-'+v).hidden=v !== name; });
     }
     all('[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
     // Tabs remain keyboard-accessible, with arrow keys moving focus and selection.
     all('[data-tab]').forEach((b,i,buttons) => b.addEventListener('keydown',e => {
       if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
-      e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?2:(i+(e.key==='ArrowRight'?1:2))%3;
+      e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:buttons.length-1))%buttons.length;
       buttons[n].focus();switchTab(buttons[n].dataset.tab);
     }));
     function overlayView() {
@@ -82,8 +82,9 @@
     function inspectStage() {
       const [title,body]=explanations[stage];
       all('[data-stage]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.stage===stage)));
-      $('stage-inspector').innerHTML='<span class="eyebrow">SELECTED STAGE</span><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p>'+(stage==='cnn'?'<button type="button" id="open-cnn">Explore all 13 encoder stages →</button>':'');
+      $('stage-inspector').innerHTML='<span class="eyebrow">SELECTED STAGE</span><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p><button type="button" id="read-guide-stage">Read the expanded explanation →</button>'+(stage==='cnn'?'<button type="button" id="open-cnn">Explore all 13 encoder stages →</button>':'');
       const jump=$('open-cnn');if(jump)jump.addEventListener('click',()=>switchTab('layers'));
+      $('read-guide-stage').addEventListener('click',()=>{switchTab('guide');guide.showChapter({input:1,door:2,gate:2,cnn:4,pool:5,edges:5,fusion:6,veto:6,policy:6}[stage]);});
     }
     all('[data-stage]').forEach(b=>b.addEventListener('click',()=>{stage=b.dataset.stage;inspectStage();}));
     function renderLayer() {
@@ -94,6 +95,7 @@
       $('layer-name').textContent=l.name;
       $('layer-shape').textContent=shape(l.input)+'  →  '+shape(l.output);
       $('layer-description').textContent=l.parameters.toLocaleString()+' encoder parameters. '+(l.fine_tuned?'Fine-tuned on garage images.':'Frozen pretrained ImageNet weights.')+' The leading 3 is the number of image crops; '+l.output[1]+' is the output channel count, followed by spatial height and width.';
+      $('layer-reading').innerHTML='<h3>Read this stage in plain English</h3><p>'+(layerIndex===0?'This is the first transformation of the red, green and blue image channels. A bank of learned 3 × 3 filters looks at local neighborhoods and produces 16 response maps. Moving the filters with stride 2 reduces 320 rows to 160 and 192 columns to 96.':layerIndex===12?'This 1 × 1 convolution mixes the 96 incoming channel values at each grid position to produce 576 output channels. It does not make the grid finer: it stays 10 rows by 6 columns. These 576 maps feed spatial pooling rather than an ImageNet object-classification layer.':'This block takes '+l.input[1]+' incoming response maps and returns '+l.output[1]+'. Its smaller operations are shown in order below. A pointwise operation mixes channels, a depthwise operation measures spatial patterns within channels, and an SE operation adjusts the importance of channels. '+(l.input[2]!==l.output[2]?'The stride-2 spatial operation also reduces the grid from '+l.input[2]+' × '+l.input[3]+' to '+l.output[2]+' × '+l.output[3]+'.':'The spatial grid stays '+l.output[2]+' rows by '+l.output[3]+' columns.'))+'</p><div class="guide-shape-key">'+[['Views',l.output[0],'crops from one photo'],['Channels',l.output[1],'response maps per view'],['Height',l.output[2],'rows in each map'],['Width',l.output[3],'columns in each map']].map(([label,value,note])=>'<div><span>'+label+'</span><strong>'+value+'</strong><small>'+note+'</small></div>').join('')+'</div>';
       $('operation-chain').innerHTML=l.operations.map(op=>'<div class="operation"><strong>'+esc(op.kind)+'</strong><span>'+esc(op.kind==='Channel gate (SE)'?op.in+' → '+op.squeeze+' → '+op.out+' channels':op.kernel.join(' × ')+' · stride '+op.stride.join(' × ')+' · '+op.in+' → '+op.out+' channels')+'</span><small>'+esc((op.normalization?op.normalization+' → ':'')+(op.activation || 'Global summary → channel reweighting'))+'</small></div>').join('<span class="op-arrow">→</span>');
       $('residual-note').textContent=l.residual?'Residual shortcut: add the block input to its output.':'No residual addition at this stage: the shape changes or this is a simple convolution.';
       $('selected-crop').src=s.cnn_crops[cropIndex];$('activation-atlas').src=s.maps[layerIndex][cropIndex];
@@ -157,6 +159,7 @@
       $('vote-strip').innerHTML=s.fusion.votes.map((v,i)=>'<i title="Tree '+(i+1)+': '+fmt(v,4)+'"></i>').join('');
       Array.from($('vote-strip').children).forEach((b,i)=>{b.style.height=Math.max(2,s.fusion.votes[i]*100)+'%';});
       overlayView();inspectStage();renderLayer();loadEvidence();renderTree();
+      if(guide)guide.updateExample(s);
     }
     $('example-picker').innerHTML=D.examples.map((s,i)=>'<button type="button" data-example="'+i+'" aria-pressed="false"><img src="'+s.image+'" alt=""><span>'+esc(s.title)+'</span></button>').join('');
     all('[data-example]').forEach(b=>b.addEventListener('click',()=>{exampleIndex=Number(b.dataset.example);renderExample();}));
@@ -164,6 +167,7 @@
     $('provenance').textContent='Snapshot built '+D.generated_at+'. Model '+D.model_id+'. Model SHA-256: '+D.model_sha256+'. Encoder SHA-256: '+D.encoder_sha256+'. Feature-map extraction matches deployed ONNX descriptors within '+D.activation_max_abs_error.toExponential(3)+' maximum absolute error across these five frames. Neural fine-tuning: '+D.training.encoder_sources+' source images; final forest fitting: '+D.training.final_open_sources+' open source images. These counts are development fitting data, not independent validation results.';
     if(location.protocol==='file:'){document.querySelector('.download').hidden=true;document.querySelector('.brand').removeAttribute('href');}
     renderExample();
+    guide=window.GarageModelGuide.mount({data:D,onExplore:switchTab});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
