@@ -27,6 +27,27 @@ MobileNetV3-Large, higher input resolution, a dedicated closing-strip crop and
 gradient-only warning checks. It records paired obstacle/lighting outcomes and
 actual Pi memory and latency, including options that performed worse.
 
+The local **interactive model explorer** is available from the desktop review
+**Models → Interactive model map** link, or `/model-explorer` on port 8766.
+It follows five recorded scenes through the exact deployed v27 model: door
+position, calibrated crops, all 13 MobileNet encoder stages with actual feature
+maps, spatial pooling, fusion/veto tree traces and fresh-frame confirmation.
+Its Decision lab simulates the thresholds without controlling the Pi. The
+downloadable HTML works offline. These development examples explain computation;
+they are not an independent accuracy test.
+
+Regenerate the private snapshot after changing model or template source:
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path data/pi-preprocessing).Path
+& data/ml-cuda-env/Scripts/python.exe tools/build_model_explorer.py
+```
+
+The builder verifies deployment/checkpoint hashes, Torch/ONNX feature parity and
+exact forest evidence. Private recorded images and feature maps stay in ignored
+`review/model-explorer/`, alongside the offline HTML and `garage-model-layers.svg`.
+Only the builder and UI source are versioned. No training or deployment runs.
+
 The original clearance model failed verification. Its replacement uses
 higher-resolution local features and newly trained weights for the hatch,
 doorway and floor. It passed replay of the historical 100-obstacle bank, while still

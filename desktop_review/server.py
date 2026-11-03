@@ -19,6 +19,7 @@ LOG = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent/'static'
 MODEL_ID = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$')
 MAX_BODY = 64*1024
+MAX_EXPLORER = 8*1024*1024
 HOME_NETWORKS = tuple(ipaddress.ip_network(value) for value in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'))
 
 
@@ -191,6 +192,19 @@ class Handler(BaseHTTPRequestHandler):
                             download='desktop-review-'+('reviewed' if reviewed=='true' else 'all')+'.'+kind)
             elif path == '/api/models':
                 self._json(self._models().list_models(self.server.project_root))
+            elif path in ('/model-explorer','/model-explorer/download'):
+                if query:
+                    raise ValueError('The model explorer does not accept parameters.')
+                download = path.endswith('/download')
+                filename = 'garage-model-explorer.html' if download else 'index.html'
+                artifact_root = (self.server.project_root/'review/model-explorer').resolve()
+                artifact = (artifact_root/filename).resolve()
+                if not artifact.is_relative_to(artifact_root) or not artifact.is_file():
+                    self._error('Model explorer snapshot is not built yet.',404,'not_found')
+                elif artifact.stat().st_size > MAX_EXPLORER:
+                    self._error('Model explorer snapshot exceeds the size limit.',413,'artifact_too_large')
+                else:
+                    self._bytes(artifact.read_bytes(),'text/html; charset=utf-8',download=filename if download else None)
             elif path.startswith('/api/models/'):
                 match = re.fullmatch(r'/api/models/([A-Za-z0-9_-]+)(?:/cases/([A-Za-z0-9_-]+)/(\d{1,6})/image)?', path)
                 if not match or not MODEL_ID.fullmatch(match[1]):
@@ -213,6 +227,8 @@ class Handler(BaseHTTPRequestHandler):
                 static = {'/': ('index.html','text/html; charset=utf-8'),
                           '/static/app.js': ('app.js','text/javascript; charset=utf-8'),
                           '/static/style.css': ('style.css','text/css; charset=utf-8'),
+                          '/static/model-explorer.js': ('model-explorer.js','text/javascript; charset=utf-8'),
+                          '/static/model-explorer.css': ('model-explorer.css','text/css; charset=utf-8'),
                           '/static/workbench.css': ('workbench.css','text/css; charset=utf-8')}
                 if path not in static or not (STATIC/static[path][0]).is_file():
                     self._error('Not found.',404,'not_found')

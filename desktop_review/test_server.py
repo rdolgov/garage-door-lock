@@ -76,6 +76,25 @@ class HTTPTests(unittest.TestCase):
             self.assertEqual(code,200);self.assertEqual(health['app'],'garage-desktop-review')
             self.assertEqual(len(health['project_hash']),64)
 
+    def test_private_explorer_fixed_routes_and_unchanged_security(self):
+        self.assertEqual(self.request('/model-explorer')[0],404)
+        root=self.server.project_root/'review/model-explorer';root.mkdir(parents=True)
+        (root/'index.html').write_text('<!doctype html><title>Snapshot</title>')
+        (root/'garage-model-explorer.html').write_text('<!doctype html><title>Offline</title>')
+        code,body,headers=self.request('/model-explorer')
+        self.assertEqual(code,200);self.assertIn(b'Snapshot',body)
+        self.assertIn("script-src 'self';",headers['Content-Security-Policy'])
+        self.assertNotIn('unsafe-inline',headers['Content-Security-Policy'])
+        code,body,headers=self.request('/model-explorer/download')
+        self.assertEqual(code,200);self.assertIn(b'Offline',body)
+        self.assertEqual(headers['Content-Disposition'],'attachment; filename="garage-model-explorer.html"')
+        self.assertEqual(self.request('/model-explorer?file=../../secret')[0],400)
+        self.assertEqual(self.request('/model-explorer/../../secret')[0],404)
+        for path in ('/static/model-explorer.js','/static/model-explorer.css'):
+            self.assertEqual(self.request(path)[0],200)
+        with patch('desktop_review.server.MAX_EXPLORER',4):
+            self.assertEqual(self.request('/model-explorer')[0],413)
+
     def test_training_queue_api_requires_csrf_and_never_executes_jobs(self):
         self.assertEqual(self.request('/static/workbench.css')[0],200)
         self.assertEqual(self.request('/api/training/requests',{'kind':'retrain'},token=False)[0],403)
