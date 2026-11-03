@@ -1,5 +1,11 @@
 # Desktop review requests
 
+**Current policy, November 3, 2026: train only on explicit user request.** Both
+the nightly training automation and the background queue worker are paused.
+Do not resume them or start training from stale scheduled instructions. The
+queue and prior results remain available; follow the worker procedure only
+when the user requests a run. Hourly image collection is separate and continues.
+
 The review UI's global **Images / Models / Training** navigation keeps labeling,
 historical evidence, and queued work separate. Category buttons filter the current
 authoritative labels, including user overrides. A thumbnail's **Move to** buttons
@@ -19,8 +25,9 @@ cancelled from the page. Only one worker can own a running job, even across
 processes. Public responses omit its lease. The page includes every active request
 and the latest 100 finished requests.
 
-The Codex heartbeat **Process garage training requests** checks every 15 minutes
-in the existing garage chat. The desktop must be awake and the app running. An
+The paused Codex heartbeat **Process garage training requests** retains its former
+15-minute schedule in the existing garage chat. It no longer checks requests
+automatically. If explicitly re-enabled, the desktop must be awake and the app running. An
 active chat/run can delay pickup. The UI deliberately distinguishes Queued,
 Running, Completed, Failed and Cancelled. Completion can mean no candidate
 qualified; only an explicitly verified deployment means the Pi model changed.
@@ -52,7 +59,8 @@ Run from the project root with `.venv/Scripts/python.exe`:
 5. Continue queued work serially. Stay quiet when the queue is empty. Report
    meaningful completion, failed work or a required user action, not empty polls.
 
-The nightly automation starts by `enqueue`-ing a retrain request (deduplicated
+When explicitly re-enabled by the user, the nightly automation starts by
+`enqueue`-ing a retrain request (deduplicated
 against user requests), then follows the same claim/process protocol. It must not
 run a separate training process while another queue job is active. The queue
 controller does not enqueue work on its own.

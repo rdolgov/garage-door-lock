@@ -1,12 +1,18 @@
 # Overnight garage learning workflow
 
-This recurring task runs in the existing Codex chat at **02:00 America/Los_Angeles**.
+**Current policy, November 3, 2026: training is on demand only.** The user stopped
+scheduled nightly training. Both `improve-garage-detection-overnight` and
+`process-garage-training-requests` are paused in the app. Do not enqueue, train,
+deploy or resume these automations from a scheduled heartbeat or an old prompt.
+Run the procedure below only after a new explicit user training request.
+
+The paused nightly task retains its former **02:00 America/Los_Angeles** schedule.
 Its app automation ID is `improve-garage-detection-overnight`.
 Before any training work, follow `ops/TRAINING_QUEUE.md`: enqueue the scheduled
 retraining request, claim work serially, and publish checkpoints/results to the
 desktop Training page. Do not duplicate a running queue job. Pending schedule
 requests are applied using the official app automation tool.
-The desktop must be on with the app running. The Pi's separate systemd timer saves
+The desktop must be on for manually requested work. The Pi's separate systemd timer saves
 approximately one image per hour, including during Detection mode and after reboot.
 It does not depend on the desktop or play collection announcements.
 

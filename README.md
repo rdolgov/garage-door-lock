@@ -100,12 +100,12 @@ variants now return Clear. Paired event checks add no original obstacle misses,
 and the recorded clear sequence stays stable. The report also records the wider
 lighting stress limits. Broader lighting coverage remains limited.
 
-The [overnight learning workflow](ops/NIGHTLY_LEARNING.md) now gathers hourly
-snapshots on the Pi, including during Detection mode and after reboot. A daily
-02:00 Pacific task in this chat syncs and reviews new data, trains when useful
-new examples exist, and installs only candidates that pass comparison/replay
-gates. Keep the desktop on with Codex running for the overnight work. New captures
-remain unreviewed until visually labeled; model predictions are never ground truth.
+**Training is on demand only, as requested November 3, 2026.** Nightly training
+and automatic queue processing are paused. Ask for a training run when needed;
+the [learning procedure](ops/NIGHTLY_LEARNING.md) retains its comparison and
+deployment gates. The Pi still gathers hourly snapshots, including during
+Detection mode and after reboot. New captures remain unreviewed until visually
+labeled; model predictions are never ground truth.
 
 ## Camera collector
 
@@ -120,9 +120,9 @@ describes its scoped firewall exception and how to return to desktop-only access
 The global **Images / Models / Training** menu includes category piles with live
 counts and one-click label corrections. Corrections save immediately and move
 out of a mismatching pile; **Undo last label** restores a mistaken change.
-**Training** queues a run using the latest saved reviews, or a change to the
-nightly Pacific schedule. Codex checks requests about every 15 minutes while the
-desktop and app are running. Queued work is distinct from running/completed work;
+**Training** can queue a run using the latest saved reviews, or a schedule change.
+Automatic request processing is paused; ask Codex to process a request when ready.
+Queued work is distinct from running/completed work;
 only a verified qualifying candidate is deployed. See the [queue guide](ops/TRAINING_QUEUE.md).
 
 The LAN WebUI provides a live preview, motion-triggered or interval collection,
