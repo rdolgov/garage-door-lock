@@ -3,15 +3,19 @@
 (() => {
   const $ = id => document.getElementById(id);
   const PAGE_SIZE = 24;
+  const CLIENT_BUILD="20261103-phone-v4";
+  const pageId=`page_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,12)}`;
   const state = {status:null, ready:false, busy:false, dirty:false, settingsLoaded:false,
     statusPromise:null, statusTimer:null, statusRefreshQueued:false, statusGeneration:0,
     statusAttempt:null, recoveryTimer:null, lastStatusAt:0, lastPreviewAt:0, healthAt:0,
     connectionMessage:"", connectionKind:"initial", issueGeneration:0, recovering:true,
     gallery:[], galleryTotal:0, offset:0, galleryLoading:false, gallerySignature:"", galleryRequest:0,
-    selected:0, previewBusy:false, previewAttempt:null, previewLoaded:false, compatibleReads:false, toastTimer:null, speakerBusy:false, voiceBusy:false, detectionAudioBusy:false};
+    selected:0, previewBusy:false, previewAttempt:null, previewLoaded:false, compatibleReads:false,
+    transportFailureSince:0, nativeProbeAt:0, nativeProbeBusy:false, toastTimer:null, speakerBusy:false, voiceBusy:false, detectionAudioBusy:false};
   const activeRequests = new Map();
-  const eventNames = new Set(["request_failed","request_recovered","render_error","pageshow","visibility","online","offline","runtime_error","health_result"]);
-  const diagnosticPaths = new Set(["/api/status","/api/frames","/preview.jpg","/preview-small.jpg","/api/health"]);
+  const eventNames = new Set(["request_failed","request_recovered","render_error","pageshow","visibility","online","offline","runtime_error","health_result","auto_reload"]);
+  const diagnosticPaths = new Set(["/api/status","/api/frames","/preview.jpg","/preview-small.jpg","/api/health","/api/health.gif"]);
+  const diagnosticFields=["event","at","request","stage","status","duration_ms","name","message","visibility","online","status_age_ms","preview_age_ms","active_requests","page_id","client_build","transport","read_id"];
   const diagnosticKey = "garage-camera-client-events-v1";
   let requestSerial=0, diagnosticBusy=false, clientId="", diagnostics=[];
   try {
@@ -19,7 +23,7 @@
     if (saved && typeof saved.client_id === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(saved.client_id)) clientId=saved.client_id;
     if (Array.isArray(saved?.events)) diagnostics=saved.events.filter(item =>
       item && eventNames.has(item.event) && typeof item.at === "string" && Number.isFinite(Date.parse(item.at)) &&
-      Object.keys(item).every(key=>["event","at","request","stage","status","duration_ms","name","message","visibility","online","status_age_ms","preview_age_ms","active_requests"].includes(key)) &&
+      Object.keys(item).every(key=>diagnosticFields.includes(key)) &&
       (!item.name || typeof item.name === "string" && item.name.length<=80) &&
       (!item.message || typeof item.message === "string" && item.message.length<=200)).slice(-40);
   } catch { /* Browser storage may be disabled; an in-memory queue still works. */ }
@@ -39,10 +43,13 @@
   }
   function recordEvent(event, details={}) {
     const item={event,at:new Date().toISOString(),visibility:document.hidden ? "hidden" : "visible",
+      page_id:pageId,client_build:CLIENT_BUILD,
       online:typeof navigator === "undefined" ? true : navigator.onLine !== false,
       status_age_ms:age(state.lastStatusAt),preview_age_ms:age(state.lastPreviewAt),
       active_requests:Math.min(100,activeRequests.size)};
     if (diagnosticPaths.has(details.request)) item.request=details.request;
+    if (["fetch","xhr","image"].includes(details.transport)) item.transport=details.transport;
+    if (typeof details.read_id === "string" && /^[A-Za-z0-9_-]{8,96}$/.test(details.read_id)) item.read_id=details.read_id;
     if (["fetch","body","parse","render","lifecycle","health"].includes(details.stage)) item.stage=details.stage;
     if (Number.isInteger(details.status) && details.status >= 100 && details.status <= 599 || details.status === null) item.status=details.status;
     if (Number.isFinite(details.duration_ms)) item.duration_ms=Math.min(86400000,Math.max(0,Math.round(details.duration_ms)));
@@ -57,7 +64,7 @@
     for (const item of diagnostics.slice(0,6)) {
       // Rebuild persisted entries using the same field allowlist before upload.
       const clean={};
-      for (const key of ["event","at","request","stage","status","duration_ms","name","message","visibility","online","status_age_ms","preview_age_ms","active_requests"]) {
+      for (const key of diagnosticFields) {
         if (item[key] !== undefined) clean[key]=item[key];
       }
       const encoded=JSON.stringify({client_id:clientId,events:[...batch,clean]});
@@ -135,10 +142,12 @@
     const serial=++requestSerial, startedAt=Date.now(), requestPath=path.split("?")[0];
     const budget=requestBudget(controller,timeoutMs), read=!options.method || options.method === "GET";
     const compatibility=read && state.compatibleReads && typeof XMLHttpRequest !== "undefined";
+    const readId=pageId+"_"+serial.toString(36);
+    const target=read ? `${path}${path.includes("?") ? "&" : "?"}read_id=${encodeURIComponent(readId)}` : path;
     let stage="fetch", status=null;
     activeRequests.set(serial,{controller,startedAt,get:!options.method || options.method === "GET"});
     try {
-      const response = await budget.wait(compatibility ? compatibleRead(path,controller,timeoutMs) : fetch(path, {...options, cache:"no-store", signal:controller.signal}));
+      const response = await budget.wait(compatibility ? compatibleRead(target,controller,timeoutMs) : fetch(target, {...options, cache:"no-store", signal:controller.signal}));
       status=response.status;stage="body";
       const text = await budget.wait(response.text());
       stage="parse";
@@ -158,6 +167,7 @@
         error instanceof TypeError ? "This browser cannot reach the dashboard. Retrying…" : error.message;
       const failure=new Error(message);
       failure.requestDetails={request:requestPath,stage,status,duration_ms:Date.now()-startedAt,
+        transport:compatibility ? "xhr" : "fetch",...(read ? {read_id:readId} : {}),
         name:error.name || "Error",message:stage === "fetch" || stage === "body" ? error.message : message};
       throw failure;
     } finally { budget.close();activeRequests.delete(serial); }
@@ -415,6 +425,38 @@
       if (issue === state.issueGeneration && !document.hidden) recordEvent("health_result",{...error.requestDetails,stage:"health"});
     }
   }
+  async function checkNativeConnection() {
+    if (document.hidden || state.ready || !state.transportFailureSince || age(state.transportFailureSince) < 30000 || state.nativeProbeBusy || age(state.nativeProbeAt) !== null && age(state.nativeProbeAt) < 30000) return;
+    state.nativeProbeAt=Date.now();state.nativeProbeBusy=true;
+    const controller=new AbortController(),budget=requestBudget(controller,4500),image=new Image();
+    const serial=++requestSerial,readId=pageId+"_"+serial.toString(36),startedAt=Date.now();
+    activeRequests.set(serial,{controller,startedAt,get:true});
+    try {
+      await budget.wait(new Promise((resolve,reject)=>{
+        image.onload=()=>image.naturalWidth>0 ? resolve() : reject(new Error("Invalid native health image"));
+        image.onerror=()=>reject(new Error("Native health image unavailable"));
+        image.src=`/api/health.gif?read_id=${encodeURIComponent(readId)}`;
+      }));
+      if (document.hidden || state.ready) return;
+      recordEvent("health_result",{request:"/api/health.gif",stage:"health",transport:"image",read_id:readId,name:"NativeHealthAlive",duration_ms:Date.now()-startedAt,message:"Native HTTP succeeds while JSON transports are failing."});
+      setTimeout(()=>{
+        if (document.hidden || state.ready || state.busy || state.dirty || state.speakerBusy || state.voiceBusy || state.detectionAudioBusy) return;
+        // Reserve at most one reload per five minutes. If session storage is
+        // unavailable, leave the page and its settings intact instead of looping.
+        try {
+          const key="garage-dashboard-auto-reload",last=Number(sessionStorage.getItem(key)||0);
+          if (Number.isFinite(last) && last>0 && Date.now()-last<300000) return;
+          sessionStorage.setItem(key,String(Date.now()));
+        } catch { return; }
+        recordEvent("auto_reload",{stage:"lifecycle",message:"Restarting a stuck browser read session after native health succeeded."});
+        location.reload();
+      },1000);
+    } catch {
+      if ((!controller.signal.aborted || budget.timedOut) && !document.hidden && !state.ready) recordEvent("health_result",{request:"/api/health.gif",stage:"health",transport:"image",read_id:readId,name:"NativeHealthUnavailable",duration_ms:Date.now()-startedAt,message:"Both JSON and native image requests are unavailable."});
+    } finally {
+      image.onload=image.onerror=null;image.removeAttribute("src");budget.close();activeRequests.delete(serial);state.nativeProbeBusy=false;
+    }
+  }
   function refreshStatus(requireFresh=false) {
     clearTimeout(state.statusTimer);
     if (document.hidden) return Promise.resolve();
@@ -431,6 +473,8 @@
       catch (error) {
         if (state.statusAttempt !== attempt || document.hidden) return;
         if (attempt.generation !== state.statusGeneration) { state.statusRefreshQueued=true;return; }
+        if (["fetch","body"].includes(error.requestDetails?.stage) && ["AbortError","TypeError"].includes(error.requestDetails?.name)) state.transportFailureSince ||= Date.now();
+        else state.transportFailureSince=0;
         recordEvent("request_failed",error.requestDetails);
         const previewFresh=age(state.lastPreviewAt) !== null && age(state.lastPreviewAt) < 6000;
         markUnavailable(previewFresh ? "Dashboard status is unavailable; the camera preview was still updating. Retrying…" : error.message);
@@ -441,14 +485,15 @@
       if (attempt.generation !== state.statusGeneration) { state.statusRefreshQueued=true;return; }
       const refreshMedia=state.recovering || !state.lastStatusAt;
       const recovered=state.recovering && state.connectionKind !== "initial";
+      state.transportFailureSince=0;
       try { renderStatus(data); }
       catch (error) {
         recordEvent("render_error",{request:"/api/status",stage:"render",name:error.name,message:error.message,status:200});
         markUnavailable("The Pi responded, but the dashboard could not display its status. Retrying…","render");
         return;
       }
-      state.lastStatusAt=Date.now();state.recovering=false;state.connectionKind="live";state.connectionMessage="";
-      if (recovered) recordEvent("request_recovered",{request:"/api/status",stage:"render",status:200});
+      state.lastStatusAt=Date.now();state.transportFailureSince=0;state.recovering=false;state.connectionKind="live";state.connectionMessage="";
+      if (recovered) recordEvent("request_recovered",{request:"/api/status",stage:"render",status:200,transport:state.compatibleReads ? "xhr" : "fetch"});
       void flushDiagnostics();
       if (refreshMedia) { void refreshPreview();void loadGallery(); }
     })().finally(()=>{
@@ -472,6 +517,7 @@
   function recoverRequests() {
     if (document.hidden || state.recoveryTimer !== null) return;
     markUnavailable("Refreshing the dashboard after a browser connection change.","recovering");
+    state.transportFailureSince=0;
     stopGetRequests();
     // Visibility, pageshow and online often arrive together; send one fresh GET.
     state.recoveryTimer=setTimeout(()=>{
@@ -726,6 +772,7 @@
   setInterval(refreshPreview,2000);
   setInterval(() => { if (!document.hidden) loadGallery(); },5000);
   setInterval(()=>{
+    void checkNativeConnection();
     if (!document.hidden && state.ready && state.previewLoaded && age(state.lastPreviewAt) > 6000) {
       $("preview-placeholder").hidden=false;
       $("preview-message").textContent="Camera preview is stale. Door status is updated separately; waiting for a fresh image.";

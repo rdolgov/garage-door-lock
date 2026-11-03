@@ -1,5 +1,6 @@
 """Bounded local browser diagnostics, separate from capture and device locks."""
 from contextlib import contextmanager
+from collections import deque
 from datetime import datetime, timezone
 import json
 import logging
@@ -14,17 +15,18 @@ LOG = logging.getLogger(__name__)
 MAX_LOG_BYTES = 256 * 1024
 MAX_DURATION_MS = 24 * 60 * 60 * 1000
 MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000
-EVENTS = frozenset(('request_failed', 'request_recovered', 'render_error',
+EVENTS = frozenset(('request_failed', 'request_recovered', 'render_error', 'auto_reload',
                    'pageshow', 'visibility', 'online', 'offline', 'runtime_error', 'health_result'))
 STAGES = frozenset(('fetch', 'body', 'parse', 'render', 'lifecycle', 'health'))
 REQUESTS = frozenset(('/api/status', '/api/frames', '/preview.jpg', '/preview-small.jpg',
                       '/api/health', '/api/start', '/api/stop', '/api/settings', '/api/operation',
                       '/api/detection/settings', '/api/snapshot', '/api/speaker/test',
-                      '/api/audio/settings'))
+                      '/api/audio/settings', '/api/health.gif'))
 FIELDS = frozenset(('event', 'at', 'request', 'stage', 'status', 'duration_ms', 'name',
                     'message', 'visibility', 'online', 'status_age_ms', 'preview_age_ms',
-                    'active_requests'))
+                    'active_requests', 'page_id', 'client_build', 'transport', 'read_id'))
 CLIENT_ID = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
+READ_ID = re.compile(r'^[A-Za-z0-9_-]{8,96}$')
 ISO_TIME = re.compile(r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)$')
 URL = re.compile(r'\b(?:https?|wss?)://\S+', re.IGNORECASE)
 SECRET = re.compile(r'\b(?:x-csrf-token|csrf_token|authorization|cookie)[\"\']?\s*[:=].*', re.IGNORECASE)
@@ -62,8 +64,12 @@ def validate_client_events(payload):
             raise ValueError('Invalid client event fields.')
         event = dict(raw)
         for field, allowed in (('event', EVENTS), ('stage', STAGES), ('request', REQUESTS),
-                               ('visibility', ('visible', 'hidden', 'prerender'))):
+                               ('visibility', ('visible', 'hidden', 'prerender')),
+                               ('transport', ('fetch', 'xhr', 'image'))):
             if field in event and (not isinstance(event[field], str) or event[field] not in allowed):
+                raise ValueError('Invalid client event '+field+'.')
+        for field in ('page_id', 'client_build', 'read_id'):
+            if field in event and (not isinstance(event[field], str) or not READ_ID.fullmatch(event[field])):
                 raise ValueError('Invalid client event '+field+'.')
         at = event['at']
         if not isinstance(at, str) or not ISO_TIME.fullmatch(at):
@@ -101,6 +107,23 @@ class WebDiagnostics:
         self._next_request = 0
         self._event_lock = threading.Lock()
         self._path = Path(data_dir)/'client-events.jsonl' if data_dir is not None else None
+        self._read_lock = threading.Lock()
+        self._reads = deque(maxlen=256)
+
+    def record_read(self, read_id, path, client_address, code, size, elapsed, complete):
+        if not READ_ID.fullmatch(read_id) or path not in ('/api/status', '/api/health', '/api/health.gif'):
+            return
+        row = {'server_time': _utc(), 'read_id': read_id, 'path': path,
+               'client_address': str(client_address)[:64], 'code': code, 'bytes': size,
+               'milliseconds': round(max(0, elapsed)*1000, 1), 'write_completed': bool(complete)}
+        with self._read_lock:
+            self._reads.append(row)
+
+    def read_diagnostics(self):
+        with self._read_lock:
+            rows = [dict(row) for row in self._reads]
+        return {**self.health(), 'http_reads': rows, 'capacity': 256,
+                'note': 'Bounded in-memory server writes, not confirmation that the browser received a response.'}
 
     def health(self):
         now = self._clock()

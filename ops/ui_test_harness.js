@@ -17,9 +17,10 @@ class Element {
   closest(){return this;}replaceChildren(){this.children=[];}append(...items){this.children.push(...items);}prepend(item){this.children.unshift(item);}
   reportValidity(){return true;}
 }
-function app({ignoreAbort=false,health=true,preview=true,decode=true,imageLoad=true,stored=null,controlResponse=null,controlHangs=false,xhr=true}={}){
-  let now=1700000000000,nextId=0,active=0,maxActive=0;
+function app({ignoreAbort=false,health=true,preview=true,decode=true,imageLoad=true,stored=null,controlResponse=null,controlHangs=false,xhr=true,statusFails=false,statusHttpError=false,nativeHealth=true,sessionStored=null,sessionBlocked=false}={}){
+  let now=1700000000000,nextId=0,active=0,maxActive=0,reloadCount=0;
   const timers=new Map(),elements=new Map(),events=new Map(),docEvents=new Map(),storage=new Map();
+  const session=sessionStored || new Map();
   if(stored)storage.set("garage-camera-client-events-v1",JSON.stringify(stored));
   const requests=[],posts=[],telemetry=[],fetches=[],images=[],imageRequests=[],xhrRequests=[],createdUrls=[],revokedUrls=[];
   const element=id=>{assert.ok(identifiers.has(id),`Missing HTML element: ${id}`);if(!elements.has(id)){const node=new Element();node.id=id;node.replaceNode=replacement=>{elements.set(id,replacement);replacement.replaceNode=node.replaceNode;};elements.set(id,node);}return elements.get(id);};
@@ -32,25 +33,29 @@ function app({ignoreAbort=false,health=true,preview=true,decode=true,imageLoad=t
   let decodeCalls=0;
   class FixtureImage extends Element{
     constructor(){super();this.naturalWidth=480;this.naturalHeight=854;images.push(this);}
-    set src(value){this._src=value;imageRequests.push({image:this,url:value});if(!preview||imageLoad==="error")Promise.resolve().then(()=>this.onerror?.());else if(imageLoad==="sync")this.onload?.();else if(imageLoad===true)Promise.resolve().then(()=>this.onload?.());}
+    set src(value){this._src=value;imageRequests.push({image:this,url:value});if(value.startsWith('/api/health.gif')){Promise.resolve().then(()=>nativeHealth ? this.onload?.() : this.onerror?.());return;}if(!preview||imageLoad==="error")Promise.resolve().then(()=>this.onerror?.());else if(imageLoad==="sync")this.onload?.();else if(imageLoad===true)Promise.resolve().then(()=>this.onload?.());}
     get src(){return this._src;}
     removeAttribute(name){if(name==="src")this._src="";else super.removeAttribute(name);}
     decode(){decodeCalls++;return decode?Promise.resolve():new Promise(()=>{});}
   }
   const context={console,Intl,Date:ClockDate,URL:BlobURL,Image:FixtureImage,AbortController,TypeError,TextEncoder,document,navigator,
-    location:{href:"http://pi.test:8080/",origin:"http://pi.test:8080"},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
+    location:{href:"http://pi.test:8080/",origin:"http://pi.test:8080",reload:()=>{reloadCount++;}},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
+    sessionStorage:{getItem:key=>{if(sessionBlocked)throw new Error('Storage blocked');return session.get(key)||null;},setItem:(key,value)=>{if(sessionBlocked)throw new Error('Storage blocked');session.set(key,value);}},
     window:{addEventListener:(name,fn)=>events.set(name,fn)},
     setTimeout:(fn,delay)=>schedule(fn,delay),clearTimeout:id=>timers.delete(id),setInterval:(fn,delay)=>schedule(fn,delay,delay),
     fetch:(url,options={})=>{
       fetches.push({url,options});
-      if(url==="/api/status"){
+      const route=url.split('?')[0];
+      if(route==="/api/status"){
+        if(statusFails)return Promise.reject(new TypeError('Load failed'));
+        if(statusHttpError)return Promise.resolve(response({error:'Status sampler pending'},{status:503}));
         active++;maxActive=Math.max(maxActive,active);
         let yes,no;const promise=new Promise((resolve,reject)=>{yes=resolve;no=reject;});
         const request={settled:false,aborted:false,resolve(data,opts){if(this.settled)return;this.settled=true;active--;yes(response(data,opts));},reject(error){if(this.settled)return;this.settled=true;active--;no(error);}};
         requests.push(request);options.signal.addEventListener("abort",()=>{request.aborted=true;if(!ignoreAbort){const error=new Error("aborted");error.name="AbortError";request.reject(error);}},{once:true});
         return promise;
       }
-      if(url==="/api/health")return health?Promise.resolve(response({ok:true,instance_id:"fixture-service",status_requests_in_flight:0,oldest_status_request_ms:0})):Promise.reject(new TypeError("Synthetic health failure"));
+      if(route==="/api/health")return health?Promise.resolve(response({ok:true,instance_id:"fixture-service",status_requests_in_flight:0,oldest_status_request_ms:0})):Promise.reject(new TypeError("Synthetic health failure"));
       if(options.method==="POST"){
         const entry={url,payload:JSON.parse(options.body),headers:options.headers};
         if(url==="/api/client-events")telemetry.push(entry);else posts.push(entry);
@@ -67,7 +72,8 @@ function app({ignoreAbort=false,health=true,preview=true,decode=true,imageLoad=t
     abort(){this.controller.abort();this.onabort?.();}
   };
   vm.runInNewContext(source,context,{filename:"app.js"});
-  const page={element,requests,posts,telemetry,fetches,storage,navigator,images,imageRequests,xhrRequests,createdUrls,revokedUrls,get decodeCalls(){return decodeCalls;},get maxActive(){return maxActive;},
+  const page={element,requests,posts,telemetry,fetches,storage,session,navigator,images,imageRequests,xhrRequests,createdUrls,revokedUrls,get reloadCount(){return reloadCount;},get decodeCalls(){return decodeCalls;},get maxActive(){return maxActive;},
+    setStatusFails:value=>{statusFails=value;},
     get pendingStatus(){return requests.find(request=>!request.settled&&!request.aborted);},
     setHealth:value=>{health=value;},
     setDecode:value=>{decode=value;},

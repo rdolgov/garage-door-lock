@@ -13,6 +13,7 @@ import shutil
 import signal
 import socket
 import threading
+import time
 from urllib.parse import parse_qs, unquote, urlsplit
 from zipfile import ZipFile, ZIP_STORED
 
@@ -22,13 +23,14 @@ from audio import SpeakerOutput
 from announcements import StatusAnnouncer
 from detection import DetectionManager
 from preview import PreviewCache
-from web_diagnostics import WebDiagnostics
+from web_diagnostics import WebDiagnostics, READ_ID
 from status_probe import StatusProbe, StatusPending
 
 LOG = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent/'static'
 SESSION_ID = re.compile(r'^\d{8}T\d{6}Z_[a-f0-9]{8}$')
 MAX_BODY = 8192
+HEALTH_GIF = bytes.fromhex('47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b')
 
 
 class CaptureServer(ThreadingHTTPServer):
@@ -134,6 +136,8 @@ class Handler(BaseHTTPRequestHandler):
         LOG.info('%s %s', self.client_address[0], fmt % args)
 
     def _headers(self, code, content_type, length=None, download=None):
+        self._response_code = code
+        self._response_size = length
         self.send_response(code)
         self.send_header('Content-Type', content_type)
         self.send_header('Cache-Control', 'no-store')
@@ -154,6 +158,7 @@ class Handler(BaseHTTPRequestHandler):
         self._headers(code, 'application/json; charset=utf-8', len(payload))
         if self.command != 'HEAD':
             self.wfile.write(payload)
+        self._write_completed = True
 
     def _file(self, path, content_type):
         with path.open('rb') as stream:
@@ -202,11 +207,17 @@ class Handler(BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_GET(self):
+        started = time.monotonic()
+        path, read_id = '', ''
+        self._response_code, self._response_size, self._write_completed = None, None, False
         try:
             request = self._request()
             if request is None:
                 return
             path, query = request
+            tags = query.get('read_id', [])
+            if len(tags) == 1 and READ_ID.fullmatch(tags[0]):
+                read_id = tags[0]
             static = {'/': ('index.html', 'text/html; charset=utf-8'),
                       '/static/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                       '/static/style.css': ('style.css', 'text/css; charset=utf-8')}
@@ -221,6 +232,13 @@ class Handler(BaseHTTPRequestHandler):
                                 'status_pending': True}, 503)
             elif path == '/api/health':
                 self._json(self.server.web_diagnostics.health())
+            elif path == '/api/diagnostics':
+                self._json(self.server.web_diagnostics.read_diagnostics())
+            elif path == '/api/health.gif':
+                self._headers(200, 'image/gif', len(HEALTH_GIF))
+                if self.command != 'HEAD':
+                    self.wfile.write(HEALTH_GIF)
+                self._write_completed = True
             elif path == '/api/frames':
                 self._json(self.server.manager.list_frames(
                     self._integer(query, 'limit', 48), self._integer(query, 'offset', 0),
@@ -256,6 +274,10 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             LOG.exception('GET request failed')
             self._json({'error': 'Request failed; check service logs.'}, 500)
+        finally:
+            if read_id:
+                self.server.web_diagnostics.record_read(read_id, path, self.client_address[0],
+                    self._response_code, self._response_size, time.monotonic()-started, self._write_completed)
 
     def do_POST(self):
         try:

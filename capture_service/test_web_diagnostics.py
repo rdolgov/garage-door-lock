@@ -2,6 +2,7 @@
 import concurrent.futures
 import http.client
 import json
+from io import BytesIO
 from pathlib import Path
 import sys
 import tempfile
@@ -15,6 +16,7 @@ from collector import CaptureManager
 from server import CaptureServer
 from test_service import FakeCamera, FakeSpeaker
 from web_diagnostics import WebDiagnostics, validate_client_events
+from PIL import Image
 
 
 def payload(**changes):
@@ -28,6 +30,12 @@ def payload(**changes):
 
 
 class DiagnosticValidationTests(unittest.TestCase):
+    def test_accepts_page_build_transport_and_read_tags_without_relaxing_validation(self):
+        sample = payload(page_id='page_test_123', client_build='20261103-phone-v4', transport='xhr', read_id='page_test_123_a')
+        self.assertEqual(validate_client_events(sample)[1], sample['events'])
+        for values in ({'transport':'other'}, {'page_id':'bad/id'}, {'client_build':'x'*97}, {'read_id':17}):
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                validate_client_events(payload(**values))
     def test_accepts_bounded_fields_and_minimal_lifecycle_event(self):
         sample = payload()
         sample['events'].append({'event': 'pageshow', 'at': '2026-11-01T12:34:56+00:00'})
@@ -196,6 +204,42 @@ class DiagnosticHTTPTests(unittest.TestCase):
         self.assertEqual(self.request('/api/client-events', payload(body={'secret': 'data'}))[0], 400)
         self.assertFalse((Path(self.folder.name)/'client-events.jsonl').exists())
         self.assertEqual(self.request('/api/health', headers={'Host': 'foreign.test'})[0], 403)
+
+    def test_native_health_and_bounded_read_trace_are_independent_of_collector(self):
+        with self.manager._lock:
+            connection = http.client.HTTPConnection('127.0.0.1', self.server.server_port, timeout=3)
+            try:
+                connection.request('GET', '/api/health.gif?read_id=page_fixture_123_a')
+                response = connection.getresponse(); raw = response.read()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.getheader('Cache-Control'), 'no-store')
+                with Image.open(BytesIO(raw)) as image:
+                    self.assertEqual(image.size, (1, 1)); image.verify()
+            finally:
+                connection.close()
+            deadline = time.monotonic()+1
+            while not self.server.web_diagnostics.read_diagnostics()['http_reads']:
+                if time.monotonic() >= deadline:
+                    self.fail('Native health request did not finish its trace.')
+                time.sleep(.005)
+            for i in range(300):
+                self.server.web_diagnostics.record_read('page_fixture_123_'+str(i), '/api/health', '127.0.0.1', 200, 20, .001, True)
+            code, report = self.request('/api/diagnostics')
+            self.assertEqual(code, 200); self.assertEqual(len(report['http_reads']), 256)
+            self.assertTrue(report['http_reads'][-1]['write_completed'])
+            self.assertEqual(report['http_reads'][-1]['read_id'], 'page_fixture_123_299')
+            self.assertNotIn('csrf_token', report)
+            report['http_reads'][0]['code'] = 999
+            self.assertNotEqual(self.server.web_diagnostics.read_diagnostics()['http_reads'][0]['code'], 999)
+        self.assertEqual(self.request('/api/diagnostics', headers={'Host':'foreign.test'})[0], 403)
+
+    def test_tagged_status_is_recorded_without_query_tokens_or_response_contents(self):
+        self.assertEqual(self.request('/api/status?read_id=page_fixture_123_status&token=private')[0], 200)
+        report = self.request('/api/diagnostics')[1]
+        self.assertEqual(report['http_reads'][-1]['path'], '/api/status')
+        self.assertTrue(report['http_reads'][-1]['write_completed'])
+        self.assertNotIn('private', json.dumps(report))
+        self.assertNotIn(self.server.csrf_token, json.dumps(report))
 
 
 if __name__ == '__main__':

@@ -27,7 +27,8 @@ if new.exists():raise ValueError('Preserve existing release evidence.')
 active=Path('/var/lib/garage-capture/models/active.json')
 if hashlib.sha256(active.read_bytes()).hexdigest()!=CONFIG['model_sha256']:raise ValueError('The model changed during preparation.')
 if set(CONFIG['assets'])!={'app.js','index.html','style.css'}:raise ValueError('Unexpected asset names.')
-for name,digest in CONFIG['assets'].items():
+if set(CONFIG.get('sources',{}))-{'server.py','web_diagnostics.py'}:raise ValueError('Unexpected HTTP source names.')
+for name,digest in {**CONFIG['assets'],**CONFIG.get('sources',{})}.items():
     if hashlib.sha256((stage/name).read_bytes()).hexdigest()!=digest:raise ValueError('Asset checksum mismatch.')
 def source_hashes(root):
     result={}
@@ -39,9 +40,14 @@ def source_hashes(root):
 before=source_hashes(old)
 shutil.copytree(old,new,ignore=shutil.ignore_patterns('__pycache__'))
 for name in CONFIG['assets']:shutil.copy2(stage/name,new/'static'/name)
+for name in CONFIG.get('sources',{}):shutil.copy2(stage/name,new/name)
 after=source_hashes(new)
 changed={name for name in before if before[name]!=after.get(name)}
-if changed-{'static/'+name for name in CONFIG['assets']} or set(before)!=set(after):raise ValueError('Unrelated release files changed.')
+allowed={'static/'+name for name in CONFIG['assets']}|set(CONFIG.get('sources',{}))
+if changed-allowed or set(before)!=set(after):raise ValueError('Unrelated release files changed.')
+if CONFIG.get('sources'):
+    import subprocess
+    subprocess.run(['/usr/bin/python3','-m','py_compile',*[str(new/name) for name in CONFIG['sources']]],check=True)
 (new/'dashboard-update-receipt.json').write_text(json.dumps(CONFIG,indent=2))
 print(json.dumps({'previous_release':str(old),'new_release':str(new),'changed_files':sorted(changed),'unchanged_files':len(before)-len(changed)}))
 '''
@@ -50,6 +56,7 @@ print(json.dumps({'previous_release':str(old),'new_release':str(new),'changed_fi
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--include-http-diagnostics', action='store_true')
     args = parser.parse_args()
     if args.report.exists():
         raise FileExistsError('Preserve previous installation receipts.')
@@ -69,8 +76,14 @@ def main():
             source = ROOT/'capture_service/static'/name
             assets[name] = hashlib.sha256(source.read_bytes()).hexdigest()
             remote.sftp.put(str(source), stage+'/'+name)
+        sources = {}
+        if args.include_http_diagnostics:
+            for name in ('server.py', 'web_diagnostics.py'):
+                source = ROOT/'capture_service'/name
+                sources[name] = hashlib.sha256(source.read_bytes()).hexdigest()
+                remote.sftp.put(str(source), stage+'/'+name)
         config = {'stage': stage, 'release_name': 'dashboard-'+stamp.lower(),
-                  'assets': assets, 'model_sha256': before['active_model_sha256']}
+                  'assets': assets, 'sources': sources, 'model_sha256': before['active_model_sha256']}
         report['prepared'] = prepared = json.loads(remote.run(
             ['sudo', '-n', '/usr/bin/python3', '-'], 'CONFIG='+repr(config)+'\n'+PREPARE, timeout=120))
         activated = True

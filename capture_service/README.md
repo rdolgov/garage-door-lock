@@ -60,11 +60,18 @@ second transfer of a no-store image. Failed/cancelled loads are discarded after
 4.5 seconds. A preview older than six seconds is covered independently of door
 status, so a stalled image cannot appear to be a current camera view.
 
-`ops/install_dashboard_update.py` deploys only these three static assets in an
+`ops/install_dashboard_update.py` deploys these three static assets in an
 immutable clone of the current Pi release. It verifies unrelated source files,
 served asset hashes, model identity, settings, sessions and image hashes, with
 automatic release rollback if checks fail. It retains the existing Pi Python
 runtime, trained model, systemd unit and network configuration.
+Its explicit `--include-http-diagnostics` option also permits the two HTTP
+modules (`server.py` and `web_diagnostics.py`), retaining other source files.
+
+The follow-up [phone investigation](PHONE_WEBUI_STABILITY.md) records the actual
+Safari failure timeline, a Wi-Fi power-saving comparison, guarded stuck-session
+reload, and bounded client/server request correlation. Both hostname and IP
+access work; the intermittent failure cannot be attributed to the hostname alone.
 
 The November 3, 2026 update passed 35 client regression tests, including ignored
 abort signals, hanging response bodies, late stale replies, XHR recovery,

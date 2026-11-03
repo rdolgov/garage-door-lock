@@ -189,7 +189,7 @@ test("a body that ignores abort cannot wedge polling and a late body cannot over
   page.pendingStatus.resolve(null,{text:body});await flush();await page.advance(8000);
   assert.equal(page.element("start-button").disabled,true);
   await page.advance(3000);
-  assert.ok(page.xhrRequests.some(xhr=>xhr.url==="/api/status"),"transport failure must switch subsequent reads to XHR");
+  assert.ok(page.xhrRequests.some(xhr=>xhr.url.startsWith("/api/status?")),"transport failure must switch subsequent reads to XHR");
   await page.show(fixture(true));
   finishBody(JSON.stringify(fixture(false)));await flush();
   assert.equal(page.element("run-state-text").textContent,"Collecting images");
@@ -199,9 +199,33 @@ test("a body that ignores abort cannot wedge polling and a late body cannot over
 test("a fetch that ignores abort and a stalled compatibility read both release their deadlines",async()=>{
   const page=app({ignoreAbort:true,health:false});await page.advance(11000);
   assert.equal(page.requests.length,2);assert.ok(page.requests[0].aborted);
-  assert.ok(page.xhrRequests.some(xhr=>xhr.url==="/api/status"));
+  assert.ok(page.xhrRequests.some(xhr=>xhr.url.startsWith("/api/status?")));
   await page.advance(11000);assert.equal(page.requests.length,3);assert.ok(page.requests[1].aborted);
   await page.show(fixture());assert.equal(page.element("connection-error").hidden,true);
+});
+
+test("persistent instant JSON failures reload once only when native HTTP still succeeds",async()=>{
+  const page=app({statusFails:true,health:false});await page.advance(35000);
+  assert.equal(page.reloadCount,1);assert.equal(page.posts.length,0);
+  const events=JSON.parse(page.storage.get('garage-camera-client-events-v1')).events;
+  assert.ok(events.some(e=>e.name==='NativeHealthAlive'&&e.transport==='image'));
+  assert.ok(events.some(e=>e.event==='auto_reload'));
+  assert.ok(events.every(e=>e.client_build==='20261103-phone-v4'&&e.page_id));
+  await page.advance(65000);assert.equal(page.reloadCount,1,'no rapid reload loop');
+});
+
+test("a real outage, delayed server status or blocked session storage never cause reload loops",async()=>{
+  for(const options of [{statusFails:true,health:false,nativeHealth:false},{statusHttpError:true},{statusFails:true,health:false,sessionBlocked:true}]){
+    const page=app(options);await page.advance(65000);assert.equal(page.reloadCount,0);
+  }
+  const page=app({statusFails:true,health:false,sessionStored:new Map([['garage-dashboard-auto-reload','1699999990000']])});
+  await page.advance(65000);assert.equal(page.reloadCount,0);
+});
+
+test("stuck-session recovery keeps unsaved settings and cancels reload after fresh status",async()=>{
+  const dirty=app({health:false});await dirty.show(fixture());dirty.element('motion-threshold').value='7';dirty.element('settings-form').fire('input');
+  dirty.setStatusFails(true);await dirty.advance(40000);assert.equal(dirty.reloadCount,0);assert.equal(dirty.element('motion-threshold').value,'7');
+  const recovered=app({statusFails:true,health:false});await recovered.advance(30500);recovered.setStatusFails(false);await recovered.show(fixture());await recovered.advance(1000);assert.equal(recovered.reloadCount,0);
 });
 
 test("a hung mutation releases controls without automatically repeating a possibly completed action",async()=>{
