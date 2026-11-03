@@ -57,6 +57,15 @@ against user requests), then follows the same claim/process protocol. It must no
 run a separate training process while another queue job is active. The queue
 controller does not enqueue work on its own.
 
+One queue owner may run bounded parallel experiment subprocesses against a frozen
+plan, using separate output directories and shared comparison data. This is one
+coordinated training request, not multiple queue workers. The user explicitly
+requested parallel GPU experiments. `tools/run_gpu_experiments.py` runs up to
+four CUDA trials, records their parameters/logs and machine-wide GPU usage, and
+updates this same request. Candidate selection, Pi benchmarks and deployment
+remain serialized. Do not launch another independent workflow while it owns the
+queue, or deploy models from competing workers.
+
 `status` lists public state. `current` is a local-only recovery command that returns
 the running lease after an interrupted Codex session. Before resuming, inspect the
 recorded run artifacts and desktop processes to ensure the old job is not still

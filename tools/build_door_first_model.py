@@ -10,6 +10,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'capture_service'))
 from classifier import LinearSceneClassifier
 
 
+def bundle_id(door,clearance,now):
+    """Distinct bundles built in the same clock tick need distinct reload IDs."""
+    digest=hashlib.sha256(door+b'\0'+clearance).hexdigest()[:12]
+    return 'garage-door-first-'+now[:19].replace('-','').replace(':','')+'-'+digest
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--door-model', type=Path, required=True)
@@ -21,7 +27,7 @@ def main():
     now = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
     payload = {'schema_version': 2, 'feature_schema': 'door-first-v1',
                'input': {'rotation_degrees': 90, 'width': 720, 'height': 1280},
-               'model_id': 'garage-door-first-'+now[:19].replace('-', '').replace(':', ''),
+               'model_id': bundle_id(door,clearance,now),
                'trained_at': now, 'scene_id': 'garage-portrait-fixed-view-v1',
                'clearance_enabled': args.enable_experimental_clearance,
                'clearance_disabled_reason': None if args.enable_experimental_clearance else 'Clearance candidate awaits verification.',

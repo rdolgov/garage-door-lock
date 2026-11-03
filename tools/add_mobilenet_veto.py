@@ -17,8 +17,10 @@ def main():
     args=parser.parse_args()
     if args.output.exists():raise FileExistsError('Use a fresh guarded model directory.')
     raw=args.source.read_bytes();guard=args.guard.read_bytes();p=json.loads(raw)
-    p.update(guard_model=json.loads(guard),fusion_threshold=args.fusion_threshold or p['thresholds']['clear_max'],guard_threshold=args.threshold,
-             thresholds={'clear_max':.5,'blocked_min':.500001},model_id=p['model_id']+'-edge-veto')
+    fusion_threshold=args.fusion_threshold or p['thresholds']['clear_max']
+    identity=hashlib.sha256(guard+json.dumps([fusion_threshold,args.threshold]).encode()).hexdigest()[:10]
+    p.update(guard_model=json.loads(guard),fusion_threshold=fusion_threshold,guard_threshold=args.threshold,
+             thresholds={'clear_max':.5,'blocked_min':.500001},model_id=p['model_id']+'-edge-veto-'+identity)
     p['training']['edge_veto']={'guard_sha256':hashlib.sha256(guard).hexdigest(),'fusion_head_sha256':hashlib.sha256(raw).hexdigest(),
                                'policy':'Clear requires both CNN/HOG fusion acceptance and edge evidence below the veto threshold. Either branch can withdraw Clear. Normalized evidence is not a calibrated safety probability.',
                                'threshold':args.threshold,'limitation':'Developed against consumed project regressions; an independent future-session test is still required.'}

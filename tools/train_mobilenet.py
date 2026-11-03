@@ -6,7 +6,6 @@ consumed robustness banks are read by separate post-freeze audit tools.
 import argparse
 import base64
 from collections import Counter
-from copy import deepcopy
 from datetime import datetime,timezone
 import hashlib
 from io import BytesIO
@@ -27,6 +26,7 @@ from torchvision.models import mobilenet_v3_small,MobileNet_V3_Small_Weights
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'capture_service'))
 sys.path.insert(0,str(ROOT))
 from mobilenet_head import CONFIG,INPUT,MEAN,STD,crops
+TRAINER_SHA256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
 
 class Network(nn.Module):
@@ -62,31 +62,31 @@ def sample_weights(rows,targets):
     return weights/weights.mean()
 
 
-def augment(images):
+def augment(images,strength=1.):
     # Each source's crops share a coherent exposure. Never flip/crop geometry.
-    b,r,c,h,w=images.shape;rand=lambda *s:torch.rand(*s)
-    exposure=torch.exp((rand(b,1,1,1,1)*2-1)*.75)
-    gamma=.65+rand(b,1,1,1,1)*.95;contrast=.65+rand(b,1,1,1,1)*.8
+    b,r,c,h,w=images.shape;rand=lambda *s:torch.rand(*s,device=images.device)
+    exposure=torch.exp((rand(b,1,1,1,1)*2-1)*.75*strength)
+    gamma=1+(.65+rand(b,1,1,1,1)*.95-1)*strength;contrast=1+(.65+rand(b,1,1,1,1)*.8-1)*strength
     result=images.clamp(0,1).pow(gamma)*exposure
     center=result.mean((2,3,4),keepdim=True);result=(result-center)*contrast+center
-    balance=.85+rand(b,1,3,1,1)*.3;result=result*balance
+    balance=1+(.85+rand(b,1,3,1,1)*.3-1)*strength;result=result*balance
     if random.random()<.6:
-        x=torch.linspace(0,1,w).view(1,1,1,1,w);y=torch.linspace(0,1,h).view(1,1,1,h,1)
+        x=torch.linspace(0,1,w,device=images.device).view(1,1,1,1,w);y=torch.linspace(0,1,h,device=images.device).view(1,1,1,h,1)
         field=x if random.random()<.5 else y
         if random.random()<.5:field=1-field
-        strength=rand(b,1,1,1,1)*.55;result=result*(1-strength+strength*field)
-    if random.random()<.2:result=result+torch.randn_like(result)*.008
+        shadow=rand(b,1,1,1,1)*min(.9,.55*strength);result=result*(1-shadow+shadow*field)
+    if random.random()<.2:result=result+torch.randn_like(result)*.008*strength
     return result.clamp(0,1)
 
 
 def normalized(images):
-    return ((images-torch.tensor(MEAN).view(1,1,3,1,1))/torch.tensor(STD).view(1,1,3,1,1)).flatten(0,1)
+    return ((images-torch.as_tensor(MEAN,device=images.device).view(1,1,3,1,1))/torch.as_tensor(STD,device=images.device).view(1,1,3,1,1)).flatten(0,1)
 
 
 def probabilities(model,images,batch=12):
-    model.eval();outputs=[]
+    model.eval();outputs=[];device=next(model.parameters()).device
     with torch.inference_mode():
-        for start in range(0,len(images),batch):outputs.append(model(normalized(images[start:start+batch])).softmax(1))
+        for start in range(0,len(images),batch):outputs.append(model(normalized(images[start:start+batch].to(device))).softmax(1).cpu())
     return torch.cat(outputs)
 
 
@@ -148,7 +148,13 @@ def add_synthetic_sources(rows,x,y,task,count,seed):
 def train(args):
     if PIL.__version__!='10.2.0':raise ValueError('Use PYTHONPATH=data/pi-preprocessing for Pi-matched Pillow10.2.0.')
     if args.output.exists():raise FileExistsError('Use a new candidate directory.')
-    args.output.mkdir(parents=True);torch.set_num_threads(8);torch.set_num_interop_threads(1)
+    args.output.mkdir(parents=True);torch.set_num_threads(args.cpu_threads);torch.set_num_interop_threads(1)
+    device=torch.device('cuda' if args.device=='auto' and torch.cuda.is_available() else 'cpu' if args.device=='auto' else args.device)
+    if device.type=='cuda' and not torch.cuda.is_available():raise RuntimeError('CUDA was requested but is unavailable; no silent CPU fallback.')
+    mixed=device.type=='cuda' and not args.no_amp
+    if device.type=='cuda':
+        torch.cuda.manual_seed_all(args.seed);torch.cuda.reset_peak_memory_stats()
+    if not .1<=args.augmentation_strength<=1.5:raise ValueError('Augmentation strength must be between .1 and 1.5.')
     random.seed(args.seed);np.random.seed(args.seed);torch.manual_seed(args.seed)
     torch.hub.set_dir(str(ROOT/'data/models/embedding-v1/pretrained-cache'))
     document=json.loads(args.manifest.read_bytes())
@@ -163,9 +169,11 @@ def train(args):
     if args.synthetic_per_clear:
         weights=weights*torch.tensor([.25 if r.get('synthetic') else 1. for r in fit]);weights=weights/weights.mean()
     if len(set(y.tolist()))!=len(CONFIG[args.task]['classes']):raise ValueError('Fitting classes missing.')
-    model=Network(args.task);model.eval()
+    model=Network(args.task).to(device);model.eval()
     for parameter in model.features.parameters():parameter.requires_grad=False
     criterion=nn.CrossEntropyLoss(reduction='none');history=[];best=float('inf');best_state=None;best_epoch=None
+    scaler=torch.amp.GradScaler('cuda',enabled=mixed)
+    print(json.dumps({'device':str(device),'gpu':torch.cuda.get_device_name() if device.type=='cuda' else None,'mixed_precision':mixed,'fit_sources':original_fit,'examples':len(fit)}),flush=True)
     started=time.monotonic()
     for epoch in range(args.warmup+args.epochs):
         if epoch==0:optimizer=torch.optim.AdamW(model.head.parameters(),lr=args.head_lr,weight_decay=.01)
@@ -177,28 +185,36 @@ def train(args):
         model.eval();model.head.train();epoch_loss=0
         order=torch.randperm(len(x))
         for offset in range(0,len(x),args.batch):
-            indices=order[offset:offset+args.batch];batch=augment(x[indices]);logits=model(normalized(batch))
-            loss=(criterion(logits,y[indices])*weights[indices]).mean()
-            optimizer.zero_grad();loss.backward();nn.utils.clip_grad_norm_(model.parameters(),5.);optimizer.step()
+            indices=order[offset:offset+args.batch];batch=augment(x[indices].to(device),args.augmentation_strength)
+            with torch.autocast(device_type=device.type,dtype=torch.float16,enabled=mixed):
+                logits=model(normalized(batch));loss=(criterion(logits,y[indices].to(device))*weights[indices].to(device)).mean()
+            optimizer.zero_grad();scaler.scale(loss).backward();scaler.unscale_(optimizer)
+            nn.utils.clip_grad_norm_(model.parameters(),5.);scaler.step(optimizer);scaler.update()
             epoch_loss+=float(loss.detach())*len(indices)
-        p=probabilities(model,xc);cal_loss=float(((-torch.log(p[torch.arange(len(yc)),yc].clamp_min(1e-10)))*cal_weights).mean())
-        fit_p=probabilities(model,x[:original_fit]);fit_misses=int(((fit_p[:,1]<=.25)&(y[:original_fit]==1)).sum()) if not args.task.startswith('door') else 0
+        p=probabilities(model,xc,batch=args.batch);cal_loss=float(((-torch.log(p[torch.arange(len(yc)),yc].clamp_min(1e-10)))*cal_weights).mean())
+        fit_p=probabilities(model,x[:original_fit],batch=args.batch);fit_misses=int(((fit_p[:,1]<=.25)&(y[:original_fit]==1)).sum()) if not args.task.startswith('door') else 0
         record={'epoch':epoch+1,'phase':'head' if epoch<args.warmup else 'fine_tune','fit_loss':epoch_loss/len(x),
                 'calibration_loss':cal_loss,'calibration_correct':int((p.argmax(1)==yc).sum()),'fit_false_clear_at_025':fit_misses,'elapsed_seconds':time.monotonic()-started}
         history.append(record);print(json.dumps(record),flush=True)
         objective=(fit_misses,cal_loss) if args.require_fit_obstacles else (0,cal_loss)
-        if best_state is None or objective<best:
-            best=objective;best_state=deepcopy(model.state_dict());best_epoch=epoch+1
-    model.load_state_dict(best_state);model.eval();p=probabilities(model,xc);boundary=thresholds(args.task,p,yc)
+        eligible=args.minimum_finetune_epochs==0 or epoch+1>=args.warmup+args.minimum_finetune_epochs
+        if eligible and (best_state is None or objective<best):
+            best=objective;best_state={name:value.detach().cpu().clone() for name,value in model.state_dict().items()};best_epoch=epoch+1
+    if best_state is None:raise ValueError('No epoch met the minimum fine-tuning requirement.')
+    model.load_state_dict(best_state);model.eval();p=probabilities(model,xc,batch=args.batch);boundary=thresholds(args.task,p,yc)
+    gpu_peak=torch.cuda.max_memory_allocated()/1024**2 if device.type=='cuda' else None
+    model.cpu()
     torch.save(best_state,args.output/'weights.pt')
     width,height=CONFIG[args.task]['size'];dummy=torch.zeros(len(CONFIG[args.task]['rois']),3,height,width)
     destination=args.output/'network.onnx'
     torch.onnx.export(model,dummy,str(destination),input_names=['images'],output_names=['logits'],opset_version=18,dynamo=False)
     raw=destination.read_bytes();now=datetime.now(timezone.utc).isoformat()
-    payload={'schema_version':1,'task':args.task,**CONFIG[args.task],'input':INPUT,'model_id':'garage-mobilenet-'+args.task+'-'+now[:19].replace('-','').replace(':',''),
+    payload={'schema_version':1,'task':args.task,**CONFIG[args.task],'input':INPUT,'model_id':'garage-mobilenet-'+args.task+'-'+now[:26].replace('-','').replace(':','').replace('.',''),
              'trained_at':now,'thresholds':boundary,'onnx_sha256':hashlib.sha256(raw).hexdigest(),'onnx_base64':base64.b64encode(raw).decode(),
              'training':{'manifest_sha256':hashlib.sha256(args.manifest.read_bytes()).hexdigest(),'architecture':'MobileNetV3-Small ImageNet1K V1 + spatial mean/max2x2 + linear task head',
                          'seed':args.seed,'warmup_epochs':args.warmup,'fine_tune_epochs':args.epochs,'fine_tune_last_blocks':args.blocks,'feature_lr':args.lr,'head_lr':args.head_lr,
+                         'training_device':str(device),'gpu':torch.cuda.get_device_name() if device.type=='cuda' else None,'mixed_precision':mixed,'peak_gpu_allocated_mib':gpu_peak,
+                         'augmentation_strength':args.augmentation_strength,'minimum_finetune_epochs':args.minimum_finetune_epochs,'batch_size':args.batch,'trainer_sha256':TRAINER_SHA256,
                          'selected_epoch':best_epoch,'encoder_fine_tuned':best_epoch>args.warmup,'fit_originals':original_fit,'fit_task_originals':fit_open_originals,'auxiliary_not_open_originals':original_fit-fit_open_originals,'synthetic_fitting_examples':len(fit)-original_fit,'fit_counts':dict(Counter(CONFIG[args.task]['classes'][int(i)] for i in y[:original_fit])),
                          'calibration_originals':len(cal),'fit_groups':sorted({r['group'] for r in fit}),'calibration_groups':sorted({r['group'] for r in cal}),
                          'selection':'Minimum original fitting obstacle misses at fixed .25 bound, then balanced calibration loss.' if args.require_fit_obstacles else 'Minimum event/class-balanced calibration cross-entropy. Evaluation never opened by trainer.',
@@ -227,6 +243,9 @@ def main():
     parser.add_argument('--warmup',type=int,default=6);parser.add_argument('--epochs',type=int,default=18)
     parser.add_argument('--blocks',type=int,default=4);parser.add_argument('--lr',type=float,default=.00003);parser.add_argument('--batch',type=int,default=12)
     parser.add_argument('--head-lr',type=float,default=.001)
+    parser.add_argument('--device',choices=('auto','cpu','cuda'),default='auto');parser.add_argument('--no-amp',action='store_true')
+    parser.add_argument('--cpu-threads',type=int,default=8);parser.add_argument('--augmentation-strength',type=float,default=1.)
+    parser.add_argument('--minimum-finetune-epochs',type=int,default=0)
     parser.add_argument('--synthetic-per-clear',type=int,default=0);parser.add_argument('--require-fit-obstacles',action='store_true')
     parser.add_argument('--auxiliary-not-open',action='store_true')
     train(parser.parse_args())

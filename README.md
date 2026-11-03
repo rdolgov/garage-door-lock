@@ -7,11 +7,20 @@ speaker to gather images and run an experimental fixed-view detection model.
 The software collects and exports training images and can switch to local
 detection. It does not operate GPIO or control the garage door.
 
-The latest [MobileNet hybrid update](capture_service/MOBILENET_V26.md) adds a
+The earlier [MobileNet hybrid update](capture_service/MOBILENET_V26.md) adds a
 fine-tuned MobileNetV3-Small encoder to open-door clearance, alongside detailed
 edge features and an independent edge veto. The door-position head remains
 unchanged after CNN door trials performed worse. The report records rejected
 experiments, actual Pi timing, fitting overlap and remaining limitations.
+
+The [parallel GPU experiments](capture_service/GPU_EXPERIMENTS_V27.md) use this
+desktop's RTX 5090 through a separate CUDA environment. They record every trial,
+including rejected door-position candidates, and keep deployment conditional on
+the same recorded obstacle and event checks. The selected v27 model is now
+deployed: 405/405 Pi replay decisions match, Open inference is about 0.65–0.69 s,
+and consumed development lighting warnings decreased from 172/495 to 111/495.
+The report records the failed first refit, stricter veto, one additional synthetic
+Clear-bank warning and seven existing door-position Unknown cases.
 
 The original clearance model failed verification. Its replacement uses
 higher-resolution local features and newly trained weights for the hatch,

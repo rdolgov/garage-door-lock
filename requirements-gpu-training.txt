@@ -1,0 +1,11 @@
+# Isolated Windows CUDA training environment, verified on the RTX 5090.
+# Install with uv --index-strategy unsafe-best-match because the CUDA wheels
+# are pinned explicitly on the official PyTorch index; other packages use PyPI.
+--extra-index-url https://download.pytorch.org/whl/cu130
+numpy==2.5.4
+Pillow==13.0.0
+scikit-learn==1.9.1
+torch==2.14.1+cu130
+torchvision==0.29.1+cu130
+onnx==1.23.2
+onnxruntime==1.31.1

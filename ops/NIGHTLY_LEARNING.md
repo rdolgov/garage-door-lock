@@ -73,6 +73,23 @@ coverage gap rather than refitting clearance on pseudo-labels or duplicates.
 
 ## 3. Train on the desktop
 
+Prefer the existing `data/ml-cuda-env/Scripts/python.exe` CUDA environment on this
+desktop's RTX 5090. `requirements-gpu-training.txt` pins its verified packages.
+Confirm `torch.cuda.is_available()` and an actual forward/backward operation;
+the older `data/ml-env` environment is CPU-only. Do not install desktop training
+packages on the Pi. The trainer supports `--device cuda`, mixed precision,
+`--augmentation-strength` and `--minimum-finetune-epochs`; a CUDA request must
+fail explicitly rather than silently falling back to CPU.
+
+The user requests parallel experiments. Freeze a bounded parameter/dataset plan
+and run up to three or four separate CUDA trials with
+`tools/run_gpu_experiments.py` under the existing queue lease. Record every trial,
+failure, source hash and measured GPU use. Vary seeds, learning rates, fine-tuned
+blocks and fitting-only augmentation while retaining comparable event splits.
+Keep original frames and their derivatives together. Serialize candidate selection
+and deployment; parallel work does not justify comparing different data folds or
+selectively reporting only winning trials. See `capture_service/GPU_EXPERIMENTS_V27.md`.
+
 The current MobileNet hybrid recipe is documented in
 `capture_service/MOBILENET_V26.md`. Read the live deployment identity first.
 Do not silently replace a hybrid clearance component with the older edge-only
@@ -175,7 +192,10 @@ warning and confirmed Clear its chime. A healthy Unknown result is not permissio
 to close and is distinct from a failed camera/model.
 
 Only after successful Pi verification, update `data/models/deployment.json`, the
-desktop model report and training history. Keep review data available on the LAN.
+desktop model report and training history. Preserve the replaced deployment's
+folder/component names as `previous_model_folder` / `previous_component_folders`
+so the Models page can distinguish superseded artifacts from new candidates.
+Keep review data available on the LAN.
 Commit/push relevant source and concise experiment notes to the existing private
 repository; keep photos, labels, model weights, credentials and detailed artifacts
 local under ignored paths. Record failures and unchanged runs locally as well.

@@ -12,6 +12,19 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
+    'door-first-gpu-v27-final-tight': ('GPU-trained hybrid · stricter lighting veto', 'Two-stage pipeline', 'candidate', 'CUDA-trained MobileNet and illumination-trained veto at 0.3. Final development lighting warnings are 111/495 versus 172/495, with no missed lighting obstacles. Original replay overlaps fitting; seven existing door Unknown cases remain.'),
+    'gpu-fusion-v27-final-tight': ('GPU MobileNet + edges · strict clearance', 'Clearance component', 'candidate_component', 'Gentle encoder, 128-tree fusion and stronger-light veto at 0.3. This post-failure development operating point preserves obstacle checks; scores are not safety probabilities.'),
+    'door-first-gpu-v27-release': ('GPU refit · loose-veto regression', 'Two-stage experiment', 'rejected', 'The initial final refit at veto 0.4 reduced lighting warnings to 101/495 but missed one dim obstacle variant. Never installed; the stricter candidate replaces it.'),
+    'gpu-fusion-release-v27': ('GPU refit · veto 0.4 rejected', 'Clearance experiment', 'rejected', 'One dim obstacle variant was falsely Clear after final refitting. Never installed.'),
+    'gpu-guard-final-v27': ('Lighting-trained edge veto · release', 'Clearance guard', 'candidate_component', '139 reviewed Open sources with garage-v2 illumination variation. The strict parent uses this forest only as a score veto at 0.3; its standalone classifier boundaries are training diagnostics.'),
+    'gpu-v27-comparison': ('RTX 5090 · parallel experiment comparison', 'Experiment ledger', 'archived', 'Six CUDA trials with three concurrent workers, plus four lighting-veto recipes. Compares all recipes on the same event split, including rejected models. See the evaluations and final selection decision.'),
+    'gpu-v27-gentle': ('GPU · gentle fine-tuning', 'Raw clearance classifier / encoder trial', 'archived', 'Low learning rate, four fine-tuned blocks and lighter augmentation. Evaluated as an encoder in the guarded hybrid; raw training metrics alone do not approve deployment.'),
+    'gpu-v27-synthetic8': ('GPU · eight synthetic interventions', 'Raw clearance classifier / encoder trial', 'archived', 'Six fine-tuned blocks and eight fitting-only interventions per Clear source. See the experiment comparison for guarded pipeline outcomes.'),
+    'gpu-v27-deep-light': ('GPU · deeper fine-tuning and stronger light', 'Raw clearance classifier / encoder trial', 'archived', 'Twelve fine-tuned blocks, stronger lighting changes and at least two fine-tuning epochs before selection.'),
+    'gpu-v27-auxiliary16': ('GPU · auxiliary Closed and transition views', 'Raw clearance classifier / encoder trial', 'archived', 'Sixteen fitting-only interventions per Clear source and auxiliary non-open negatives. See the matched-event comparison before judging this trial.'),
+    'gpu-v27-door-gentle': ('GPU door · gentle trial rejected', 'Door-position experiment', 'rejected', 'Good calibration loss did not transfer: one reviewed obstacle was mistaken for Closed, and a transitional view became Clear. Never installed.'),
+    'gpu-v27-door-deep': ('GPU door · deeper trial rejected', 'Door-position experiment', 'rejected', 'Rejected 160 known Closed views and let a transitional view become Clear. Never installed.'),
+    'gpu-v27-smoke': ('CUDA runtime and export check', 'Runtime verification', 'archived', 'One-epoch CUDA forward/backward and ONNX export smoke check. Not a deployment candidate.'),
     'door-first-mobilenet-v26': ('MobileNet hybrid · reviewed release', 'Two-stage pipeline', 'candidate', 'Retains the verified door-position head. Open-door clearance combines MobileNetV3-Small, detailed edges and a separate edge veto. Final replay includes fitting data; inspect the remaining Unknown cases and lighting false warnings.'),
     'mobilenet-clearance-fusion-v26-guarded': ('MobileNet + edges · guarded clearance', 'Clearance component', 'candidate_component', 'CNN spatial features plus HOG and 128 ExtraTrees, with an independent edge veto. Refitted on 139 reviewed open-door sources after event-separated recipe comparison.'),
     'clearance-edge-v26': ('Independent edge veto · reviewed refit', 'Clearance guard', 'candidate_component', 'Can withdraw Clear when edge evidence indicates an obstacle. It cannot grant Clear on its own.'),
@@ -196,7 +209,9 @@ def _metrics(counts):
         output.append({'label':'Closed scenes recognized','value':f"{counts['closed_correct']} / {counts['closed_count']}",'description':''})
     confusion=counts.get('confusion')
     if isinstance(confusion,dict) and 'count' in counts:
-        unconfirmed=sum(row.get('unknown',0) for row in confusion.values() if isinstance(row,dict))
+        unconfirmed=sum(row.get('unknown',0) if isinstance(row,dict) else
+                        row if type(row) is int and str(key).rsplit(' -> ',1)[-1]=='unknown' else 0
+                        for key,row in confusion.items())
         output.append({'label':'Unknown results','value':f"{unconfirmed} / {counts['count']}",'description':'Includes intentionally rejected unreadable or transitional views.'})
     for key,label,denom in [('static_false_warnings','Clear-sequence false warnings','static_frames'),
                             ('stable_clear_after_warmup','Clear frames after confirmation','after_warmup_frames'),
@@ -224,6 +239,8 @@ def _detail(root, model_id, *, summary_only=False):
             status = 'selected'
         elif model_id in deployment.get('component_folders',[]):
             status = 'selected_component'
+        elif model_id == deployment.get('previous_model_folder') or model_id in deployment.get('previous_component_folders',[]):
+            status = 'superseded'
         elif status in ('selected','selected_component'):
             status = 'superseded'
             summary = summary.replace('Selected','Previous')
@@ -380,7 +397,8 @@ def list_models(project_root):
             summary=_detail(root,folder.name,summary_only=True)
             detail=summary[0] if summary else None
             if detail: items.append({k:detail[k] for k in ('id','title','role','status','summary','model_id','trained_at')})
-    items.sort(key=lambda r:({'selected':0,'selected_component':1,'rejected':3,'failed':4}.get(r['status'],2),r['title']))
+    priority={'selected':0,'selected_component':1,'rejected':4,'failed':5}
+    items.sort(key=lambda r:(priority.get(r['status'],2 if r['role']=='Experiment ledger' else 3),r['title']))
     live=_deployment(root)
     return {'items':items,'active_model_id':live.get('model_folder') if live.get('all_checks_passed') else None,
             'last_verified_at':live.get('checked_at'),'note':'Local reports. Selected status means last verified deployment, not a live Pi connection.'}

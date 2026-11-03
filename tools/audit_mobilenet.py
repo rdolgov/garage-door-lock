@@ -49,12 +49,14 @@ def main():
             report['results'][name].append(row)
             if item['clearance_eligible']:
                 c=model.clearance_model.predict(raw,rotation_degrees=90)
-                report['conditional_clearance'][name].append({**row,'state':c['state'],'score':c.get('blocked_score')})
+                report['conditional_clearance'][name].append({**row,'state':c['state'],'score':c.get('blocked_score'),
+                    'fusion_score':c.get('fusion_score'),'edge_guard_score':c.get('edge_guard_score')})
         if args.lighting and item['clearance_eligible']:
             for variant,data in lighting_grid(raw):
                 for name,model in models.items():
                     c=model.clearance_model.predict(data,rotation_degrees=90)
-                    report['lighting'][name].append({'id':item['id'],'group':item['group'],'split':item['split'],'expected':expected,'variant':variant,'state':c['state'],'score':c.get('blocked_score')})
+                    report['lighting'][name].append({'id':item['id'],'group':item['group'],'split':item['split'],'expected':expected,'variant':variant,'state':c['state'],'score':c.get('blocked_score'),
+                        'fusion_score':c.get('fusion_score'),'edge_guard_score':c.get('edge_guard_score')})
     if args.banks:
         # These are already consumed project banks. The future120 directory is never traversed.
         for bank in ('data/audit/frozen-cases-v1/development/manifest.json','data/audit/frozen-cases-v1/heldout/manifest.json'):

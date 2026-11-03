@@ -17,7 +17,7 @@ def main():
     values=[x['blocked_score'] for x in report['calibration_predictions'] if x['expected']=='blocked']
     if not values or not all(math.isfinite(x) and 0<=x<=1 for x in values):raise ValueError('Calibration obstacles missing.')
     cutoff=max(.000001,min(args.maximum,min(values)*args.margin))
-    head['thresholds']={'clear_max':cutoff,'blocked_min':cutoff+.000001};head['model_id']+='-calibrated'
+    head['thresholds']={'clear_max':cutoff,'blocked_min':cutoff+.000001};head['model_id']+='-calibrated-'+hashlib.sha256(raw).hexdigest()[:10]
     head['training']['selection']=f'Calibration-only boundary: {args.margin}x lowest calibration obstacle score, maximum {args.maximum}. Tree votes are not calibrated probabilities.'
     head['training']['source_head_sha256']=hashlib.sha256(raw).hexdigest()
     report.update(model_id=head['model_id'],thresholds=head['thresholds'],training=head['training'])

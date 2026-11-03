@@ -102,7 +102,7 @@ def main():
               'calibration_overlaps_fit':bool({r['id'] for r in fit}&{r['id'] for r in cal}),
               'limits':document['limits'],'warnings':['Synthetic interventions assume a 2D closing band and do not establish physical clearance.','Calibration/evaluation have been consumed by earlier project development.']}
     payload=export_model(estimator,'forest',mean,scale,{'clear_max':cutoff,'blocked_min':cutoff+.000001},training)
-    payload.update(feature_schema=FEATURE_SCHEMA,onnx_base64=base64.b64encode(raw).decode(),onnx_sha256=hashlib.sha256(raw).hexdigest(),model_id='garage-mobilenet-fusion-'+now[:19].replace('-','').replace(':',''))
+    payload.update(feature_schema=FEATURE_SCHEMA,onnx_base64=base64.b64encode(raw).decode(),onnx_sha256=hashlib.sha256(raw).hexdigest(),model_id='garage-mobilenet-fusion-'+now[:26].replace('-','').replace(':','').replace('.',''))
     runtime=MobileNetFusion.from_dict(payload)
     error=max(abs(runtime.score(v)-float(prob)) for v,prob in zip(xc,p))
     if error>1e-8:raise RuntimeError('Exported forest differs from sklearn.')

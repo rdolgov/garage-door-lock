@@ -146,10 +146,35 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(metrics['Clear frames after confirmation'],'14 / 14')
         self.assertEqual(metrics['Closing frames wrongly clear'],'0 / 8')
 
+    def test_flat_experiment_confusion_retains_actual_unknown_count(self):
+        (self.folder/'report.json').write_text(json.dumps({'evaluations':{'experiment':{'metrics':{
+            'count':6,'confusion':{'closed -> closed':1,'open_blocked -> unknown':2,'unknown -> unknown':3}}}}}))
+        metrics=get_model(self.root,'clear-scene-v2')['evaluations'][0]['metrics']
+        self.assertEqual(next(m['value'] for m in metrics if m['label']=='Unknown results'),'5 / 6')
+
     def test_feature_cache_is_not_listed_as_a_trained_model(self):
         cache=self.root/'data/models/features-only';cache.mkdir()
         (cache/'feature-cache-report.json').write_text(json.dumps({'training':{'real_rows':110}}))
         self.assertNotIn('features-only',[item['id'] for item in list_models(self.root)['items']])
+
+    def test_experiment_ledger_is_easy_to_find_after_selected_artifacts(self):
+        ledger=self.root/'data/models/gpu-v27-comparison';ledger.mkdir()
+        (ledger/'training-report.json').write_text(json.dumps({'model_id':'ledger','trained_at':'2026-11-03'}))
+        archived=self.root/'data/models/aaa-old-run';archived.mkdir()
+        (archived/'model.json').write_text(json.dumps({'model_id':'old'}))
+        (self.root/'data/models/deployment.json').write_text(json.dumps({'all_checks_passed':True,'model_folder':'clear-scene-v2'}))
+        ids=[row['id'] for row in list_models(self.root)['items']]
+        self.assertEqual(ids[:2],['clear-scene-v2','gpu-v27-comparison'])
+
+    def test_previous_deployment_is_superseded_but_retained_component_stays_selected(self):
+        for name in ['door-first-mobilenet-v26','next-release']:
+            folder=self.root/'data/models'/name;folder.mkdir()
+            (folder/'active.json').write_text(json.dumps({'model_id':name}))
+        (self.root/'data/models/deployment.json').write_text(json.dumps({'all_checks_passed':True,
+            'model_folder':'next-release','component_folders':['clear-scene-v2'],
+            'previous_model_folder':'door-first-mobilenet-v26','previous_component_folders':['clear-scene-v2']}))
+        self.assertEqual(get_model(self.root,'door-first-mobilenet-v26')['status'],'superseded')
+        self.assertEqual(get_model(self.root,'clear-scene-v2')['status'],'selected_component')
 
 
 if __name__=='__main__': unittest.main()
