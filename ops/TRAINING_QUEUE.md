@@ -1,8 +1,8 @@
 # Desktop review requests
 
 **Current policy, November 3, 2026: train only on explicit user request.** Both
-the nightly training automation and the background queue worker are paused.
-Do not resume them or start training from stale scheduled instructions. The
+the nightly training automation and the periodic queue worker were deleted.
+Do not recreate them or start training from stale scheduled instructions. The
 queue and prior results remain available; follow the worker procedure only
 when the user requests a run. Hourly image collection is separate and continues.
 
@@ -25,10 +25,9 @@ cancelled from the page. Only one worker can own a running job, even across
 processes. Public responses omit its lease. The page includes every active request
 and the latest 100 finished requests.
 
-The paused Codex heartbeat **Process garage training requests** retains its former
-15-minute schedule in the existing garage chat. It no longer checks requests
-automatically. If explicitly re-enabled, the desktop must be awake and the app running. An
-active chat/run can delay pickup. The UI deliberately distinguishes Queued,
+The former 15-minute **Process garage training requests** heartbeat was deleted.
+There is no scheduled queue polling in this chat. Manually requested processing
+requires the desktop and app to be running. The UI deliberately distinguishes Queued,
 Running, Completed, Failed and Cancelled. Completion can mean no candidate
 qualified; only an explicitly verified deployment means the Pi model changed.
 The schedule displayed is read from the actual app automation, not the requested

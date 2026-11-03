@@ -101,7 +101,7 @@ and the recorded clear sequence stays stable. The report also records the wider
 lighting stress limits. Broader lighting coverage remains limited.
 
 **Training is on demand only, as requested November 3, 2026.** Nightly training
-and automatic queue processing are paused. Ask for a training run when needed;
+and periodic queue processing have been removed. Ask for a training run when needed;
 the [learning procedure](ops/NIGHTLY_LEARNING.md) retains its comparison and
 deployment gates. The Pi still gathers hourly snapshots, including during
 Detection mode and after reboot. New captures remain unreviewed until visually
@@ -121,7 +121,7 @@ The global **Images / Models / Training** menu includes category piles with live
 counts and one-click label corrections. Corrections save immediately and move
 out of a mismatching pile; **Undo last label** restores a mistaken change.
 **Training** can queue a run using the latest saved reviews, or a schedule change.
-Automatic request processing is paused; ask Codex to process a request when ready.
+There is no periodic request processing; ask Codex to process a request when ready.
 Queued work is distinct from running/completed work;
 only a verified qualifying candidate is deployed. See the [queue guide](ops/TRAINING_QUEUE.md).
 

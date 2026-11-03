@@ -1,13 +1,15 @@
 # Overnight garage learning workflow
 
 **Current policy, November 3, 2026: training is on demand only.** The user stopped
-scheduled nightly training. Both `improve-garage-detection-overnight` and
-`process-garage-training-requests` are paused in the app. Do not enqueue, train,
-deploy or resume these automations from a scheduled heartbeat or an old prompt.
+scheduled nightly training and periodic chat checks. Both
+`improve-garage-detection-overnight` and `process-garage-training-requests` were
+deleted from the app. Do not enqueue, train, deploy or recreate scheduled work
+from a stale heartbeat or an old prompt.
 Run the procedure below only after a new explicit user training request.
 
-The paused nightly task retains its former **02:00 America/Los_Angeles** schedule.
-Its app automation ID is `improve-garage-detection-overnight`.
+The former nightly task ran at **02:00 America/Los_Angeles**. Its deleted
+automation ID was `improve-garage-detection-overnight`; this is historical context,
+not an active schedule or authorization to recreate one.
 Before any training work, follow `ops/TRAINING_QUEUE.md`: enqueue the scheduled
 retraining request, claim work serially, and publish checkpoints/results to the
 desktop Training page. Do not duplicate a running queue job. Pending schedule
