@@ -41,7 +41,7 @@ cutoff to 0.10. The recorded clear sequence has zero state changes after normal
 confirmation, versus six before. It also checks the closing-door sequence and
 records the remaining generalization limits.
 
-The latest [morning lighting and clear-path update](capture_service/RETRAINING_MORNING_V19.md)
+The earlier [morning lighting and clear-path update](capture_service/RETRAINING_MORNING_V19.md)
 uses five recent manual snapshots and four diagnostic closed-door views. It
 handles bright closed-door lighting, morning reflections in a clear doorway,
 and lit/dark empty-garage views. The report records the earlier candidates,
@@ -51,6 +51,13 @@ The subsequent [lighting experiments](capture_service/LIGHTING_EXPERIMENTS_V20_V
 add exposure, gamma and directional-shadow training. Their best candidate reduced
 lighting-grid warnings but regressed held-event obstacle rejection, so v19 remains
 deployed. No snapshots newer than 07:29 PST were found during that investigation.
+
+The latest [night snapshot correction](capture_service/RETRAINING_NIGHT_CLEAR_V22.md)
+adds the three user-confirmed Clear night snapshots from 17:55 Pacific and deploys
+a 128-tree clearance refit. All three originals and their 24 mild lighting/quality
+variants now return Clear. Paired event checks add no original obstacle misses,
+and the recorded clear sequence stays stable. The report also records the wider
+lighting stress limits. Broader lighting coverage remains limited.
 
 The [overnight learning workflow](ops/NIGHTLY_LEARNING.md) now gathers hourly
 snapshots on the Pi, including during Detection mode and after reboot. A daily
@@ -135,8 +142,8 @@ inference reuses NumPy and Pillow; no GPU or cloud service is required.
 
 Raw captures, reviewed labels, model weights and detailed reports stay in the
 ignored `data/` directory. Do not commit images or reference features: they
-contain private scene information. The current catalog has 387 images,
-including 46 saved user reviews. The latest stability report distinguishes
+contain private scene information. The latest night-correction catalog snapshot
+contains 399 images, including 46 saved user reviews. Its report distinguishes
 fitted images, calibration snapshots, ordered motion checks and reused
 evaluation evidence, with their remaining coverage limits.
 

@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from desktop_review.reports import get_case_image, get_model, list_models
 
@@ -25,6 +26,15 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn('8765432.1234',json.dumps(model))
         self.assertEqual(model['training']['fit_clear'],14)
         self.assertEqual(len(list_models(self.root)['items']),1)
+
+    def test_model_index_skips_case_processing_without_poisoning_detail_cache(self):
+        (self.folder/'report.json').write_text(json.dumps({'evaluations':{'sample':{
+            'predictions':[{'id':'case','expected':'open_clear','state':'open_clear'}]}}}))
+        with patch('desktop_review.reports._lookups',side_effect=AssertionError('Model cards must not load image cases')):
+            card=list_models(self.root)['items'][0]
+        self.assertEqual(card['model_id'],'fixture')
+        detail=get_model(self.root,'clear-scene-v2')
+        self.assertEqual(len(detail['evaluations'][0]['cases']),1)
 
     def test_path_traversal_and_external_case_images_are_not_served(self):
         for name in ('../clear-scene-v2','clear-scene-v2/../../','C:/Windows','bad%2fname'):

@@ -100,6 +100,18 @@ Require a useful improvement with no added false Clear or false Closed decisions
 on obstacles in held-event/later-event checks. Replaying fitting images perfectly
 does not establish reliability. Do not relax thresholds to conceal a regression.
 
+When new reviews change the dataset, do not compare two old CV summaries with
+different folds. Use `ops/compare_clearance_event_folds.py` with the candidate's
+frozen manifest/cache/report and the active clearance component. It refits the
+accepted recipe from its original verified cache, excluding the same current
+events as the candidate. Current event names apply to all older derivatives,
+including when a reviewer has merged or renamed an event. Compare missed obstacle
+IDs as well as totals; swapping which obstacle is missed is still a regression.
+`tools/select_clearance_boundary.py` selects the smallest fitting-admissible
+cutoff that adds no held-event obstacle misses and does not reduce held-event
+Clear coverage. It verifies model/report/baseline/manifest hashes. This remains
+consumed development calibration and does not approve deployment by itself.
+
 Run `ops/audit_reviewed_models.py` for current human reviews, all reviewed images,
 closed/transition cases and the consumed obstacle banks. Preserve zero missed
 recorded obstacles, blank/noise rejection, Closed skipping clearance, and rejection

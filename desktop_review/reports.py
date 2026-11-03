@@ -12,6 +12,19 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
+    'door-first-recent-v24': ('Night snapshots · false-warning correction', 'Two-stage pipeline', 'candidate', 'Three new user-confirmed Clear night snapshots with tail lights on/off. A 128-tree clearance refit preserves obstacle and sequence checks; broad lighting stress limits are documented.'),
+    'clearance-recent-v24-calibrated': ('Clearance · new night snapshots', 'Clearance component', 'candidate_component', '115 real Open sources, 128 trees, depth 24 and a 0.03 boundary selected using paired held-event checks. No added held-event original obstacle misses.'),
+    'clearance-recent-v22-deep128d24': ('Night refit · automatic cutoff', 'Clearance experiment', 'superseded', 'Fitting candidate before paired calibration. The 0.03 calibrated version retains baseline held-event Clear coverage.'),
+    'door-first-recent-v22': ('Night refit · depth 18 trial', 'Two-stage experiment', 'superseded', 'Fixed the three original snapshots but covered fewer lighting stress views than the selected 128-tree candidate.'),
+    'door-first-recent-v23': ('Night refit · deeper 80-tree trial', 'Two-stage experiment', 'superseded', 'Fixed originals and preserved critical checks; selected candidate has fewer lighting-grid warnings and fewer transformed CV misses.'),
+    'clearance-recent-v22-calibrated': ('Night refit · depth 18 boundary', 'Clearance experiment', 'superseded', 'The paired 0.04 cutoff preserved original obstacle checks; the 128-tree candidate was selected for broader source-transform support.'),
+    'clearance-recent-v23-calibrated': ('Night refit · deeper 80-tree boundary', 'Clearance experiment', 'superseded', 'Paired 0.03 cutoff, before selecting the 128-tree candidate.'),
+    'clearance-recent-v22-deep80': ('Night refit · depth 18 source', 'Clearance experiment', 'superseded', 'Initial automatic cutoff reduced held-event Clear coverage; paired calibration was required.'),
+    'clearance-recent-v22-deep80d24': ('Night refit · depth 24 source', 'Clearance experiment', 'superseded', 'Deeper forest experiment before paired calibration.'),
+    'clearance-recent-v25-deep80': ('Night + strong lighting · held-event miss', 'Clearance experiment', 'rejected', 'The strongest fitting-admissible choices still missed a held-event original obstacle; not deployed.'),
+    'clearance-recent-v26-deep128': ('Night + strong lighting · 128-tree source', 'Clearance experiment', 'superseded', 'Strong-light augmentation candidate before paired calibration and sequence rejection.'),
+    'clearance-recent-v26-calibrated': ('Night + strong lighting · night flicker', 'Clearance experiment', 'rejected', 'Paired original obstacle checks passed, but the old clear sequence had two warnings and six state flips; not deployed.'),
+    'door-first-recent-v26': ('Strong lighting · sequence failed', 'Two-stage experiment', 'rejected', 'Two false warnings and six state changes in the consumed clear night sequence. The stable v24 candidate is retained instead.'),
     'door-first-light-v21': ('Lighting update · not deployed', 'Two-stage experiment', 'rejected', 'Reduced lighting-grid false warnings by 23%, but missed two held-event obstacles versus zero for the selected component. Latest reported snapshots were not present on the Pi.'),
     'clearance-light-v21-calibrated': ('Lighting coverage · held-event regression', 'Clearance experiment', 'rejected', 'Weighted exposure/shadow training plus a 0.06 boundary restores the night sequence, but worsens held-event obstacle rejection. Not deployed.'),
     'clearance-light-v21-deep80': ('Weighted lighting · before calibration', 'Clearance experiment', 'superseded', 'Real photos dominate stronger light simulations. Automatic 0.02 cutoff still rejects some previously clear night frames.'),
@@ -19,7 +32,7 @@ TITLES = {
     'clearance-light-v20-deep80': ('Strong lighting · fitting failed', 'Clearance experiment', 'rejected', 'Depth-18 fitting could not retain clear coverage without admitting altered obstacle images.'),
     'clearance-light-v20-deep128': ('Strong lighting · 128 trees', 'Clearance experiment', 'superseded', 'Passed fitting gates but its automatic cutoff regressed the night sequence; calibration worsened held-event obstacle rejection.'),
     'clearance-light-v20-deep80d26': ('Strong lighting · deeper 80 trees', 'Clearance experiment', 'rejected', 'Automatic cutoff rejected the night clear sequence. Raising it enough to restore the sequence worsened held-event obstacle rejection.'),
-    'door-first-recent-v19': ('Recent snapshots · morning lighting update', 'Two-stage pipeline', 'candidate', 'Refitted door and clearance heads, explicit blank-image rejection, and two additional reviewed dark Closed references. Unknown speaks once and stays quiet.'),
+    'door-first-recent-v19': ('Recent snapshots · morning lighting update', 'Two-stage pipeline', 'superseded', 'Previous deployment before the three new Clear night snapshots. The door-position head is retained by v24; Unknown still speaks once and stays quiet.'),
     'door-recent-v19-references': ('Door position · reviewed dark references', 'Door-position component', 'candidate_component', 'Adds two hash-verified Closed references with all learned arrays, confidence thresholds and distance gates fixed.'),
     'door-first-recent-v18': ('Quality guard · live check rolled back', 'Two-stage experiment', 'rejected', 'Recorded checks passed, but later dark imagery remained Unknown; v19 adds the reviewed dark references and distinguishes valid abstention from application failure.'),
     'door-recent-v18-quality': ('Door position · explicit image-quality guard', 'Door-position component', 'candidate_component', 'Rejects uniform door ROIs before classification; the calibrated radius covers supported lit/dark appearances.'),
@@ -173,14 +186,15 @@ def _metrics(counts):
     return output
 
 
-def _detail(root, model_id):
+def _detail(root, model_id, *, summary_only=False):
     folder = root/'data/models'/model_id
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,95}', model_id) or not folder.is_dir(): return None
     if not folder.resolve().is_relative_to((root/'data/models').resolve()): return None
     primary = next((folder/name for name in PRIMARY if (folder/name).is_file()), None)
     artifact = _read(primary) if primary else {}
     report_path = next((folder/name for name in ('training-report.json', 'report.json') if (folder/name).is_file()), None)
-    report = _read(report_path) if report_path else {}
+    report = (_read(report_path) if report_path and
+              (not summary_only or not artifact.get('model_id') or not artifact.get('trained_at')) else {})
     title, role, status, summary = TITLES.get(model_id, (model_id.replace('-', ' ').title(), 'Training run', 'archived', 'Local training artifact.'))
     deployment = _deployment(root)
     if deployment.get('all_checks_passed'):
@@ -191,11 +205,13 @@ def _detail(root, model_id):
         elif status in ('selected','selected_component'):
             status = 'superseded'
             summary = summary.replace('Selected','Previous')
-    training = report.get('training') or artifact.get('training') or report.get('metadata', {}).get('training') or report.get('summary', {})
     detail = {'id':model_id,'title':title,'role':role,'status':status,'summary':summary,
               'model_id':artifact.get('model_id',report.get('model_id',model_id)),
-              'trained_at':artifact.get('trained_at',report.get('trained_at')),
-              'training':_small(training),'parameters':[], 'evaluations':[], 'limitations':[], 'artifacts':[]}
+              'trained_at':artifact.get('trained_at',report.get('trained_at'))}
+    if summary_only:
+        return detail, {}
+    training = report.get('training') or artifact.get('training') or report.get('metadata', {}).get('training') or report.get('summary', {})
+    detail.update(training=_small(training),parameters=[],evaluations=[],limitations=[],artifacts=[])
     for key,label in [('feature_schema','Features'),('kind','Estimator'),('thresholds','Thresholds'),('gamma','Kernel gamma'),
                       ('normalization','Normalization'),('input','Input'),('pipeline','Pipeline')]:
         value = artifact.get(key, report.get(key))
@@ -339,7 +355,8 @@ def list_models(project_root):
         if folder.is_dir():
             if (folder/'feature-cache-report.json').is_file() and not any((folder/name).is_file() for name in PRIMARY):
                 continue
-            detail=get_model(root,folder.name)
+            summary=_detail(root,folder.name,summary_only=True)
+            detail=summary[0] if summary else None
             if detail: items.append({k:detail[k] for k in ('id','title','role','status','summary','model_id','trained_at')})
     items.sort(key=lambda r:({'selected':0,'selected_component':1,'rejected':3,'failed':4}.get(r['status'],2),r['title']))
     live=_deployment(root)
