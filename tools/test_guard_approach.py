@@ -1,0 +1,105 @@
+"""Tests for source exclusion and masked estimator export, without photos."""
+import copy
+import unittest
+
+import numpy as np
+
+from tools.train_guard_approach import (RECIPES, FEATURE_COUNT, feature_mask,
+    selected_sources, fitting_mask, stable_gradient_mask, estimator_for,
+    export_model, verify_export, reporting_scope)
+
+
+class GuardApproachTests(unittest.TestCase):
+    def test_reports_distinguish_cache_integrity_from_fitting_and_selection(self):
+        prototype = reporting_scope('prototype')
+        final = reporting_scope('final')
+        self.assertTrue(prototype['held_sources_read_for_integrity'])
+        self.assertFalse(prototype['held_sources_used_for_fitting'])
+        self.assertTrue(final['held_sources_used_for_fitting'])
+        self.assertTrue(final['final_fitting_overlaps_calibration_and_evaluation'])
+        self.assertFalse(prototype['held_performance_used_for_training_or_selection'])
+        self.assertFalse(final['held_performance_used_for_training_or_selection'])
+        self.assertIn('External candidate comparisons', prototype['held_data_use_scope'])
+        self.assertNotIn('evaluation_opened', prototype)
+
+    def test_feature_masks_retain_schema_and_critical_regions(self):
+        all_columns = feature_mask('all')
+        gradients = feature_mask('gradients')
+        lower = feature_mask('threshold-floor')
+        self.assertEqual(len(all_columns), FEATURE_COUNT)
+        self.assertEqual(int(all_columns.sum()), 6076)
+        self.assertEqual(int(gradients.sum()), 5292)
+        self.assertEqual(int(lower.sum()), 3024)
+        self.assertFalse(gradients[1404:1628].any())  # Threshold gray cells.
+        self.assertFalse(lower[3488:].any())  # Entire hatch view excluded.
+        self.assertTrue(lower[:1404].all())
+        with self.assertRaises(ValueError):
+            feature_mask('unknown')
+
+    def test_whole_event_and_all_derivative_exclusion(self):
+        row = dict(clearance_eligible=True, door_state='open', clearance='clear')
+        doc = {'items': [dict(row, id='fit', group='earlier', split='fit'),
+                         dict(row, id='held', group='morning', split='evaluation')]}
+        selected = selected_sources(doc, 'prototype')
+        pv = [{'source_id':'held', 'augmentation':'original'},
+              {'source_id':'fit', 'augmentation':'original'},
+              {'source_id':'held', 'augmentation':'assumed_depth_occlusion'},
+              {'source_id':'fit', 'augmentation':'shadow_left'}]
+        np.testing.assert_array_equal(fitting_mask(pv, selected), [False, True, False, True])
+        self.assertEqual(len(selected_sources(doc, 'final')), 2)
+        broken = copy.deepcopy(doc)
+        broken['items'][1]['group'] = 'earlier'
+        with self.assertRaisesRegex(ValueError, 'Whole event'):
+            selected_sources(broken, 'prototype')
+
+    def test_stability_mask_is_balanced_across_all_rois(self):
+        # Make the first half of each ROI's HOG columns invariant, the second
+        # half change under photometric nuisance. Grayscale is never eligible.
+        original = np.arange(FEATURE_COUNT, dtype=float)/10000
+        expected = np.zeros(FEATURE_COUNT, dtype=bool)
+        expected[:702] = True
+        expected[1628:2438] = True
+        expected[3488:4622] = True
+        noise = np.where(expected, 0., .4)
+        x = np.array([original, original+.2, original+noise, original+.2+noise])
+        pv = [{'source_id':'a','augmentation':'original'},
+              {'source_id':'b','augmentation':'original'},
+              {'source_id':'a','augmentation':'shadow_left'},
+              {'source_id':'b','augmentation':'gamma_1.6'}]
+        actual, ratio = stable_gradient_mask(x, pv)
+        np.testing.assert_array_equal(actual, expected)
+        self.assertEqual(int(actual.sum()), 2646)
+        self.assertTrue(np.isfinite(ratio).all())
+
+    def test_runtime_parity_and_disabled_feature_invariance_for_all_learners(self):
+        rng = np.random.default_rng(84)
+        raw = rng.normal(size=(40, FEATURE_COUNT))
+        y = (raw[:,0] > 0).astype(int)
+        mask = feature_mask('gradients')
+        x = raw.copy(); x[:,~mask] = 0.
+        mean = x.mean(0); scale = np.maximum(x.std(0), .05)
+        for name in ('gradient', 'gradient-randomforest', 'gradient-linear-001'):
+            with self.subTest(name=name):
+                recipe = dict(RECIPES[name])
+                if recipe['trees']:
+                    recipe.update(trees=6, depth=3)
+                model = estimator_for(recipe, jobs=1)
+                model.fit((x-mean)/scale, y)
+                kind = 'linear' if recipe['learner'] == 'LogisticRegression' else 'forest'
+                payload = export_model(model, kind, mean, scale, {'clear_max':.299999,'blocked_min':.3}, {})
+                error, invariant = verify_export(model, payload, raw[:8], mask)
+                self.assertLess(error, 1e-8)
+                self.assertEqual(invariant, 0)
+                bad = copy.deepcopy(payload)
+                if kind == 'linear':
+                    bad['weights'][1404] = .1
+                else:
+                    # Replace a genuine root split with a prohibited gray cell.
+                    index = next(i for i,v in enumerate(bad['trees'][0]['feature']) if v >= 0)
+                    bad['trees'][0]['feature'][index] = 1404
+                with self.assertRaisesRegex(RuntimeError, 'disabled feature'):
+                    verify_export(model, bad, raw[:8], mask)
+
+
+if __name__ == '__main__':
+    unittest.main()

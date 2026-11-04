@@ -138,6 +138,19 @@ from dominating the fit. All synthetic lighting is development evidence, not new
 physical observations. Other model configurations may be tried when the recorded
 failure supports them; track each trial and compare inference cost on the Pi.
 
+For recurring daily appearance failures, also distinguish fitting a reported
+event from generalizing to it. Use repeatable `--holdout-group NAME` arguments
+with `tools/prepare_mobilenet_dataset.py` to exclude complete challenge events
+before normalization/fitting and calculate counts from the final assignments.
+Keep a chronological prior-data-to-new-event comparison, with identical source
+exclusions for the encoder, fusion and veto. A later final all-source refit is
+still fitting regression. Report event counts and paired Clear/Blocked lighting
+coverage, not just frame counts. See
+`capture_service/LIGHTING_GENERALIZATION_STUDY.md` for the 39-fit rejected
+approach study; pure edges and localized-shadow augmentation did not establish
+next-morning reliability. Do not substitute a lower warning rate for retained
+obstacle detection. This adds no scheduled work.
+
 Refit the independent door-position head only when reviewed door-position data
 supports it. Its current tools are `train_reviewed_door.py`,
 `calibrate_door_quality_guard.py`, and `add_reviewed_door_references.py`. Preserve

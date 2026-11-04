@@ -53,6 +53,14 @@ misses were added. All 415 actual Pi replay decisions match the desktop; median
 Open/Clear inference is about 0.70 seconds. The report preserves every trial,
 fitting/held-event distinctions and the seven existing closing-door Unknowns.
 
+The [recurring morning-warning study](capture_service/LIGHTING_GENERALIZATION_STUDY.md)
+traces the failures across historical models and completes 39 fits across 13
+feature/learner/augmentation recipes. The door-position head was correct; the
+clearance branch failed on unfamiliar appearances. No candidate improved the
+chronological morning test while preserving obstacle checks, so v31 remains
+installed. The report separates correction fitting from new-event evidence and
+records the whole-event holdout tooling and matched-data coverage gap.
+
 The local **interactive model explorer** is available from the desktop review
 **Models → Interactive model map** link, or `/model-explorer` on port 8766.
 Its default **Start here** view is an eight-chapter, plain-English guide covering
