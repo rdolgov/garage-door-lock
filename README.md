@@ -27,7 +27,7 @@ MobileNetV3-Large, higher input resolution, a dedicated closing-strip crop and
 gradient-only warning checks. It records paired obstacle/lighting outcomes and
 actual Pi memory and latency, including options that performed worse.
 
-The latest [morning Clear correction](capture_service/RETRAINING_MORNING_V29.md)
+The earlier [morning Clear correction](capture_service/RETRAINING_MORNING_V29.md)
 uses four user-confirmed snapshots from 07:27 Pacific in one new fitting event.
 v29 was deployed after 411/411 actual Pi replay decisions matched. All four photos
 now read Open/Clear; the independent veto is retrained while the door head,
@@ -37,11 +37,21 @@ obstacle misses. The report includes all nine veto recipes, remaining seven
 closing-door Unknown results and the deployment check's transient-speech fix.
 
 The [evening brake-light correction](capture_service/RETRAINING_BRAKE_LIGHTS_V30.md)
-is now deployed as v30. It adds the two Clear snapshots from 18:16 Pacific and
+was deployed as v30. It adds the two Clear snapshots from 18:16 Pacific and
 refits both decision forests with the existing CNN, door head and boundaries.
 Both photos read Open/Clear in actual Pi replay; all 413 replay decisions match.
 On the same lighting grid, false warnings fall from 135/549 to 115/549 without
 added obstacle misses. These two photos are fitting examples in one event.
+
+The latest [capacity experiments and morning correction](capture_service/RETRAINING_CAPACITY_V31.md)
+are deployed as v31 after comparing six complete detector variants, including
+new Small, Large, more deeply fine-tuned Large and higher-resolution Large CNNs.
+The retained CNN with refitted forests and a depth24 veto performed best: both
+07:39 Pacific snapshots read Open/Clear, lighting warnings fall from 133/567 to
+120/567, and consumed Clear-bank acceptance is unchanged. No tested obstacle
+misses were added. All 415 actual Pi replay decisions match the desktop; median
+Open/Clear inference is about 0.70 seconds. The report preserves every trial,
+fitting/held-event distinctions and the seven existing closing-door Unknowns.
 
 The local **interactive model explorer** is available from the desktop review
 **Models → Interactive model map** link, or `/model-explorer` on port 8766.
