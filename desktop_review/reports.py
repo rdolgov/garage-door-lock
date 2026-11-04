@@ -12,6 +12,9 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
+    'door-first-v30-final': ('Evening brake lights · Clear correction', 'Two-stage pipeline', 'candidate', 'Two new Clear snapshots form one evening brake-light event. Both forests refitted on145 Open originals; exact CNN, door head and boundaries retained. Inspect paired, lighting and actual Pi evidence.'),
+    'v30-clearance-final': ('Evening Clear · updated fusion and veto', 'Clearance component', 'candidate_component', '145 reviewed Open originals, retained MobileNet encoder and fixed fusion/veto boundaries. Final replay overlaps fitting.'),
+    'v30-guard-final': ('Evening Clear · edge veto refit', 'Clearance guard', 'candidate_component', '128 trees, depth32, garage-v2 illumination and Blocked fitting cost2. Standalone thresholds are diagnostic; parent veto remains0.3.'),
     'door-first-v29-morning-final': ('Morning snapshots · targeted veto correction', 'Two-stage pipeline', 'candidate', 'Four user-confirmed Clear photos form one new morning event. Retains the deployed door, MobileNet encoder, fusion forest and decision thresholds; refits the separate veto on 143 Open originals. Inspect the full obstacle, lighting, sequence and actual Pi evidence.'),
     'v29-clearance-final': ('MobileNet + morning-corrected veto', 'Clearance component', 'candidate_component', 'Retained 139-source fusion and Small encoder, combined with the separately retrained 143-source veto. Both checks must accept Clear at the existing fixed boundaries.'),
     'v29-guard-final': ('Morning correction · cost-sensitive edge veto', 'Clearance guard', 'candidate_component', '128 trees, depth32 and garage-v2 lighting on both classes. Missed-obstacle fitting cost is doubled after event/class balancing. The parent pipeline retains veto0.3; standalone calibration is diagnostic.'),

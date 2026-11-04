@@ -29,12 +29,19 @@ actual Pi memory and latency, including options that performed worse.
 
 The latest [morning Clear correction](capture_service/RETRAINING_MORNING_V29.md)
 uses four user-confirmed snapshots from 07:27 Pacific in one new fitting event.
-v29 is deployed after 411/411 actual Pi replay decisions matched. All four photos
+v29 was deployed after 411/411 actual Pi replay decisions matched. All four photos
 now read Open/Clear; the independent veto is retrained while the door head,
 MobileNet encoder, fusion weights and runtime thresholds stay fixed. On the same
 lighting grid, false warnings decreased from 146/531 to 121/531, with no added
 obstacle misses. The report includes all nine veto recipes, remaining seven
 closing-door Unknown results and the deployment check's transient-speech fix.
+
+The [evening brake-light correction](capture_service/RETRAINING_BRAKE_LIGHTS_V30.md)
+is now deployed as v30. It adds the two Clear snapshots from 18:16 Pacific and
+refits both decision forests with the existing CNN, door head and boundaries.
+Both photos read Open/Clear in actual Pi replay; all 413 replay decisions match.
+On the same lighting grid, false warnings fall from 135/549 to 115/549 without
+added obstacle misses. These two photos are fitting examples in one event.
 
 The local **interactive model explorer** is available from the desktop review
 **Models → Interactive model map** link, or `/model-explorer` on port 8766.
