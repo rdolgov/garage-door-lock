@@ -111,6 +111,45 @@ view is a desk rather than the garage. Existing test images are preserved.
 
 ## Defaults
 
+### Automatic Open-door examples
+
+Detection mode also gathers sparse **unreviewed** training photos in the
+background. The separate `garage-open-door-snapshot.timer` checks about every
+15 seconds. With a fresh, confirmed Open result it saves the first eligible
+frame, then at most one per minute while Open. Both Clear and Blocked views
+are collected; a changing clearance prediction does not start a new burst.
+Closed, Unknown, stale/disconnected camera views and Collection mode do not
+trigger this sampler. The existing hourly sampler remains enabled separately.
+
+The timer starts after reboot and needs no browser or desktop session. It uses
+the existing snapshot API and storage guards (2 GiB configured cap and 512 MiB
+disk reserve), never deletes originals, and leaves the detector, audio and
+operating mode untouched. Photos appear in the Pi gallery and are copied by
+the normal desktop archive sync. Capture/API failures have a one-minute retry
+cooldown; the latest outcome/error is in
+`/var/lib/garage-capture/open-door-snapshot.json` and the sampler journal.
+
+Receipts in `open-door-snapshots.jsonl` retain capture hashes, timestamps,
+observed model/state and an Open-event ID. These are collection provenance,
+**not review labels**. The desktop sync matches receipts by frame ID, filename
+and hash, retains event grouping, and keeps every new image unreviewed. Raw
+API snapshots retain the existing `manual` reason; the sidecar receipt and
+synced `collection_source: auto_open` identify automatic captures.
+
+This collection does **not** schedule training. Retraining stays on demand.
+To pause or resume just these automatic Open-door photos:
+
+```sh
+sudo systemctl disable --now garage-open-door-snapshot.timer
+sudo systemctl enable --now garage-open-door-snapshot.timer
+```
+
+Inspect it with `systemctl status garage-open-door-snapshot.timer` and
+`journalctl -u garage-open-door-snapshot.service -n 5`. The normal Collection
+Start/Stop buttons and the separate hourly timer keep their existing behavior.
+
+### Manual collection settings
+
 - Native camera capture at **1280 x 720**; preview publication/scene analysis up
   to 3 frames/second. This is image collection, not continuous video recording.
 - Motion means at least **2%** of a blurred 160 x 90 grayscale frame changes by

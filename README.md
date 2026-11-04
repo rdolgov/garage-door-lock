@@ -142,9 +142,12 @@ lighting stress limits. Broader lighting coverage remains limited.
 **Training is on demand only, as requested November 3, 2026.** Nightly training
 and periodic queue processing have been removed. Ask for a training run when needed;
 the [learning procedure](ops/NIGHTLY_LEARNING.md) retains its comparison and
-deployment gates. The Pi still gathers hourly snapshots, including during
-Detection mode and after reboot. New captures remain unreviewed until visually
-labeled; model predictions are never ground truth.
+deployment gates. The Pi gathers hourly snapshots and now also samples a freshly
+detected Open door about once a minute, whether Clear or Blocked. This separate
+[automatic collection](capture_service/README.md#automatic-open-door-examples)
+resumes after reboot, respects the existing storage limits and needs no desktop
+or browser. New captures remain unreviewed until visually labeled; model
+predictions are never ground truth.
 
 ## Camera collector
 

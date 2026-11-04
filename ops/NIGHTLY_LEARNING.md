@@ -17,6 +17,11 @@ requests are applied using the official app automation tool.
 The desktop must be on for manually requested work. The Pi's separate systemd timer saves
 approximately one image per hour, including during Detection mode and after reboot.
 It does not depend on the desktop or play collection announcements.
+At the user's November 4 request, `garage-open-door-snapshot.timer` additionally
+checks every 15 seconds and samples fresh confirmed Open views at most once a
+minute, in either Clear or Blocked state. It uses the same bounded archive and
+keeps model observations as unreviewed provenance. This is image collection,
+not authorization for scheduled training. See `capture_service/README.md`.
 
 ## Current components
 
@@ -41,6 +46,9 @@ It does not depend on the desktop or play collection announcements.
 Keep each run's receipts under a new `data/nightly-learning/<UTC timestamp>/`
 directory. Do not overwrite previous experiments or change unrelated local work.
 Check the Pi camera, capture timer, available disk space, service and active model.
+Check the Open-door sampler's latest `open-door-snapshot.json` outcome/error too;
+`open-door-snapshots.jsonl` and its `.1` backup are provenance, never labels. The
+sync helper carries hash-matched capture event IDs into the copied manifests.
 Compare the latest scheduled receipt with expected hourly progress. Investigate
 missing/stale captures before treating a lack of data as successful collection.
 
@@ -63,6 +71,11 @@ context, but **never train against the active model's predictions as ground trut
 Preserve all human corrections. Append assistant annotations with their image
 hashes, source and confidence; use the existing assistant-seed import rather than
 writing user overlays. Reindex and freeze the current authoritative review export.
+For automatically sampled Open photos, copy the hash-matched manifest's
+`capture_session_group`/`capture_context.event_id` into new visual annotations.
+The catalog does not automatically import manifest grouping into review event
+IDs. Do not split the API's individual snapshot sessions across training folds;
+preserve a human's explicitly corrected event grouping when present.
 
 Closed means Closed with clearance Not applicable. For a confirmed open door,
 label Clear only when the relevant doorway is visibly clear. A raised hatch in
