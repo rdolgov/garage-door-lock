@@ -12,6 +12,7 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
+    'direct-large-v39-comparison': ('Direct Large retrain', 'Three-state model study', 'rejected', 'One MobileNetV3-Large retrained with the latest saved labels and fit-only synthetic examples. Simulation recall improved to 156/158. The direct model scored 83/108 and still misclassified held real obstructions.'),
     'shared-heads-v38-comparison': ('Shared encoder and parallel heads', 'Architecture study', 'rejected', 'Six single-encoder CNNs with separate door and obstruction outputs. Parallel warnings recover some live Unknowns, but the best exact-label variant misclassifies seven held obstructions as Clear or Closed.'),
     'opening-crop-v37-comparison': ('Opening crop comparison', 'Crop and input size study', 'rejected', 'Four fresh CNNs trained and replayed with fixed input crops. Tight 128 × 320 plus its cropped guard reduces relit false warnings and preserves tested obstacle decisions. Held full-detector score is 89/108 versus 90/108 live. Research only.'),
     'accuracy-target-v36': ('95% accuracy study', 'Historical replay', 'rejected', 'The combined research model scored 104/108 with legacy dark Closed calls and 92/96 on visible doorway images. Its strict score is 92/108 across all held labels. Includes exact clearance, motion and obstacle comparisons.'),
