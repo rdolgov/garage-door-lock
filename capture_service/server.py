@@ -35,6 +35,20 @@ MAX_BODY = 8192
 HEALTH_GIF = bytes.fromhex('47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b')
 
 
+def model_display_name(trained_at):
+    """Use the bundle's build time as a stable UTC name."""
+    if not isinstance(trained_at, str):
+        return None
+    stamp = trained_at[:-1] + '+00:00' if trained_at.endswith('Z') else trained_at
+    try:
+        built_at = datetime.fromisoformat(stamp)
+        if built_at.tzinfo is not None:
+            return built_at.astimezone(timezone.utc).strftime('%Y-%m-%d-%H-%M-%S UTC')
+    except (ValueError, OverflowError):
+        pass
+    return None
+
+
 class CaptureServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -64,6 +78,10 @@ class CaptureServer(ThreadingHTTPServer):
             detection = sample('detection', self.detector.status) if self.detector is not None else {
                 'operation_mode': 'collect', 'state': 'unknown', 'can_close': None,
                 'audio_enabled': False, 'model': {'available': False}, 'error': None}
+            model = detection.get('model', {})
+            name = model_display_name(model.get('trained_at'))
+            if name:
+                detection = {**detection, 'model': {**model, 'display_name': name}}
             return {**sample('capture', self.manager.status),
                     'camera': sample('camera', self.camera.status),
                     'speaker': sample('speaker', self.speaker.status),
@@ -201,7 +219,8 @@ class Handler(BaseHTTPRequestHandler):
             description = 'The Pi is online, but status is delayed. This page will try again.'
         frame_time = escape(str(detection.get('frame_timestamp') or 'No current assessment'))
         image_time = escape(str(camera.get('last_frame_at') or 'Waiting for camera information'))
-        model_id = escape(str(detection.get('model', {}).get('model_id') or 'Unavailable'))
+        model = detection.get('model', {})
+        model_name = escape(str(model.get('display_name') or model.get('model_id') or 'Unavailable'))
         notice = ''
         if error:
             notice = '<p class="notice error-notice" role="alert">'+escape(str(error))+'</p>'
@@ -226,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
 <input type="hidden" name="csrf_token" value="{escape(self.server.csrf_token)}">
 <button class="button primary" type="submit"{disabled}>Save snapshot</button></form>
 <p class="control-help">Updates every four seconds with ordinary page loads. The assessment expires if a refresh fails. Save snapshot keeps a full-resolution image on the Pi.</p></section>
-<footer><span>Simple view uses no JavaScript or background API reads.</span><span>Model: {model_id}</span></footer>
+<footer><span>Simple view uses no JavaScript or background API reads.</span><span>Model: {model_name}</span></footer>
 </main></body></html>'''.encode('utf-8')
         self._headers(code, 'text/html; charset=utf-8', len(payload))
         if self.command != 'HEAD':

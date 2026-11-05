@@ -4,6 +4,8 @@ const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const {test}=require("node:test");
 const helpers=require("./static/app.js");
 const ROOT=__dirname,ID="a".repeat(64),SECOND="b".repeat(64);
+const MODEL_BUILT_AT="2026-11-04T08:04:53.991924-08:00";
+const MODEL_VERIFIED_AT="2026-11-04T16:26:27Z";
 const flush=async()=>{for(let n=0;n<40;n++)await Promise.resolve();};
 
 test("review labels keep door position independent and use optimistic revisions",()=>{
@@ -146,8 +148,20 @@ function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDet
       Object.assign(target,data,{revision:target.revision+1,reviewed_by:"user"});
       return json({item:target});
     }
-    if(url==="/api/models")return json({items:[{id:"candidate",title:"Local candidate",role:"clearance",status:"experimental",summary:"Development evidence only"},{id:"door-component",model_id:"door-exact",title:"Door-position component",status:"selected_component"}],active_model_id:"candidate",note:"Local reports, not a live Pi connection.",last_verified_at:"2026-11-01T12:00:00Z"});
-    if(url==="/api/models/candidate")return json({id:"candidate",title:"Local candidate",role:"clearance",training:{fit_count:14},components:[{name:"Door Model",model_id:"door-exact",features:"door-fixture",thresholds:{min_confidence:.9}}],parameters:[{label:"Threshold",value:.12}],evaluations:[{name:"Development",kind:"development",metrics:[{label:"False clears",value:0},{label:"False warnings",value:3}],cases:reportCases}],limitations:["Three unseen clear frames were rejected."]});
+    if(url==="/api/models")return json({
+      items:[
+        {id:"candidate",title:"Local candidate",role:"clearance",status:"experimental",summary:"Development evidence only",trained_at:MODEL_BUILT_AT},
+        {id:"door-component",model_id:"door-exact",title:"Door-position component",status:"selected_component",trained_at:"2026-11-01"}
+      ],
+      active_model_id:"candidate",note:"Local reports, not a live Pi connection.",last_verified_at:MODEL_VERIFIED_AT
+    });
+    if(url==="/api/models/candidate")return json({
+      id:"candidate",title:"Local candidate",role:"clearance",model_id:"exact-candidate-id",trained_at:MODEL_BUILT_AT,
+      training:{fit_count:14},components:[{name:"Door Model",model_id:"door-exact",features:"door-fixture",thresholds:{min_confidence:.9}}],
+      parameters:[{label:"Threshold",value:.12}],
+      evaluations:[{name:"Development",kind:"development",metrics:[{label:"False clears",value:0},{label:"False warnings",value:3}],cases:reportCases}],
+      limitations:["Three unseen clear frames were rejected."]
+    });
     if(url==="/api/models/door-component")return json({id:"door-component",title:"Door-position component",role:"Door position",training:{fit_count:141},limitations:[]});
     throw new Error("Unexpected URL "+url);
   };
@@ -163,8 +177,16 @@ test("actual dashboard boot uses local APIs and renders library and model eviden
   const card=page.element("model-grid").children[0];await card.children.at(-1).fire("click");await flush();
   assert.equal(page.element("model-detail").hidden,false);
   assert.match(page.element("models-context").textContent,/not a live Pi connection/);
+  assert.ok(page.element("models-context").textContent.includes("Deployment verified "+helpers.date(MODEL_VERIFIED_AT)));
   const walk=node=>[node,...node.children.flatMap(walk)];
   assert.ok(walk(page.element("model-grid")).some(node=>node.textContent==="Last verified artifact"));
+  assert.ok(walk(card).some(node=>node.textContent==="Local candidate"));
+  assert.ok(walk(card).some(node=>node.textContent==="Model name 2026-11-04-16-04-53 UTC"));
+  const legacyCard=page.element("model-grid").children[1];
+  assert.ok(walk(legacyCard).some(node=>node.textContent==="Trained "+helpers.date("2026-11-01")));
+  const details=walk(page.element("model-detail"));
+  assert.ok(details.some(node=>node.textContent==="2026-11-04-16-04-53 UTC"));
+  assert.ok(details.some(node=>node.textContent==="exact-candidate-id"));
   const componentButton=walk(page.element("model-detail")).find(node=>node.textContent==="Open door-position report →");
   assert.ok(componentButton);await componentButton.fire("click");await flush();
   assert.ok(page.calls.some(call=>call.url==="/api/models/door-component"));

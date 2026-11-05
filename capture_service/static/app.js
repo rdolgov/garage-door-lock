@@ -322,7 +322,7 @@
       age + (finite(detector?.inference_ms) ? ` · ${Math.round(detector.inference_ms)} ms inference` : "");
     const model = detector?.model || {};
     $("detection-model").textContent = model.available ?
-      `Model: ${model.model_id || "installed prototype"}${model.trained_at ? ` · trained ${date(model.trained_at)}` : ""}` :
+      `Model: ${model.display_name || model.model_id || "installed prototype"}` :
       detector ? "No usable model installed. Detection will show unknown until a model is ready." : "Waiting for detection software.";
     $("detection-model").title = model.available ? "Model scores are not calibrated probabilities of safety." : "";
     const error = detector?.error || model.error;

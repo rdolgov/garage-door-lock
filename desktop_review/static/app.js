@@ -16,6 +16,12 @@
     const parsed = new Date(value);
     return Number.isNaN(parsed.getTime()) ? String(value) : new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(parsed);
   };
+  function modelBuildName(value) {
+    if (typeof value!=="string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return null;
+    const parsed = new Date(value.replace(/(\.\d{3})\d+(?=Z|[+-])/, "$1"));
+    if (Number.isNaN(parsed.getTime())) return null;
+    return parsed.toISOString().slice(0,19).replace(/[T:]/g,"-")+" UTC";
+  }
   function imageQuery(filters, offset=0, limit=36) {
     const query = new URLSearchParams({limit:String(limit),offset:String(offset)});
     for (const key of ["category","door_state","clearance","review_status","event_id","q"]) {
@@ -329,14 +335,16 @@
   function renderModels(data){
     const cards=Array.isArray(data.items)?data.items:[];state.modelCards=cards;$("model-grid").replaceChildren();$("model-empty").hidden=cards.length>0;
     $("models-context").textContent=(data.note || "Selected artifacts reflect the last verified local deployment report, not a live Pi connection.")
-      +(data.last_verified_at?" Last verification: "+date(data.last_verified_at)+".":"");
+      +(data.last_verified_at?" Deployment verified "+date(data.last_verified_at)+".":"");
     for(const card of cards){
       const box=element("article",undefined,"model-card"),tags=element("div",undefined,"model-tags");
       tags.append(badge(card.role || "Model",{}));
       if(card.id===data.active_model_id)tags.append(element("span","Last verified artifact","badge"));
       if(card.status)tags.append(element("span",humanize(card.status),"badge "+(/fail|disabled|experimental|offline/i.test(card.status)?"warning":"neutral")));
       box.append(tags,element("h3",card.title || card.name || card.id),element("p",card.summary || "Local model artifacts and training reports."));
-      if(card.trained_at)box.append(element("p","Trained "+date(card.trained_at)));
+      const buildName = modelBuildName(card.trained_at);
+      if (buildName) box.append(element("p","Model name "+buildName));
+      else if (card.trained_at) box.append(element("p","Trained "+date(card.trained_at)));
       const button=element("button","Explore training & results →","text-button");button.type="button";button.addEventListener("click",()=>loadModel(card.id));box.append(button);$("model-grid").append(box);
     }
   }
@@ -370,7 +378,13 @@
     const container=$("model-detail");container.replaceChildren();container.hidden=false;
     const heading=element("div",undefined,"section-heading");heading.append(element("h2",detail.title || detail.id));const close=element("button","Close details","text-button");close.type="button";close.addEventListener("click",()=>{container.hidden=true;});heading.append(close);container.append(heading);
     if(detail.summary)container.append(element("p",detail.summary,"muted"));
-    const rows=[{label:"Artifact role",value:detail.role},{label:"Status",value:detail.status},{label:"Model identifier",value:detail.model_id},{label:"Trained",value:detail.trained_at?date(detail.trained_at):null}].filter(row=>row.value!=null);definitionList(container,rows);
+    const buildName = modelBuildName(detail.trained_at);
+    const rows = [
+      {label:"Artifact role",value:detail.role}, {label:"Status",value:detail.status},
+      {label:"Model name",value:buildName}, {label:"Model identifier",value:detail.model_id},
+      {label:"Trained",value:!buildName && detail.trained_at ? date(detail.trained_at) : null}
+    ];
+    definitionList(container,rows.filter(row=>row.value!=null));
     if(detail.components?.length){
       container.append(element("h3","Independent stages in this bundle"),element("p","Door position is checked first. Clearance is considered only for a fresh, confidently open view; a closed or unconfirmed door never becomes an open-door clear decision.","muted"));
       const components=element("div",undefined,"model-components");
@@ -379,7 +393,7 @@
         const card=element("section",undefined,"component-card");
         card.append(element("span",door?"STAGE 1 · DOOR POSITION":"STAGE 2 · CLEARANCE","eyebrow"),element("h3",target?.title || component.name || "Model component"));
         card.append(element("p",target?.summary || (door?"Recognizes door position independently of obstacle clearance.":"Assesses the open doorway; an unconfirmed result does not establish clearance."),"muted"));
-        definitionList(card,[{label:"Model",value:component.model_id},{label:"Features",value:component.features},
+        definitionList(card,[{label:"Model name",value:modelBuildName(target?.trained_at)},{label:"Model identifier",value:component.model_id},{label:"Features",value:component.features},
                              {label:"Thresholds",value:component.thresholds}].filter(row=>row.value!=null));
         if(target){const button=element("button","Open "+(door?"door-position":"clearance")+" report →","text-button");button.type="button";button.addEventListener("click",()=>loadModel(target.id));card.append(button);}
         else card.append(element("p","No separate component report is indexed.","muted"));
