@@ -210,7 +210,7 @@ test("persistent instant JSON failures reload once only when native HTTP still s
   const events=JSON.parse(page.storage.get('garage-camera-client-events-v1')).events;
   assert.ok(events.some(e=>e.name==='NativeHealthAlive'&&e.transport==='image'));
   assert.ok(events.some(e=>e.event==='auto_reload'));
-  assert.ok(events.every(e=>e.client_build==='20261103-phone-v4'&&e.page_id));
+  assert.ok(events.every(e=>e.client_build==='20261105-native-v5'&&e.page_id));
   await page.advance(65000);assert.equal(page.reloadCount,1,'no rapid reload loop');
 });
 

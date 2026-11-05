@@ -128,6 +128,38 @@ def estimator_for(recipe, jobs=4):
                    n_jobs=jobs, random_state=17)
 
 
+def event_mass_weights(provenance, original_weights, event_mass=None):
+    """Optional event downweighting after balancing, before obstacle loss cost.
+
+    Every derivative in an event receives the same multiplier, including
+    synthetic Blocked derivatives. Each class is then restored to its original
+    balanced total. Empty/identity mappings return the exact legacy weights.
+    Only represented fitting events may be named; held events are never used
+    to select or normalize these weights.
+    """
+    result = event_class_weights(provenance, original_weights)
+    if event_mass is None:
+        return result
+    if not isinstance(event_mass, dict):
+        raise ValueError('Event mass must be a mapping of fitting event IDs to positive multipliers.')
+    events = {row['event_id'] for row in provenance}
+    for event, multiplier in event_mass.items():
+        if not isinstance(event, str) or not event or event not in events:
+            raise ValueError('Event mass names an absent fitting event.')
+        if (isinstance(multiplier, bool) or not isinstance(multiplier, (int, float))
+                or not np.isfinite(multiplier) or not 0 < multiplier <= 1):
+            raise ValueError('Event mass multipliers must be finite and in (0, 1].')
+    if not event_mass or all(value == 1 for value in event_mass.values()):
+        return result
+    labels = np.asarray([int(row['label']) for row in provenance])
+    factors = np.asarray([event_mass.get(row['event_id'], 1.) for row in provenance])
+    changed = result*factors
+    for label in np.unique(labels):
+        mask = labels == label
+        changed[mask] *= result[mask].sum()/changed[mask].sum()
+    return changed
+
+
 def reporting_scope(partition):
     if partition not in ('prototype', 'final'):
         raise ValueError('Choose prototype or final.')
@@ -226,7 +258,8 @@ def train(args):
         keep = feature_mask(recipe['mask'])
     x_fit[:, ~keep] = 0.
     mean, scale = x_fit.mean(0), np.maximum(x_fit.std(0), .05)
-    weights = obstacle_cost_weights(event_class_weights(fitting_provenance, base_fit), y_fit, recipe['cost'])
+    event_mass = getattr(args, 'event_mass', {})
+    weights = obstacle_cost_weights(event_mass_weights(fitting_provenance, base_fit, event_mass), y_fit, recipe['cost'])
     model = estimator_for(recipe, args.jobs)
     model.fit((x_fit-mean)/scale, y_fit, sample_weight=weights)
     training = {
@@ -250,6 +283,11 @@ def train(args):
                        'Synthetic interventions assume projected depth, not physical clearance.',
                        'Gradient masking does not remove shadow edges or recover saturated/hidden detail.'],
     }
+    if event_mass:
+        training['event_mass_multipliers'] = dict(event_mass)
+        training['weight_policy'] = ('Equal event/class mass; multiply every derivative of named fitting events '
+                                    'by the recorded event mass; restore each class total; apply fixed Blocked cost. '
+                                    'No held source participates in weighting or normalization.')
     if 'C' in recipe:
         training['C'] = recipe['C']
     if ratios is not None:
@@ -286,9 +324,12 @@ def main():
     parser.add_argument('--recipe', choices=RECIPES, required=True)
     parser.add_argument('--partition', choices=('prototype', 'final'), required=True)
     parser.add_argument('--jobs', type=int, default=4)
+    parser.add_argument('--event-mass-json', type=Path,
+                        help='Optional JSON map of fitting event IDs to multipliers in (0,1]; default preserves exact legacy balancing.')
     args = parser.parse_args()
     if not 1 <= args.jobs <= 8:
         parser.error('Use one to eight estimator worker threads.')
+    args.event_mass = json.loads(args.event_mass_json.read_bytes()) if args.event_mass_json else {}
     train(args)
 
 

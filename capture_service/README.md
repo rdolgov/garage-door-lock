@@ -65,8 +65,22 @@ immutable clone of the current Pi release. It verifies unrelated source files,
 served asset hashes, model identity, settings, sessions and image hashes, with
 automatic release rollback if checks fail. It retains the existing Pi Python
 runtime, trained model, systemd unit and network configuration.
-Its explicit `--include-http-diagnostics` option also permits the two HTTP
-modules (`server.py` and `web_diagnostics.py`), retaining other source files.
+Its explicit `--include-http-diagnostics` option also permits the HTTP/status
+modules (`server.py`, `web_diagnostics.py` and `status_probe.py`), retaining
+other source files. The separate `--include-door-quality` option can stage the
+backward-compatible, opt-in door-quality module after its own verification;
+it never changes the installed model or enables a new model option itself.
+
+If the full dashboard's browser connection gets stuck, open **Simple view**
+from its header, or visit **http://pi3-robot.local:8080/simple** (numeric IP also
+works). This page renders current status on the Pi, loads the camera image as
+a normal image and saves a full-resolution snapshot through a CSRF-protected
+native form. It uses no JavaScript, fetch or XHR. Page navigation refreshes it
+every four seconds; the assessment expires after six seconds if navigation
+stalls. A successful snapshot redirects to GET, so Refresh cannot replay the
+save. A delayed status sampler shows an unavailable assessment without hiding
+the snapshot form or substituting an old Clear result. This alternative cannot
+restore a phone's lost network route to the Pi.
 
 The follow-up [phone investigation](PHONE_WEBUI_STABILITY.md) records the actual
 Safari failure timeline, a Wi-Fi power-saving comparison, guarded stuck-session

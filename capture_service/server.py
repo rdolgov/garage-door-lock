@@ -2,10 +2,12 @@
 import argparse
 from datetime import datetime, timezone
 import errno
+from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
 import logging
+import math
 from pathlib import Path
 import re
 import secrets
@@ -135,7 +137,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         LOG.info('%s %s', self.client_address[0], fmt % args)
 
-    def _headers(self, code, content_type, length=None, download=None):
+    def _headers(self, code, content_type, length=None, download=None, location=None):
         self._response_code = code
         self._response_size = length
         self.send_response(code)
@@ -146,11 +148,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Referrer-Policy', 'no-referrer')
         self.send_header('Content-Security-Policy',
                          "default-src 'self'; script-src 'self'; style-src 'self'; "
-                         "img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+                         "img-src 'self' blob:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
         if length is not None:
             self.send_header('Content-Length', str(length))
         if download:
             self.send_header('Content-Disposition', 'attachment; filename="'+download+'"')
+        if location:
+            self.send_header('Location', location)
         self.end_headers()
 
     def _json(self, data, code=200):
@@ -165,6 +169,107 @@ class Handler(BaseHTTPRequestHandler):
             self._headers(200, content_type, path.stat().st_size)
             if self.command != 'HEAD':
                 shutil.copyfileobj(stream, self.wfile, 64*1024)
+
+    def _simple_page(self, query=None, *, error=None, code=200):
+        """A native navigation/form path independent of fetch and XHR sessions.
+
+        Use the same bounded status probe and fresh assessment rules. The page
+        never reuses an old assessment or initiates a capture through GET.
+        """
+        try:
+            status = self.server.poll_status()
+        except StatusPending:
+            status = {}
+        except Exception:
+            LOG.warning('Simple dashboard status is unavailable', exc_info=True)
+            status = {}
+        detection, camera = status.get('detection', {}), status.get('camera', {})
+        age = detection.get('frame_age_seconds')
+        fresh = (detection.get('operation_mode') == 'detect'
+                 and isinstance(age, (int, float)) and not isinstance(age, bool)
+                 and math.isfinite(age) and 0 <= age <= 3
+                 and camera.get('connected') is True and not camera.get('error'))
+        state = detection.get('state') if fresh else 'unknown'
+        title, description = {
+            'closed': ('Door closed', 'The clearance check is skipped while the door is closed.'),
+            'open_clear': ('Door open · Clear', 'The current camera assessment accepts this clear view.'),
+            'open_blocked': ('Door open · Blocked / unconfirmed', 'Clearance is not confirmed. Check the camera view.'),
+        }.get(state, ('Assessment unavailable', 'Waiting for a fresh detection result.'))
+        if state not in ('closed', 'open_clear', 'open_blocked'):
+            state = 'unknown'
+        if not status:
+            description = 'The Pi is online, but status is delayed. This page will try again.'
+        frame_time = escape(str(detection.get('frame_timestamp') or 'No current assessment'))
+        image_time = escape(str(camera.get('last_frame_at') or 'Waiting for camera information'))
+        model_id = escape(str(detection.get('model', {}).get('model_id') or 'Unavailable'))
+        notice = ''
+        if error:
+            notice = '<p class="notice error-notice" role="alert">'+escape(str(error))+'</p>'
+        saved = (query or {}).get('saved', [])
+        if len(saved) == 1 and re.fullmatch(r'\d{8}T\d{6}_\d{6}Z_[a-f0-9]{8}\.jpg', saved[0]):
+            notice += '<p class="notice">Snapshot saved. <a href="/media/'+saved[0]+'">Open saved image</a>.</p>'
+        disabled = ' disabled' if camera.get('connected') is False else ''
+        payload = f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="4;url=/simple"><title>Garage camera · Simple view</title>
+<link rel="stylesheet" href="/static/style.css"></head><body><main class="page simple-page">
+<header class="page-header"><div><p class="eyebrow">GARAGE CAMERA</p><h1>Simple view</h1></div>
+<div class="header-actions"><a class="button secondary" href="/simple">Refresh now</a><a class="button secondary" href="/">Full dashboard</a></div></header>
+{notice}<section class="panel detection-panel"><div class="detection-result simple-assessment" data-state="{state}" data-active="true">
+<div class="detection-copy simple-current"><p class="eyebrow">CURRENT CAMERA ASSESSMENT</p><h3>{title}</h3><p>{description}</p></div>
+<div class="detection-copy simple-expired"><p class="eyebrow">REFRESH NEEDED</p><h3>Assessment expired</h3><p>Refresh this page for a current result. The camera image below may also be old.</p></div></div>
+<div class="detection-details"><div><p class="subtle">Assessment frame: {frame_time}</p>
+<p class="prototype-note">Experimental camera assessment. No garage door control is connected.</p></div></div></section>
+<section class="panel simple-preview"><div class="panel-header"><div><h2>Camera view</h2><p class="subtle">Camera frame: {image_time}</p></div></div>
+<img class="simple-image" src="/preview-small.jpg?t={time.time_ns()}" alt="Camera frame loaded with this page">
+<form class="capture-controls" method="post" action="/simple/snapshot">
+<input type="hidden" name="csrf_token" value="{escape(self.server.csrf_token)}">
+<button class="button primary" type="submit"{disabled}>Save snapshot</button></form>
+<p class="control-help">Updates every four seconds with ordinary page loads. The assessment expires if a refresh fails. Save snapshot keeps a full-resolution image on the Pi.</p></section>
+<footer><span>Simple view uses no JavaScript or background API reads.</span><span>Model: {model_id}</span></footer>
+</main></body></html>'''.encode('utf-8')
+        self._headers(code, 'text/html; charset=utf-8', len(payload))
+        if self.command != 'HEAD':
+            self.wfile.write(payload)
+        self._write_completed = True
+
+    def _simple_snapshot(self):
+        """Native form POST; same CSRF/origin boundaries as the JSON controls."""
+        origin = self.headers.get('Origin')
+        expected_origin = 'http://'+self.headers.get('Host', '')
+        if (self.headers.get('Sec-Fetch-Site') == 'cross-site'
+                or origin is not None and origin != expected_origin):
+            self._simple_page(error='Use this Pi page to save a snapshot.', code=403)
+            return
+        if self.headers.get('Transfer-Encoding'):
+            self._simple_page(error='Unsupported request encoding.', code=400)
+            return
+        length = int(self.headers.get('Content-Length', '0'))
+        if not 0 < length <= 1024 or self.headers.get_content_type() != 'application/x-www-form-urlencoded':
+            self._simple_page(error='Snapshot requires the form on this page.', code=400)
+            return
+        try:
+            values = parse_qs(self.rfile.read(length).decode('ascii'), keep_blank_values=True,
+                              strict_parsing=True, max_num_fields=2)
+        except (ValueError, UnicodeError):
+            self._simple_page(error='Invalid snapshot form.', code=400)
+            return
+        tokens = values.get('csrf_token', [])
+        if (set(values) != {'csrf_token'} or len(tokens) != 1
+                or not secrets.compare_digest(tokens[0], self.server.csrf_token)):
+            self._simple_page(error='Refresh this page before saving a snapshot.', code=403)
+            return
+        try:
+            item = self.server.manager.snapshot()
+        except (ValueError, RuntimeError) as exc:
+            self._simple_page(error=str(exc), code=409)
+            return
+        # Invalidate any assessment sampled before the completed write. A normal
+        # redirect makes Refresh safe: it cannot replay the snapshot POST.
+        self.server.status_probe.invalidate()
+        self._headers(303, 'text/html; charset=utf-8', 0,
+                      location='/simple?saved='+item['filename'])
+        self._write_completed = True
 
     def _valid_host(self):
         try:
@@ -224,6 +329,9 @@ class Handler(BaseHTTPRequestHandler):
             if path in static:
                 name, kind = static[path]
                 self._file(STATIC/name, kind)
+            elif path == '/simple':
+                read_id = read_id or 'simple_'+secrets.token_hex(12)
+                self._simple_page(query)
             elif path == '/api/status':
                 try:
                     self._json(self.server.poll_status())
@@ -285,6 +393,9 @@ class Handler(BaseHTTPRequestHandler):
             if request is None:
                 return
             path, query = request
+            if path == '/simple/snapshot':
+                self._simple_snapshot()
+                return
             # Browsers cannot obtain this token cross-origin. Also reject explicit
             # cross-site requests and mismatched Origin (including foreign ports).
             origin = self.headers.get('Origin')

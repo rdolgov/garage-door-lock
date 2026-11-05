@@ -253,7 +253,10 @@ def main():
                         '--model',str(job/'candidate.json'),'--manifest',str(job/'replay-manifest.json'),
                         '--output',str(job/'pi-replay.json')]
             if manifest.get('allow_preexisting_door_unknown'):replay_arguments.extend(['--baseline-model',str(job/'previous-model.json')])
-            remote.run(replay_arguments,timeout=600)
+            # Combined door/clearance audits now include the consumed banks as
+            # well as current originals. Retain all three fresh observations per
+            # case; allow the larger strict replay to finish on the Pi 3.
+            remote.run(replay_arguments,timeout=1800)
         except RuntimeError as exc:
             replay_error = exc
         replay_file = evidence/'pi-replay.json'; remote.sftp.get(str(job/'pi-replay.json'),str(replay_file))

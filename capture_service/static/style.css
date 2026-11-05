@@ -83,5 +83,7 @@ dialog.portrait-dialog{width:min(620px,calc(100vw - 32px))}
   .detection-audio{width:auto}
 }
 .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.simple-page{max-width:850px}.simple-preview .simple-image{display:block;max-width:100%;max-height:60dvh;width:auto;height:auto;margin:0 auto;background:#182735}.simple-page footer{flex-wrap:wrap}.simple-page footer span{overflow-wrap:anywhere}.simple-page .notice{background:#fff;border:1px solid var(--line)}.simple-page .notice.error-notice{background:#fff5f2;border-color:#edcfc9}
+.simple-assessment{display:grid;animation:simple-neutralize 6s step-end forwards}.simple-assessment>.detection-copy{grid-area:1/1}.simple-current{animation:simple-hide 6s step-end forwards}.simple-expired{visibility:hidden;animation:simple-show 6s step-end forwards}.simple-expired h3,.simple-expired .eyebrow{color:#5d7186}@keyframes simple-hide{to{visibility:hidden}}@keyframes simple-show{to{visibility:visible}}@keyframes simple-neutralize{to{background:#f5f7fa;border-color:#e5ebf2}}
 .header-actions .button{min-height:36px;padding:8px 12px;font-size:12px}
 @media(max-width:540px){.page-header{flex-wrap:wrap;gap:14px}.header-actions{width:100%;justify-content:space-between}}

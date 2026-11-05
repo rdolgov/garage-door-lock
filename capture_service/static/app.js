@@ -3,7 +3,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const PAGE_SIZE = 24;
-  const CLIENT_BUILD="20261103-phone-v4";
+  const CLIENT_BUILD="20261105-native-v5";
   const pageId=`page_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,12)}`;
   const state = {status:null, ready:false, busy:false, dirty:false, settingsLoaded:false,
     statusPromise:null, statusTimer:null, statusRefreshQueued:false, statusGeneration:0,
@@ -372,7 +372,7 @@
     $("last-saved").textContent = capture.last_saved_at ? date(capture.last_saved_at, true) : "No images yet";
     $("last-saved").title = date(capture.last_saved_at);
     $("current-mode").textContent = capture.mode === "motion" ? "Motion + periodic" : capture.mode === "interval" ? "Every interval" : "—";
-    $("capture-explanation").textContent = detecting ? "Collection is paused during detection. You can save a snapshot, or switch to Collection to resume gathering examples." : running ? (capture.mode === "motion" ? "Saving when the scene changes and at the periodic interval. Use Stop to pause collection; the preview stays available." : "Saving at the selected interval. Use Stop to pause collection; the preview stays available.") : "Opening this page does not start collection. A preview is not saved unless you start collection or save a snapshot.";
+    $("capture-explanation").textContent = detecting ? "Motion collection is paused during detection. Background snapshot timers can still save examples. Use Save snapshot at any time, or switch to Collection for motion sampling." : running ? (capture.mode === "motion" ? "Saving when the scene changes and at the periodic interval. Use Stop to pause collection; the preview stays available." : "Saving at the selected interval. Use Stop to pause collection; the preview stays available.") : "Opening this page does not start motion collection. Background snapshot timers can still save examples; Save snapshot keeps an image immediately.";
     const errors = [camera.error, capture.error, data.error].filter(x => typeof x === "string" && x);
     $("service-error").hidden = errors.length === 0;
     $("service-error").textContent = [...new Set(errors)].join(" ");

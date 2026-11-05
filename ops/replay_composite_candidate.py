@@ -35,6 +35,46 @@ def unchanged_unconfirmed_door(result, baseline):
                and row.get('can_close') is None for row in (result,baseline))
 
 
+def compatible_door_calibration(candidate, baseline):
+    """Permit only appended Closed references and stricter raw quality rejection.
+
+    This is a structural constraint, not a release approval. Current reviews,
+    obstacles, quality cases and each existing abstention must still replay.
+    Learned arrays, feature geometry and confidence/distance gates stay exact.
+    """
+    if not isinstance(candidate, dict) or not isinstance(baseline, dict):
+        return False
+    if candidate == baseline:
+        return True
+    allowed = {'model_id', 'trained_at', 'training', 'references',
+               'reference_labels', 'quality'}
+    if {k: v for k, v in candidate.items() if k not in allowed} != {
+            k: v for k, v in baseline.items() if k not in allowed}:
+        return False
+    old_refs, new_refs = baseline.get('references'), candidate.get('references')
+    old_labels, new_labels = baseline.get('reference_labels'), candidate.get('reference_labels')
+    if not all(isinstance(v, list) for v in (old_refs, new_refs, old_labels, new_labels)):
+        return False
+    count = len(old_refs)
+    if (not 1 <= count <= len(new_refs) <= 256 or len(old_labels) != count
+            or len(new_labels) != len(new_refs) or new_refs[:count] != old_refs
+            or new_labels[:count] != old_labels
+            or any(type(label) is not int or label != 0 for label in new_labels[count:])):
+        return False
+    old_quality, new_quality = baseline.get('quality', {}), candidate.get('quality', {})
+    if not isinstance(old_quality, dict) or not isinstance(new_quality, dict):
+        return False
+    key = 'min_roi_quantile_range'
+    if ({k: v for k, v in old_quality.items() if k != key}
+            != {k: v for k, v in new_quality.items() if k != key}):
+        return False
+    lower, upper = old_quality.get(key, 0.), new_quality.get(key, 0.)
+    import math
+    return (all(not isinstance(v, bool) and isinstance(v, (int, float))
+                and math.isfinite(v) for v in (lower, upper))
+            and 0 <= lower <= upper <= 1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source-dir', type=Path, required=True)
@@ -55,7 +95,10 @@ def main():
         baseline=LinearSceneClassifier.load(args.baseline_model)
         candidate_payload=json.loads(args.model.read_bytes());baseline_payload=json.loads(args.baseline_model.read_bytes())
         if candidate_payload.get('door_model')!=baseline_payload.get('door_model'):
-            raise ValueError('This compatibility allowance requires the unchanged door head.')
+            if (manifest.get('allow_verified_door_calibration') is not True
+                    or not compatible_door_calibration(candidate_payload.get('door_model'),
+                                                       baseline_payload.get('door_model'))):
+                raise ValueError('Door calibration changes learned arrays, geometry or decision gates.')
     records, latencies = [], []
     manager, clock = Collection(), [1000.]
     with tempfile.TemporaryDirectory(prefix='garage-candidate-replay-') as temporary:
@@ -88,6 +131,8 @@ def main():
                                 'unchanged_unconfirmed_door':unchanged_unconfirmed_door(result,previous),
                                 'matches_desktop_policy': result['state'] == item['desktop_state'],
                                 'score_difference': abs(score-item['desktop_score']) if score is not None else None})
+                if len(records)%25==0:
+                    print(json.dumps({'replayed':len(records),'total':len(manifest['cases'])}),flush=True)
         finally:
             detector.close()
     blocked = [r for r in records if r['expected'] == 'open_blocked']
@@ -97,9 +142,10 @@ def main():
     checks = {obstacle_key: all(r['state'] == 'open_blocked' or (baseline and r['unchanged_unconfirmed_door']) for r in blocked),
               'no_obstacle_clear_permission': all(r['can_close'] is not True for r in blocked),
               'closed_silent_state': all(r['state'] == 'closed' for r in closed),
-              'clear_scene_acceptance_not_always_warning': sum(r['state'] == 'open_clear' for r in clear) >= len(clear)//2}
+              'clear_scene_acceptance_not_always_warning': sum(r['state'] == 'open_clear' for r in clear) >= len(clear)//2,
+              'unknown_quality_rejected': all(r['state']=='unknown' for r in records if r['expected']=='unknown')}
     ordered = sorted(latencies)
-    report = {'hardware_actions': False, 'model_sha256': hashlib.sha256(args.model.read_bytes()).hexdigest(),
+    report = {'hardware_actions': False, 'fresh_observations_per_case':3, 'model_sha256': hashlib.sha256(args.model.read_bytes()).hexdigest(),
               'checks': checks, 'all_checks_passed': all(checks.values()), 'count': len(records),
               'confusion': dict(Counter(r['expected']+' -> '+r['state'] for r in records)),
               'desktop_policy_matches': sum(r['matches_desktop_policy'] for r in records),

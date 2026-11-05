@@ -61,6 +61,13 @@ chronological morning test while preserving obstacle checks, so v31 remains
 installed. The report separates correction fitting from new-event evidence and
 records the whole-event holdout tooling and matched-data coverage gap.
 
+The [night-view correction study and dashboard repair](capture_service/RETRAINING_NIGHT_V33.md)
+adds a native `/simple` status-and-snapshot page and fixes a snapshot/status race.
+Twenty-five new forest fits correct the latest Clear photos but regress on
+reviewed closing-door cases, so no model update was installed; v31 remains
+active. The report preserves the failed comparisons, pending label clarification,
+and a separately staged low-light quality repair.
+
 The local **interactive model explorer** is available from the desktop review
 **Models → Interactive model map** link, or `/model-explorer` on port 8766.
 Its default **Start here** view is an eight-chapter, plain-English guide covering

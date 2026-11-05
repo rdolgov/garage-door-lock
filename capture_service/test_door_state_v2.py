@@ -88,6 +88,50 @@ class NormalizedDoorTests(unittest.TestCase):
             self.assertEqual(result['state'], 'unknown')
             self.assertFalse(result['view_match'])
 
+    def test_opt_in_quantile_guard_rejects_isolated_light_in_unreadable_roi(self):
+        data = payload()
+        data['weights'] = np.zeros(FEATURE_COUNT).tolist()
+        data['bias'] = -100.
+        data['thresholds']['max_reference_rms_by_class'] = {'closed': 100., 'open': 100.}
+        data['quality'] = {'reject_uniform_roi': True}
+        legacy = DoorStateClassifier.from_dict(data)
+        image = Image.new('RGB', (720, 1280), 'black')
+        ImageDraw.Draw(image).rectangle((100, 100, 110, 110), fill='white')
+        raw = encoded(image)
+        self.assertEqual(legacy.predict(raw)['state'], 'closed')
+        data['quality']['min_roi_quantile_range'] = .5/255
+        guarded = DoorStateClassifier.from_dict(data)
+        prediction = guarded.predict(raw)
+        self.assertEqual(prediction['state'], 'unknown')
+        self.assertEqual(prediction['rejection_reason'], 'invalid_frame')
+        self.assertIn('insufficient visible contrast', prediction['error'])
+        for vertical in (False, True):
+            sample = encoded(pattern(vertical))
+            np.testing.assert_array_equal(extract_door_features(sample),
+                extract_door_features(sample, min_roi_quantile_range=.5/255))
+            self.assertEqual(legacy.predict(sample), guarded.predict(sample))
+
+    def test_quantile_guard_defaults_off_and_validates_its_explicit_threshold(self):
+        baseline = payload()
+        implicit = DoorStateClassifier.from_dict(baseline)
+        baseline['quality'] = {'min_roi_quantile_range': 0.}
+        explicit = DoorStateClassifier.from_dict(baseline)
+        for image in (pattern(), pattern(True), Image.new('RGB', (720, 1280), 'black')):
+            self.assertEqual(implicit.predict(encoded(image)), explicit.predict(encoded(image)))
+        self.assertNotIn('min_roi_quantile_range', implicit.metadata()['quality'])
+        self.assertEqual(explicit.metadata()['quality']['min_roi_quantile_range'], 0.)
+        for value in (True, False, None, '0.01', [], -1, 1.01, float('nan'), float('inf')):
+            with self.subTest(value=value):
+                baseline['quality'] = {'min_roi_quantile_range': value}
+                with self.assertRaisesRegex(ValueError, 'quality guard'):
+                    DoorStateClassifier.from_dict(baseline)
+
+    def test_quantile_quality_gate_uses_only_the_door_roi(self):
+        data = payload(); data['quality'] = {'min_roi_quantile_range': .5/255}
+        image = Image.new('RGB', (720, 1280), 'black')
+        ImageDraw.Draw(image).rectangle((300, 520, 719, 1279), fill='white')
+        self.assertEqual(DoorStateClassifier.from_dict(data).predict(encoded(image))['state'], 'unknown')
+
     def test_invalid_input_and_legacy_schema_abstain_or_reject(self):
         model = DoorStateClassifier.from_dict(payload())
         for data, rotation in ((b'bad', 90), (encoded(pattern()), 270),

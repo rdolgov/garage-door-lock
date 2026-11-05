@@ -17,7 +17,7 @@ ROI = [0.0, 0.03, 0.40, 0.40]
 CLASSES = ('closed', 'open')
 
 
-def extract_door_features(jpeg, *, reject_uniform=False):
+def extract_door_features(jpeg, *, reject_uniform=False, min_roi_quantile_range=0.):
     with Image.open(BytesIO(jpeg)) as image:
         if image.size != (INPUT['width'], INPUT['height']):
             raise ValueError('Door-position input dimensions differ from calibration.')
@@ -30,6 +30,12 @@ def extract_door_features(jpeg, *, reject_uniform=False):
     # Remove global affine illumination before any training normalization.
     # A range floor prevents flat/occluded views from amplifying JPEG noise.
     lower, upper = np.quantile(gray, [.05, .95])
+    # An isolated LED or JPEG speck can make the full range nonzero even when
+    # the doorway itself is unreadable. This explicit opt-in quality gate acts
+    # on the raw ROI before normalization and leaves accepted feature values
+    # unchanged. Older model payloads keep the exact previous behavior.
+    if upper-lower < min_roi_quantile_range:
+        raise ValueError('Door-position ROI has insufficient visible contrast.')
     normalized = np.clip((gray-lower)/max(float(upper-lower), .05), 0., 1.)
     return np.concatenate((normalized.ravel(), np.diff(normalized, axis=1).ravel(),
                            np.diff(normalized, axis=0).ravel()))
@@ -91,12 +97,17 @@ class DoorStateClassifier:
         result.min_confidence = float(thresholds['min_confidence'])
         result.max_reference_rms_by_class = {k: float(v) for k, v in distances.items()}
         quality = payload.get('quality', {})
-        if (not isinstance(quality, dict) or set(quality)-{'reject_uniform_roi'}
+        if (not isinstance(quality, dict) or set(quality)-{'reject_uniform_roi', 'min_roi_quantile_range'}
                 or type(quality.get('reject_uniform_roi', False)) is not bool):
             raise ValueError('Invalid door-position quality guard.')
+        quantile_range = quality.get('min_roi_quantile_range', 0.)
+        if (isinstance(quantile_range, bool) or not isinstance(quantile_range, (int, float))
+                or not math.isfinite(quantile_range) or not 0 <= quantile_range <= 1):
+            raise ValueError('Invalid door-position quality guard contrast range.')
         # Older bundles retain their exact behavior. New calibrated bundles
         # can reject uninformative uniform inputs independently of view radius.
         result.reject_uniform_roi = quality.get('reject_uniform_roi', False)
+        result.min_roi_quantile_range = float(quantile_range)
         for key in ('model_id', 'trained_at'):
             if not isinstance(payload.get(key), str) or not 1 <= len(payload[key]) <= 200:
                 raise ValueError('Door-position model requires a short '+key)
@@ -107,6 +118,8 @@ class DoorStateClassifier:
         result._metadata.update(available=True, feature_schema=FEATURE_SCHEMA, roi=list(ROI),
                                 input=dict(INPUT), thresholds=dict(thresholds), training=training,
                                 quality={'reject_uniform_roi': result.reject_uniform_roi})
+        if 'min_roi_quantile_range' in quality:
+            result._metadata['quality']['min_roi_quantile_range'] = result.min_roi_quantile_range
         return result
 
     def metadata(self):
@@ -116,7 +129,8 @@ class DoorStateClassifier:
         if type(rotation_degrees) is not int or rotation_degrees != 90:
             return self._invalid('Door-position rotation differs from calibration.')
         try:
-            z = (extract_door_features(jpeg, reject_uniform=self.reject_uniform_roi) - self.mean) / self.scale
+            z = (extract_door_features(jpeg, reject_uniform=self.reject_uniform_roi,
+                                      min_roi_quantile_range=self.min_roi_quantile_range) - self.mean) / self.scale
             with np.errstate(over='raise', invalid='raise'):
                 logit = float(self.weights @ z + self.bias)
                 # Stable sigmoid, avoiding overflow for finite extreme logits.

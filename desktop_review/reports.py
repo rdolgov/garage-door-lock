@@ -12,6 +12,7 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
+    'night-v33-comparison': ('Night views · correction trials', 'Rejected study', 'rejected', '25 completed forest/veto fits with retained Small/Large CNN features. Final fitting corrects the five new Clear photos, but conditional held-case checks still regress. No candidate qualified or was installed; v31 remains selected. Image433 was first held and then explicitly consumed by phase2 fitting.'),
     'lighting-approach-v32-study': ('Recurring morning warnings · approach study', 'Generalization study', 'rejected', '39 successful fits across 13 fixed recipes. Door position was correct; clearance generalization failed. No candidate both improves the prior-day-to-today test and preserves obstacle checks. v31 remains installed. Includes edge, forest, linear and localized-shadow experiments.'),
     'door-first-v31-retained-d24-final': ('Morning Clear · depth24 veto', 'Two-stage pipeline', 'candidate', 'Two new Clear originals, one morning event; 147 Open originals in final forest fits. Retained CNN and boundaries. 120/567 lighting warnings versus v30 133; identical Clear-bank acceptance. See full experiment and Pi evidence.'),
     'v31-clearance-retained-d24-final': ('Morning Clear · retained CNN, updated forests', 'Clearance component', 'candidate_component', 'Existing MobileNet encoder fitted on 82 originals; fusion and veto refitted on 147 Open originals. Fusion boundary and veto 0.3 unchanged. Final replay overlaps fitting.'),

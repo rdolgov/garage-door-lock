@@ -6,10 +6,42 @@ import numpy as np
 
 from tools.train_guard_approach import (RECIPES, FEATURE_COUNT, feature_mask,
     selected_sources, fitting_mask, stable_gradient_mask, estimator_for,
-    export_model, verify_export, reporting_scope)
+    export_model, verify_export, reporting_scope, event_mass_weights)
+from tools.train_reviewed_clearance import event_class_weights
 
 
 class GuardApproachTests(unittest.TestCase):
+    def test_default_and_identity_event_mass_preserve_exact_legacy_weights(self):
+        pv = [{'event_id': event, 'label': label} for event, label in
+              [('old', 0), ('new', 0), ('old', 1), ('new', 1)]]
+        base = np.array([1., .5, .7, .3])
+        expected = event_class_weights(pv, base)
+        for mapping in (None, {}, {'new': 1.}):
+            np.testing.assert_array_equal(event_mass_weights(pv, base, mapping), expected)
+
+    def test_event_mass_treats_derivatives_together_and_preserves_each_class_total(self):
+        pv = [{'event_id': event, 'label': label, 'augmentation': variant}
+              for event, label, variant in [('old', 0, 'original'), ('new', 0, 'original'),
+                  ('new', 0, 'shadow'), ('old', 1, 'original'),
+                  ('new', 1, 'assumed_depth_occlusion'), ('new', 1, 'shadow_of_obstacle')]]
+        base = np.array([1., 1., .5, 1., .7, .35])
+        legacy = event_class_weights(pv, base)
+        changed = event_mass_weights(pv, base, {'new': .1})
+        labels = np.array([row['label'] for row in pv])
+        for label in (0, 1):
+            self.assertAlmostEqual(changed[labels == label].sum(), legacy[labels == label].sum())
+        self.assertAlmostEqual(changed[1]/changed[2], legacy[1]/legacy[2])
+        self.assertAlmostEqual(changed[4]/changed[5], legacy[4]/legacy[5])
+        self.assertAlmostEqual((changed[1]/legacy[1])/(changed[0]/legacy[0]), .1)
+        self.assertAlmostEqual((changed[4]/legacy[4])/(changed[3]/legacy[3]), .1)
+
+    def test_event_mass_refuses_missing_events_and_invalid_factors(self):
+        pv = [{'event_id':'fit', 'label':0}, {'event_id':'fit', 'label':1}]
+        for mapping in ([], {'held': .1}, {'fit': 0}, {'fit': -1}, {'fit': 1.1},
+                        {'fit': True}, {'fit': float('nan')}, {'fit': float('inf')}, {'fit':'0.5'}):
+            with self.subTest(mapping=mapping), self.assertRaises(ValueError):
+                event_mass_weights(pv, np.ones(2), mapping)
+
     def test_reports_distinguish_cache_integrity_from_fitting_and_selection(self):
         prototype = reporting_scope('prototype')
         final = reporting_scope('final')

@@ -87,3 +87,57 @@ only the static assets plus `server.py` and `web_diagnostics.py` for this update
 It verifies other source files, model hash, settings, mode, session and all saved
 JPEG hashes. Existing model and inference code are retained. Local detailed
 evidence is under `review/phone-instability-*/`; it remains ignored by Git.
+
+## November 5 recurrence: snapshot race and a native fallback
+
+At 03:41:55–03:41:56 UTC, numeric IP and hostname health/status reads succeeded
+in 63–250 ms while the camera and model continued running. PID 61269 had zero
+automatic restarts. Wi-Fi power saving remained off, signal was −55 dBm, and
+the network journal had no entries around the report. These observations do
+not establish what failed on the phone: no fresh phone diagnostics had reached
+the Pi. The last uploaded phone events preceded this report.
+
+One separate desktop interruption is directly correlated: tagged status read
+`page_mw09zvtt_chunesu8ej_1yor` received 503 at 03:42:23 UTC after a manual
+snapshot at 03:42:22. The server completed that response in 415 ms; the next
+health read succeeded in 1.8 ms, and status recovered three seconds later.
+Snapshot completion invalidates any status sample started before the write.
+Previously that race rejected the waiting read immediately even if enough
+of its one-second deadline remained to collect a fresh result.
+
+`StatusProbe` now allows one replacement after an invalidated callback finishes,
+within the original deadline. It still has only one active callback, rejects
+stale and pre-control results, bounds repeated invalidations and never serves
+an old completed result as a new sample. This repairs the reproduced race;
+it does not prove the same race caused the phone's longer connection failure.
+
+The header's **Simple view** opens `/simple`: server-rendered status, a native
+camera image and a standard CSRF-protected snapshot form. It uses no JavaScript,
+fetch or XHR, so those browser read sessions are no longer required to check
+the door or save a photo. Native page loads refresh every four seconds. CSS
+expires the assessment after six seconds if a page stops refreshing. A saved
+snapshot returns a 303 redirect; later refreshes cannot repeat its POST. Delayed
+status shows unavailable rather than reusing Clear, while the native snapshot
+form remains available. Simple-page reads join the bounded server diagnostics.
+
+Six native-page/form tests cover current and stale status, blocked samplers,
+CSRF/origin/exact-body validation, escaped metadata, one-save redirect behavior
+and camera failure. The expanded capture-service suite passed 257 tests; the
+25 polling-client tests also pass. Browser visual review was attempted against
+a synthetic local fixture, but Computer Use stopped before input because it
+could not determine the Windows browser URL confidently enough to enforce its
+policy. No successful visual review is claimed. Local detailed evidence is in
+`review/webui-recurrence-20261105/`. The installer now permits the narrow status
+module alongside the HTTP sources, preserving unrelated runtime files.
+
+The combined runtime/UI update is installed at
+`/opt/garage-capture/releases/dashboard-20261105t035223z`, PID 346649. The
+installer and follow-up checks retained the v31 model hash, capture settings,
+mode, all original JPEG hashes, audio files/settings, service unit and both
+snapshot timers. Ten real reads across hostname and numeric-IP full/simple
+pages, health, status and preview all succeeded in 31–312 ms. One authorized
+native form save returned 303 in 438 ms and created frame 448; two following
+GET refreshes did not save it again. This commissioning frame remains
+unreviewed and outside the current frozen training set. The opt-in door-quality
+runtime was staged in the same restart; v31's model configuration remains
+unchanged, so that new quality option is not enabled by the runtime update.

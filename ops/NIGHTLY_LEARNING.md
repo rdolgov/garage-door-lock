@@ -233,6 +233,15 @@ Unknown outcomes under Open/blocked review labels. Never rewrite their labels or
 count them as Blocked warnings. The narrow compatibility allowance requires the
 actual active baseline hash and an identical door payload on actual Pi replay;
 it cannot excuse a new Unknown, clearance failure, false Closed or false Clear.
+An explicit `--allow-door-calibration` release may instead retain the exact
+learned arrays, geometry, confidence and distance gates while appending reviewed
+Closed references and tightening the optional raw contrast-quality gate. This
+requires frozen unreadable quality cases and complete combined-model replay of
+the consumed banks, not only their conditional clearance scores. Every prior
+obstacle abstention must still match the verified baseline; all 158 bank obstacles
+must warn, bank Clear IDs must be preserved, and later validation cases remain
+outside fitting. Use the same strict three-observation Pi replay. Declare any
+newly consumed calibration events and low-light abstention tradeoffs explicitly.
 
 Preserve mode, camera orientation, capture settings, audio preference, original
 images, current service unit/tuning and boot behavior. Never play speaker tests

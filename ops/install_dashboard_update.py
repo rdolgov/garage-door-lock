@@ -27,7 +27,8 @@ if new.exists():raise ValueError('Preserve existing release evidence.')
 active=Path('/var/lib/garage-capture/models/active.json')
 if hashlib.sha256(active.read_bytes()).hexdigest()!=CONFIG['model_sha256']:raise ValueError('The model changed during preparation.')
 if set(CONFIG['assets'])!={'app.js','index.html','style.css'}:raise ValueError('Unexpected asset names.')
-if set(CONFIG.get('sources',{}))-{'server.py','web_diagnostics.py'}:raise ValueError('Unexpected HTTP source names.')
+if set(CONFIG.get('sources',{}))-{'server.py','web_diagnostics.py','status_probe.py','door_state_v2.py'}:raise ValueError('Unexpected source names.')
+if ('door_state_v2.py' in CONFIG.get('sources',{})) != bool(CONFIG.get('include_door_quality')):raise ValueError('Door quality source requires its explicit option.')
 for name,digest in {**CONFIG['assets'],**CONFIG.get('sources',{})}.items():
     if hashlib.sha256((stage/name).read_bytes()).hexdigest()!=digest:raise ValueError('Asset checksum mismatch.')
 def source_hashes(root):
@@ -57,6 +58,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--include-http-diagnostics', action='store_true')
+    parser.add_argument('--include-door-quality', action='store_true',
+                        help='Also include the opt-in, backward-compatible door quality source after its tests pass.')
     args = parser.parse_args()
     if args.report.exists():
         raise FileExistsError('Preserve previous installation receipts.')
@@ -78,12 +81,17 @@ def main():
             remote.sftp.put(str(source), stage+'/'+name)
         sources = {}
         if args.include_http_diagnostics:
-            for name in ('server.py', 'web_diagnostics.py'):
+            for name in ('server.py', 'web_diagnostics.py', 'status_probe.py'):
                 source = ROOT/'capture_service'/name
                 sources[name] = hashlib.sha256(source.read_bytes()).hexdigest()
                 remote.sftp.put(str(source), stage+'/'+name)
+        if args.include_door_quality:
+            source = ROOT/'capture_service/door_state_v2.py'
+            sources[source.name] = hashlib.sha256(source.read_bytes()).hexdigest()
+            remote.sftp.put(str(source), stage+'/'+source.name)
         config = {'stage': stage, 'release_name': 'dashboard-'+stamp.lower(),
-                  'assets': assets, 'sources': sources, 'model_sha256': before['active_model_sha256']}
+                  'assets': assets, 'sources': sources, 'model_sha256': before['active_model_sha256'],
+                  'include_door_quality': args.include_door_quality}
         report['prepared'] = prepared = json.loads(remote.run(
             ['sudo', '-n', '/usr/bin/python3', '-'], 'CONFIG='+repr(config)+'\n'+PREPARE, timeout=120))
         activated = True

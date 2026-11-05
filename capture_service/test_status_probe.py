@@ -111,6 +111,85 @@ class StatusProbeTests(unittest.TestCase):
         finally:
             release.set()
 
+    def test_invalidation_retries_a_fresh_result_inside_the_original_deadline(self):
+        entered, release = threading.Event(), threading.Event()
+        values, calls = [0], []
+        def callback():
+            value = values[0]
+            calls.append(value)
+            if len(calls) == 1:
+                entered.set(); release.wait(1)
+            return {'value': value}
+        probe = StatusProbe(callback, timeout=.5)
+        try:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                result = pool.submit(probe.read)
+                self.assertTrue(entered.wait(.5))
+                values[0] = 1
+                probe.invalidate()
+                release.set()
+                self.assertEqual(result.result(timeout=1), {'value': 1})
+            self.assertEqual(calls, [0, 1])
+        finally:
+            release.set(); probe.close()
+
+    def test_retry_uses_remaining_budget_and_never_overlaps_callbacks(self):
+        entered, release = threading.Event(), threading.Event()
+        active, maximum, calls = [0], [0], []
+        def callback():
+            active[0] += 1
+            maximum[0] = max(maximum[0], active[0])
+            calls.append(1)
+            try:
+                if len(calls) == 1:
+                    entered.set(); release.wait(1)
+                else:
+                    time.sleep(.15)
+                return {'value': len(calls)}
+            finally:
+                active[0] -= 1
+        probe = StatusProbe(callback, timeout=.15)
+        try:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                started = time.monotonic()
+                result = pool.submit(probe.read)
+                self.assertTrue(entered.wait(.5))
+                time.sleep(.08)
+                probe.invalidate(); release.set()
+                with self.assertRaises(StatusPending):
+                    result.result(timeout=.5)
+                elapsed = time.monotonic()-started
+            self.assertLess(elapsed, .23)
+            self.assertGreaterEqual(elapsed, .13)
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(maximum[0], 1)
+        finally:
+            release.set(); probe.close()
+            if probe._sample is not None:
+                probe._sample.done.wait(.5)
+
+    def test_continual_invalidation_allows_only_one_replacement_per_read(self):
+        calls, active, maximum = [], [0], [0]
+        def callback():
+            active[0] += 1
+            maximum[0] = max(maximum[0], active[0])
+            try:
+                calls.append(1)
+                probe.invalidate()
+                return {'obsolete': True}
+            finally:
+                active[0] -= 1
+        probe = StatusProbe(callback, timeout=.5)
+        try:
+            started = time.monotonic()
+            with self.assertRaisesRegex(StatusPending, 'invalidated'):
+                probe.read()
+            self.assertLess(time.monotonic()-started, .3)
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(maximum[0], 1)
+        finally:
+            probe.close()
+
 
 class StatusProbeHTTPTests(unittest.TestCase):
     def setUp(self):

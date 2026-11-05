@@ -111,7 +111,7 @@ class WebDiagnostics:
         self._reads = deque(maxlen=256)
 
     def record_read(self, read_id, path, client_address, code, size, elapsed, complete):
-        if not READ_ID.fullmatch(read_id) or path not in ('/api/status', '/api/health', '/api/health.gif'):
+        if not READ_ID.fullmatch(read_id) or path not in ('/api/status', '/api/health', '/api/health.gif', '/simple'):
             return
         row = {'server_time': _utc(), 'read_id': read_id, 'path': path,
                'client_address': str(client_address)[:64], 'code': code, 'bytes': size,

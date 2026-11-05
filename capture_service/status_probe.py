@@ -3,7 +3,8 @@
 An unavailable collector/model lock must not tie up an unbounded number of
 status workers. Timed-out callers leave the sole callback running, and later
 callers join it until it finishes. A completed result is never reused by a new
-read; every new read after completion starts a fresh sample.
+read; every new read after completion starts a fresh sample. An invalidation
+race permits one replacement, charged to the original deadline.
 """
 import math
 import threading
@@ -66,22 +67,33 @@ class StatusProbe:
         budget = self.timeout if timeout is None else self._seconds(timeout, 'timeout')
         maximum_age = self.max_sample_age if max_sample_age is None else self._seconds(max_sample_age, 'maximum sample age')
         deadline = self._clock()+budget
-        with self._lock:
-            if self._closed:
-                raise StatusPending('Status probe is closed.')
-            sample = self._sample
-            if sample is None or sample.done.is_set():
-                sample = _Sample(self._generation, self._clock())
-                self._sample = sample
-                threading.Thread(target=self._run, args=(sample,), name='dashboard-status-sample', daemon=True).start()
-        if not sample.done.wait(max(0., deadline-self._clock())):
-            raise StatusPending('Status sampler is still pending.')
-        now = self._clock()
-        with self._lock:
-            if self._closed or sample.generation != self._generation:
-                raise StatusPending('Status sample was invalidated.')
-            if now > deadline or now-sample.started > maximum_age:
-                raise StatusPending('Status sample is too old.')
-        if sample.error is not None:
-            raise sample.error
-        return sample.value
+        # A control POST invalidates samples begun before its mutation. Wait for
+        # that sole worker to finish before replacing it, and charge a retry to
+        # this same deadline. Only one replacement is allowed per read, avoiding
+        # worker churn if controls repeatedly invalidate a fast callback.
+        for attempt in range(2):
+            with self._lock:
+                if self._closed:
+                    raise StatusPending('Status probe is closed.')
+                if self._clock() >= deadline:
+                    raise StatusPending('Status sampler is still pending.')
+                sample = self._sample
+                if sample is None or sample.done.is_set():
+                    sample = _Sample(self._generation, self._clock())
+                    self._sample = sample
+                    threading.Thread(target=self._run, args=(sample,), name='dashboard-status-sample', daemon=True).start()
+            if not sample.done.wait(max(0., deadline-self._clock())):
+                raise StatusPending('Status sampler is still pending.')
+            now = self._clock()
+            with self._lock:
+                if self._closed:
+                    raise StatusPending('Status probe is closed.')
+                if sample.generation != self._generation:
+                    if attempt == 0 and now < deadline:
+                        continue
+                    raise StatusPending('Status sample was invalidated.')
+                if now > deadline or now-sample.started > maximum_age:
+                    raise StatusPending('Status sample is too old.')
+            if sample.error is not None:
+                raise sample.error
+            return sample.value
