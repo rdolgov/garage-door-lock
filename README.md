@@ -68,6 +68,11 @@ reviewed closing-door cases, so no model update was installed; v31 remains
 active. The report preserves the failed comparisons, pending label clarification,
 and a separately staged low-light quality repair.
 
+The [7:46–7:49 PM photo follow-up](capture_service/TRAINING_TIME_WINDOW_V34.md)
+downloads every original in that requested interval and includes its four Clear
+views in four new training fits. The resulting prototypes still regress on held
+Blocked cases, so v31 stays installed. Exact coverage and exclusions are recorded.
+
 The local **interactive model explorer** is available from the desktop review
 **Models → Interactive model map** link, or `/model-explorer` on port 8766.
 Its default **Start here** view is an eight-chapter, plain-English guide covering
