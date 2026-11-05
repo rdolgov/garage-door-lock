@@ -73,6 +73,12 @@ downloads every original in that requested interval and includes its four Clear
 views in four new training fits. The resulting prototypes still regress on held
 Blocked cases, so v31 stays installed. Exact coverage and exclusions are recorded.
 
+The [reclassified-photo capacity comparison](capture_service/RECLASSIFIED_CAPACITY_V35.md)
+trains fresh Small, Large and higher resolution Large MobileNetV3 networks on
+the same corrected event split. Larger hybrids reduce false warnings but miss
+obstacles in held or relit cases. All six candidates were rejected and v31
+remains active. Separate door-stage experiments explain the movement gap.
+
 The local **interactive model explorer** is available from the desktop review
 **Models → Interactive model map** link, or `/model-explorer` on port 8766.
 Its default **Start here** view is an eight-chapter, plain-English guide covering
