@@ -79,6 +79,11 @@ the same corrected event split. Larger hybrids reduce false warnings but miss
 obstacles in held or relit cases. All six candidates were rejected and v31
 remains active. Separate door-stage experiments explain the movement gap.
 
+The [95% accuracy study](capture_service/ACCURACY_TARGET_V36.md) combines
+door geometry, a relighting-tolerant clearance stack, and a motion check.
+It records the results on visible and unreadable archived frames separately
+and provides a short validation-event recorder for future recordings.
+
 The local **interactive model explorer** is available from the desktop review
 **Models → Interactive model map** link, or `/model-explorer` on port 8766.
 Its default **Start here** view is an eight-chapter, plain-English guide covering

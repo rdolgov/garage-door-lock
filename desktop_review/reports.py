@@ -12,6 +12,7 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
+    'accuracy-target-v36': ('95% accuracy study', 'Historical replay', 'rejected', 'The combined research model scored 104/108 with legacy dark Closed calls and 92/96 on visible doorway images. Its strict score is 92/108 across all held labels. Includes exact clearance, motion and obstacle comparisons.'),
     'reclassified-v35-capacity-comparison': ('Reclassified photos · Small versus Large', 'Capacity study', 'rejected', 'Three fresh GPU-trained MobileNetV3 networks and six hybrid comparisons on 474 saved reviews. The larger models recover more Clear views but add held or relit obstacle misses. No candidate was installed; v31 remains selected.'),
     'time-window-v34-comparison': ('7:46–7:49 PM photos · training comparison', 'Rejected study', 'rejected', 'All five requested-window originals downloaded and hash-verified. Four Clear photos plus three adjacent Clear views used in four new fits; one ambiguous person/jamb view remains Needs review. Held Blocked regressions prevent deployment; v31 remains installed.'),
     'night-v33-comparison': ('Night views · correction trials', 'Rejected study', 'rejected', '25 completed forest/veto fits with retained Small/Large CNN features. Final fitting corrects the five new Clear photos, but conditional held-case checks still regress. No candidate qualified or was installed; v31 remains selected. Image433 was first held and then explicitly consumed by phase2 fitting.'),
