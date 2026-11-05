@@ -341,16 +341,21 @@ the smoke test downloaded one local ZIP to verify export integrity.
 
 ## Detection mode and local training
 
-The current [GPU-trained update](GPU_EXPERIMENTS_V27.md) records the parallel
+The live Pi trial uses a visibility filter followed by a single three-state
+MobileNetV3-Large. It displays **Assumed closed · low contrast** on the
+filter shortcut and uses the network for readable frames. See the
+[detector guide](DETECTOR_GUIDE.md) for the exact runtime, layers, training
+and validation.
+
+The [earlier GPU-trained update](GPU_EXPERIMENTS_V27.md) records the parallel
 experiments, selected stricter lighting veto and verified Pi deployment. The
 earlier [MobileNet hybrid release](MOBILENET_V26.md) documents the CNN backend and
-isolated ONNX Runtime installation. Door position is still evaluated first;
-Closed and unconfirmed door views skip CNN inference. Older recipes below are
-retained for reproducibility.
+isolated ONNX Runtime installation. That design evaluated door position
+first. Older recipes below are retained for reproducibility.
 
 The failed original model was replaced after [further spatial retraining](RETRAINING_V5.md).
-The [current two-model pipeline](DOOR_FIRST.md) evaluates door position first;
-closed or uncertain doors skip clearance entirely. The WebUI shows each stage.
+The [former two-model pipeline](DOOR_FIRST.md) evaluated door position first.
+Closed or uncertain doors skipped clearance entirely.
 The following clear/blocked cues apply to an enabled experimental model. A
 withheld or unusable model cannot produce clearance cues; its reason is shown
 in the dashboard. The [original audit](OBSTACLE_AUDIT.md) is preserved separately.
@@ -362,6 +367,8 @@ persist across restarts. Installing weights alone does not select Detection.
 Manual snapshots remain available in both modes.
 
 - **Door closed:** say “Door closed.” once, then stay quiet; no closing assessment.
+- **Assumed closed · low contrast:** skip inference, mark the assumption in
+  the dashboard and use the Closed sound behavior.
 - **Open, appears clear:** three distinct fresh clear frames are required before
   “Door open and clear.” is spoken, followed by a short original happy motif.
 - **Open, blocked:** say “Door open and blocked.” once, then three warning beeps
@@ -391,8 +398,8 @@ audio is slower than the visual assessment. Detection uses the same local
 Spoken updates do not repeat with each warning group. Speech synthesis failures
 are shown separately and do not prevent warning beeps or the happy chime.
 
-Legacy 16 x 28 model files remain readable for audit compatibility. The live
-bundle contains only the door-position and clear-path models. The replacement
+Legacy 16 x 28 model files remain readable for audit compatibility. The
+previous bundle contained separate door-position and clear-path models. Its
 clearance head uses higher-resolution local grayscale/gradient
 features and a small forest. Independent door position uses normalized grayscale
 and gradients from the upper-left door/sky region, excluding the car and floor,

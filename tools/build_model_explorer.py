@@ -166,10 +166,14 @@ def layer_diagram(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=ROOT/'review/model-explorer')
+    parser.add_argument('--deployment', type=Path, default=ROOT/'data/models/deployment.json',
+                        help='A saved deployment record for the Small context encoder.')
     args = parser.parse_args()
     if PIL.__version__ != '10.2.0':
         raise ValueError('Use PYTHONPATH=data/pi-preprocessing to match Pi preprocessing.')
-    deployment = json.loads((ROOT/'data/models/deployment.json').read_bytes())
+    deployment = json.loads(args.deployment.read_bytes())
+    if deployment.get('operational_trial_verified') is True:
+        parser.error('Pass a saved Small-model deployment record. See capture_service/DETECTOR_GUIDE.md for v40.')
     model_path = ROOT/'data/models'/deployment['model_folder']/'active.json'
     if digest(model_path) != deployment['model_sha256']:
         raise ValueError('Deployment record and model bytes differ.')

@@ -7,6 +7,15 @@ speaker to gather images and run an experimental fixed-view detection model.
 The software collects and exports training images and can switch to local
 detection. It does not operate GPIO or control the garage door.
 
+The Pi currently runs the **v40 advisory trial**. A visibility filter skips
+low-contrast frames and displays **Assumed closed**. Readable frames go to
+one three-state **MobileNetV3-Large** with 3.04 million parameters. The
+calibrated model matched **90/96** readable held photos and missed six
+held obstructions. The [detector guide](capture_service/DETECTOR_GUIDE.md)
+includes the full layer diagram, filter, thresholds, training recipe,
+validation and Pi measurements. The [v40 experiment report](capture_service/CONTRAST_FILTER_V40.md)
+records the model comparisons.
+
 The earlier [MobileNet hybrid update](capture_service/MOBILENET_V26.md) adds a
 fine-tuned MobileNetV3-Small encoder to open-door clearance, alongside detailed
 edge features and an independent edge veto. The door-position head remains
@@ -43,8 +52,8 @@ Both photos read Open/Clear in actual Pi replay; all 413 replay decisions match.
 On the same lighting grid, false warnings fall from 135/549 to 115/549 without
 added obstacle misses. These two photos are fitting examples in one event.
 
-The latest [capacity experiments and morning correction](capture_service/RETRAINING_CAPACITY_V31.md)
-are deployed as v31 after comparing six complete detector variants, including
+The [v31 capacity experiments and morning correction](capture_service/RETRAINING_CAPACITY_V31.md)
+led to the previous Pi deployment after comparing six detector variants, including
 new Small, Large, more deeply fine-tuned Large and higher-resolution Large CNNs.
 The retained CNN with refitted forests and a depth24 veto performed best: both
 07:39 Pacific snapshots read Open/Clear, lighting warnings fall from 133/567 to
@@ -57,52 +66,52 @@ The [recurring morning-warning study](capture_service/LIGHTING_GENERALIZATION_ST
 traces the failures across historical models and completes 39 fits across 13
 feature/learner/augmentation recipes. The door-position head was correct; the
 clearance branch failed on unfamiliar appearances. No candidate improved the
-chronological morning test while preserving obstacle checks, so v31 remains
-installed. The report separates correction fitting from new-event evidence and
+chronological morning test while preserving obstacle checks, so v31 stayed
+installed at the time. The report separates correction fitting from new-event evidence and
 records the whole-event holdout tooling and matched-data coverage gap.
 
 The [night-view correction study and dashboard repair](capture_service/RETRAINING_NIGHT_V33.md)
 adds a native `/simple` status-and-snapshot page and fixes a snapshot/status race.
 Twenty-five new forest fits correct the latest Clear photos but regress on
-reviewed closing-door cases, so no model update was installed; v31 remains
-active. The report preserves the failed comparisons, pending label clarification,
+reviewed closing-door cases, so v31 stayed active at the time. The report
+preserves the failed comparisons, pending label clarification,
 and a separately staged low-light quality repair.
 
 The [7:46–7:49 PM photo follow-up](capture_service/TRAINING_TIME_WINDOW_V34.md)
 downloads every original in that requested interval and includes its four Clear
 views in four new training fits. The resulting prototypes still regress on held
-Blocked cases, so v31 stays installed. Exact coverage and exclusions are recorded.
+Blocked cases, so the study retained v31. Exact coverage and exclusions are recorded.
 
 The [reclassified-photo capacity comparison](capture_service/RECLASSIFIED_CAPACITY_V35.md)
 trains fresh Small, Large and higher resolution Large MobileNetV3 networks on
 the same corrected event split. Larger hybrids reduce false warnings but miss
-obstacles in held or relit cases. All six candidates were rejected and v31
-remains active. Separate door-stage experiments explain the movement gap.
+obstacles in held or relit cases. All six candidates were rejected, and
+the study retained v31. Separate door-stage experiments explain the movement gap.
 
 The [95% accuracy study](capture_service/ACCURACY_TARGET_V36.md) combines
 door geometry, a relighting-tolerant clearance stack, and a motion check.
 It records the results on visible and unreadable archived frames separately
 and provides a short validation-event recorder for future recordings.
 
-The local **interactive model explorer** is available from the desktop review
+The historical **v31 interactive model explorer** is available from the desktop review
 **Models → Interactive model map** link, or `/model-explorer` on port 8766.
 Its default **Start here** view is an eight-chapter, plain-English guide covering
 the two questions, photo preparation, door position, convolution, channels/layers,
 pooling, tree decisions, and training limitations. A sliding-filter illustration,
 quadrant summaries and real early/middle/late feature maps connect the terms to
 examples. The technical diagram and each layer link back to expanded explanations.
-It follows five recorded scenes through the exact currently deployed model: door
+It follows five recorded scenes through the previous v31 model: door
 position, calibrated crops, all 13 MobileNet encoder stages with actual feature
 maps, spatial pooling, fusion/veto tree traces and fresh-frame confirmation.
 Its Decision lab simulates the thresholds without controlling the Pi. The
 downloadable HTML works offline. These development examples explain computation;
 they are not an independent accuracy test.
 
-Regenerate the private snapshot after changing model or template source:
+Regenerate the v31 snapshot with the saved historical deployment record:
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path data/pi-preprocessing).Path
-& data/ml-cuda-env/Scripts/python.exe tools/build_model_explorer.py
+& data/ml-cuda-env/Scripts/python.exe tools/build_model_explorer.py --deployment review/contrast-v40/deployment-before.json
 ```
 
 The builder verifies deployment/checkpoint hashes, Torch/ONNX feature parity and
@@ -115,7 +124,7 @@ higher-resolution local features and newly trained weights for the hatch,
 doorway and floor. It passed replay of the historical 100-obstacle bank, while still
 warning unnecessarily on some shadows and degraded images. It remains an
 experimental fixed-view advisory model, with no physical opener connection.
-The live pipeline checks door position first and runs its separate clear-path
+The former pipeline checked door position first and ran a separate clear-path
 model only for a confirmed open door. See [the two-model design and clear-only
 experiments](capture_service/DOOR_FIRST.md). A model score is not a probability
 of safety. See [retraining results](capture_service/RETRAINING_V5.md) and the
