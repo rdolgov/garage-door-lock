@@ -12,6 +12,7 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
+    'opening-crop-v37-comparison': ('Opening crop comparison', 'Crop and input size study', 'rejected', 'Four fresh CNNs trained and replayed with fixed input crops. Tight 128 × 320 plus its cropped guard reduces relit false warnings and preserves tested obstacle decisions. Held full-detector score is 89/108 versus 90/108 live. Research only.'),
     'accuracy-target-v36': ('95% accuracy study', 'Historical replay', 'rejected', 'The combined research model scored 104/108 with legacy dark Closed calls and 92/96 on visible doorway images. Its strict score is 92/108 across all held labels. Includes exact clearance, motion and obstacle comparisons.'),
     'reclassified-v35-capacity-comparison': ('Reclassified photos · Small versus Large', 'Capacity study', 'rejected', 'Three fresh GPU-trained MobileNetV3 networks and six hybrid comparisons on 474 saved reviews. The larger models recover more Clear views but add held or relit obstacle misses. No candidate was installed; v31 remains selected.'),
     'time-window-v34-comparison': ('7:46–7:49 PM photos · training comparison', 'Rejected study', 'rejected', 'All five requested-window originals downloaded and hash-verified. Four Clear photos plus three adjacent Clear views used in four new fits; one ambiguous person/jamb view remains Needs review. Held Blocked regressions prevent deployment; v31 remains installed.'),
