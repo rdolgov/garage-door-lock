@@ -38,11 +38,16 @@ STD = np.array([.229,.224,.225],dtype=np.float32)
 def crops(image, task):
     """Letterbox every critical region in full; never center-crop obstacles away."""
     config=CONFIG[task]
+    return letterboxed_regions(image, config['rois'], config['size'])
+
+
+def letterboxed_regions(image, rois, size):
     if image.size!=(720,1280):raise ValueError('Camera dimensions differ from MobileNet calibration.')
     result=[]
-    for roi in config['rois']:
-        crop=image.convert('RGB').crop(roi);crop.thumbnail(tuple(config['size']),Image.Resampling.BILINEAR)
-        canvas=Image.new('RGB',tuple(config['size']),tuple(round(float(x)*255) for x in MEAN))
+    rgb = image.convert('RGB')
+    for roi in rois:
+        crop=rgb.crop(roi);crop.thumbnail(tuple(size),Image.Resampling.BILINEAR)
+        canvas=Image.new('RGB',tuple(size),tuple(round(float(x)*255) for x in MEAN))
         canvas.paste(crop,((canvas.width-crop.width)//2,(canvas.height-crop.height)//2))
         result.append(np.asarray(canvas,dtype=np.uint8))
     return np.stack(result)

@@ -12,7 +12,7 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
-    'contrast-v40-comparison': ('Readability filter and dark frames', 'Low-contrast study', 'rejected', 'The calibrated Large matched 90 of 96 readable held labels. Twelve dark photos were scored separately as assumed Closed. The model missed six real obstructions and the shortcut hid one simulated dark obstruction. The live model is unchanged.'),
+    'contrast-v40-comparison': ('Readability filter and dark frames', 'Low-contrast study', 'rejected', 'The calibrated Large matched 90 of 96 readable held labels. Twelve dark photos were scored separately as assumed Closed. The model missed six real obstructions and the shortcut hid one simulated dark obstruction.'),
     'direct-large-v39-comparison': ('Direct Large retrain', 'Three-state model study', 'rejected', 'One MobileNetV3-Large retrained with the latest saved labels and fit-only synthetic examples. Simulation recall improved to 156/158. The direct model scored 83/108 and still misclassified held real obstructions.'),
     'shared-heads-v38-comparison': ('Shared encoder and parallel heads', 'Architecture study', 'rejected', 'Six single-encoder CNNs with separate door and obstruction outputs. Parallel warnings recover some live Unknowns, but the best exact-label variant misclassifies seven held obstructions as Clear or Closed.'),
     'opening-crop-v37-comparison': ('Opening crop comparison', 'Crop and input size study', 'rejected', 'Four fresh CNNs trained and replayed with fixed input crops. Tight 128 × 320 plus its cropped guard reduces relit false warnings and preserves tested obstacle decisions. Held full-detector score is 89/108 versus 90/108 live. Research only.'),
@@ -195,9 +195,13 @@ def _safe_image(root, path):
     except (OSError, ValueError): return None
 
 
+def _verified_deployment(record):
+    return record.get('all_checks_passed') is True or record.get('operational_trial_verified') is True
+
+
 def _deployment(root):
     record = _read(root/'data/models/deployment.json')
-    if record.get('all_checks_passed') is True and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,95}',str(record.get('model_folder',''))):
+    if _verified_deployment(record) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,95}',str(record.get('model_folder',''))):
         return record
     previous = _read(root/'review/obstacle-audit/door-first-live-install-report.json')
     return {'model_folder':'door-first-v6','component_folders':['door-state-v2','spatial-v2'],
@@ -266,10 +270,15 @@ def _detail(root, model_id, *, summary_only=False):
     report = (_read(report_path) if report_path and
               (not summary_only or not artifact.get('model_id') or not artifact.get('trained_at')) else {})
     title, role, status, summary = TITLES.get(model_id, (model_id.replace('-', ' ').title(), 'Training run', 'archived', 'Local training artifact.'))
+    runtime_id = artifact.get('model_id', report.get('model_id', model_id))
     deployment = _deployment(root)
-    if deployment.get('all_checks_passed'):
+    if _verified_deployment(deployment):
         if model_id == deployment.get('model_folder'):
             status = 'selected'
+            if deployment.get('operational_trial_verified') is True:
+                role = 'Active advisory trial'
+                summary += ' Active by manual request. The obstacle accuracy audit failed.'
+                runtime_id = deployment.get('model_id', runtime_id)
         elif model_id in deployment.get('component_folders',[]):
             status = 'selected_component'
         elif model_id == deployment.get('previous_model_folder') or model_id in deployment.get('previous_component_folders',[]):
@@ -278,7 +287,7 @@ def _detail(root, model_id, *, summary_only=False):
             status = 'superseded'
             summary = summary.replace('Selected','Previous')
     detail = {'id':model_id,'title':title,'role':role,'status':status,'summary':summary,
-              'model_id':artifact.get('model_id',report.get('model_id',model_id)),
+              'model_id':runtime_id,
               'trained_at':artifact.get('trained_at',report.get('trained_at'))}
     if summary_only:
         return detail, {}
@@ -433,7 +442,7 @@ def list_models(project_root):
     priority={'selected':0,'selected_component':1,'rejected':4,'failed':5}
     items.sort(key=lambda r:(priority.get(r['status'],2 if r['role']=='Experiment ledger' else 3),r['title']))
     live=_deployment(root)
-    return {'items':items,'active_model_id':live.get('model_folder') if live.get('all_checks_passed') else None,
+    return {'items':items,'active_model_id':live.get('model_folder') if _verified_deployment(live) else None,
             'last_verified_at':live.get('checked_at'),'note':'Local reports. Selected status means last verified deployment, not a live Pi connection.'}
 
 

@@ -40,11 +40,19 @@ and 3%, no photos triggered the Closed default. Low contrast does not
 establish door position.
 
 The calibrated model warned on 67 of 158 previously used simulated
-obstructions, compared with 158 for the installed model. In the ordered
+obstructions, compared with 158 for the previous model. In the ordered
 closing replay it retained Clear on five closing frames, compared with zero
-for the installed model. Neither the model nor the Closed default qualified
-for deployment.
+for the previous model. The obstacle accuracy audit failed.
+
+The user requested an advisory Pi trial of the calibrated model and the
+contrast default. The Pi matched all 108 frozen desktop decisions. Median
+processing took 1.01 seconds on readable frames and 41 ms on skipped frames.
+The running detector reported fresh frames, and both dashboard views showed
+**Assumed closed · low contrast** for the current view. That state has no
+model confidence or clearance result. The operational receipt and failed
+accuracy audit are recorded separately. The previous model and service
+release are available for rollback.
 
 The desktop Models page lists **Readability filter and dark frames**.
-Local fit, plans, ONNX predictions and replay are in
-`review/contrast-v40/`; the Pi still runs the selected model.
+Local fit, plans, ONNX predictions, replay and deployment receipt are in
+`review/contrast-v40/`.

@@ -213,6 +213,9 @@ class Handler(BaseHTTPRequestHandler):
             'open_clear': ('Door open · Clear', 'The current camera assessment accepts this clear view.'),
             'open_blocked': ('Door open · Blocked / unconfirmed', 'Clearance is not confirmed. Check the camera view.'),
         }.get(state, ('Assessment unavailable', 'Waiting for a fresh detection result.'))
+        if state == 'closed' and detection.get('pipeline_stage') == 'low_contrast_assumed_closed':
+            title = 'Assumed closed · low contrast'
+            description = 'The view is too low in contrast. The model was skipped.'
         if state not in ('closed', 'open_clear', 'open_blocked'):
             state = 'unknown'
         if not status:

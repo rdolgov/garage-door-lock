@@ -265,16 +265,22 @@
     const stale = !state.ready || data.camera?.connected !== true ||
       !finite(detector?.frame_age_seconds) || detector.frame_age_seconds < 0 || detector.frame_age_seconds > 3;
     const doorModel = detector?.model?.door_model || {};
+    const jointScene = detector?.model?.pipeline === "visibility_then_joint_scene";
+    const assumedClosed = detecting && !stale && detector?.state === "closed" &&
+      detector.pipeline_stage === "low_contrast_assumed_closed";
     const doorThreshold = doorModel.thresholds?.min_confidence ?? .9;
     const doorFresh = detecting && !stale && doorModel.available === true &&
       detector.door_view_match === true && finite(detector.door_confidence) &&
       finite(doorThreshold) && doorThreshold >= .5 && doorThreshold <= 1 && detector.door_confidence >= doorThreshold;
     $("door-position-state").textContent = !state.ready ? "Door position unavailable" : !detector ?
       "Door position not configured" : !detecting ? "Not currently checking door position" :
+      assumedClosed ? "Assumed closed · low contrast" : jointScene ?
+      (stale || detector.door_state === "unknown" ? "Door position uncertain" : detector.door_state === "closed" ? "Door closed" : "Door open") :
       doorModel.available !== true ? "Door-position model unavailable" : doorFresh && detector.door_state === "closed" ?
       "Door closed" : doorFresh && detector.door_state === "open" ? "Door open" : "Door position uncertain";
     $("door-position-description").textContent = !detecting && state.ready ?
       "Inactive in Collection mode. Door position does not confirm obstacle clearance." :
+      jointScene ? "Contrast is checked before the three-state model runs." :
       "Door position is separate from obstacle clearance. No permission to close is implied.";
     const known = detector?.state === "closed" ||
       (detector?.state === "open_clear" && detector.can_close === true) ||
@@ -284,7 +290,8 @@
     const assessmentNote = typeof detector?.assessment_note === "string" ? detector.assessment_note : "";
     const assessmentError = typeof detector?.error === "string" ? detector.error : "";
     const states = {
-      closed:["—", "Door closed", "Door closed is announced once. No closing assessment is needed."],
+      closed: assumedClosed ? ["—", "Assumed closed · low contrast", "The view is too low in contrast. The model was skipped."] :
+        ["—", "Door closed", "Door closed is announced once. No closing assessment is needed."],
       open_clear:["✓", "Open · appears clear", "The model recognizes the clear view. A spoken update and happy chime play once."],
       open_blocked:["!", "Open · blocked", "The model sees a possible obstruction. A spoken update plays once; warning beeps repeat while blocked."],
       unknown:["?", "Unable to assess", "Door status is unknown. Do not close the door. Spoken warning once; no tones or repeats."],

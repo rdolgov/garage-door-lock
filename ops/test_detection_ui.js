@@ -45,6 +45,20 @@ test("stale, missing model or inconsistent clear results cannot display clear",a
   assert.equal(page.element("detection-error").textContent,"Install a model");
 });
 
+test("a contrast assumption is distinct from a fresh model-confirmed Closed", async () => {
+  const page = app();
+  const model = {available: true, pipeline: "visibility_then_joint_scene"};
+  await page.show(status("closed", {model, door_state: "closed",
+    pipeline_stage: "low_contrast_assumed_closed", confidence: null}));
+  assert.equal(page.element("detection-state").textContent, "Assumed closed · low contrast");
+  assert.match(page.element("detection-description").textContent, /model was skipped/);
+  await page.show(status("closed", {model, door_state: "closed",
+    pipeline_stage: "low_contrast_assumed_closed", frame_age_seconds: 4}));
+  assert.equal(page.element("detection-state").textContent, "Unable to assess");
+  await page.show(status("closed", {model, door_state: "closed", pipeline_stage: "joint_scene"}));
+  assert.equal(page.element("detection-state").textContent, "Door closed");
+});
+
 test("unfamiliar obstruction stays red without implying a calibrated safety score",async()=>{
   const page=app();
   const note="Possible obstruction; this view differs from training. Check the live view.";
