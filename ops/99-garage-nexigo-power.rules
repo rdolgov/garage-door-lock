@@ -1,0 +1,2 @@
+# Keep this garage webcam awake across capture-service restarts.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1d6c", ATTR{idProduct}=="0103", ATTR{serial}=="2021030103", ATTR{power/control}="on"

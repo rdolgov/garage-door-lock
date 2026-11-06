@@ -280,6 +280,22 @@ reconnect; a graceful Pi reboot recovered it. That reboot also loaded the
 already-installed `6.8.0-1065-raspi` kernel, so the effect of each change was
 not isolated. Check that the preview is live before starting a collection session.
 
+On November 5, 2026, a capture-service restart coincided with a `dwc2` USB
+controller halt warning. The NexiGo stayed enumerated but supplied no frames for
+about three hours, through service retries, a device reset and a USB
+deauthorization cycle. A Pi reboot restored video. Another service restart
+logged the same warning and recovered, so the warning alone does not identify
+the cause. Neither boot journal recorded an undervoltage warning, and the
+firmware reported `0x0` after recovery.
+
+The Pi's [NexiGo udev rule](../ops/99-garage-nexigo-power.rules) keeps this
+webcam awake across service restarts and USB reconnections. Install it in
+`/etc/udev/rules.d/`, check it with `udevadm verify` and reload the udev rules.
+The rule applies to the listed USB identity on the next device add event.
+The live setting was also applied without restarting capture and verified by
+reading the webcam's `power/control` value (`on`). USB autosuspend is a
+possible contributor. Its role in the original failure remains unconfirmed.
+
 ## Data and service
 
 - Service: `garage-capture.service`, enabled at boot.
