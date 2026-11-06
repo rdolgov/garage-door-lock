@@ -19,8 +19,8 @@ The ONNX export retained the same score thresholds.
 | Simulated blocked cases warned | 67/158 | 86/158 |
 | Clear decisions during the recorded closure | 5 | 5 |
 
-The first photo's Clear score rose from about 0.94764 to 0.99999981, crossing
-the 0.9999 threshold. The second photo already passed that threshold in v40.
+The second photo's Clear score rose from about 0.94764 to 0.99999981, crossing
+the 0.9999 threshold. The first photo already passed that threshold in v40.
 Both photos were used for training, so the correction measures fit on this
 event. The lower held score and added obstruction errors prevented deployment.
 The previous model remained on the Pi.
