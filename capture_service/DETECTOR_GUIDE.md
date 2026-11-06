@@ -337,6 +337,8 @@ The [dusk snapshot retrain](RETRAINING_DUSK_V41.md) used two later Clear photos
 and records why that candidate stayed on the desktop.
 The [rear-lights-on follow-up](RETRAINING_REAR_LIGHTS_V42.md) adds a third
 Clear photo to the same event and compares it against the live model.
+The [controlled sweep](RETRAINING_CONTROLLED_V43.md) compares seeds, depth,
+resolution, head size and a scoped update to v40.
 
 ## Where to inspect or reproduce it
 

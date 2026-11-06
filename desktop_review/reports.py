@@ -12,6 +12,7 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
+    'v43-controlled-retraining-sweep': ('Controlled retraining sweep', 'Ten-fit study', 'rejected', 'The scoped v40 update corrected the dusk photo and preserved every held, held-lighting, and simulated decision. Existing obstacle misses remain.'),
     'v42-rear-lights-retrain': ('Rear-lights-on dusk retrain', 'Three-state retrain', 'rejected', 'The newest lights-on photo was added to the dusk fitting event. The retrain called all three photos Clear and scored 86/96 on the same held photos, with more obstruction errors than v40.'),
     'v41-recent-clear-retrain': ('Two dusk Clear snapshots', 'Three-state retrain', 'rejected', 'Both new fitting photos match Open/Clear. The retrain dropped from 90 to 85 correct on the same 96 readable held photos, with four more missed obstructions.'),
     'contrast-v40-comparison': ('Readability filter and dark frames', 'Low-contrast study', 'rejected', 'The calibrated Large matched 90 of 96 readable held labels. Twelve dark photos were scored separately as assumed Closed. The model missed six real obstructions and the shortcut hid one simulated dark obstruction.'),
