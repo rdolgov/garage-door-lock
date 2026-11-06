@@ -216,6 +216,9 @@ class Handler(BaseHTTPRequestHandler):
         if state == 'closed' and detection.get('pipeline_stage') == 'low_contrast_assumed_closed':
             title = 'Assumed closed · low contrast'
             description = 'The view is too low in contrast. The model was skipped.'
+        if fresh and state == 'unknown' and detection.get('decision_basis') == 'door_motion':
+            title = 'Door motion detected'
+            description = 'Waiting for the view to settle.'
         if state not in ('closed', 'open_clear', 'open_blocked'):
             state = 'unknown'
         if not status:

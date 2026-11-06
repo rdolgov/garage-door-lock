@@ -9,6 +9,7 @@ import threading
 import time
 
 from classifier import LinearSceneClassifier, INPUT
+from door_motion import DoorMotion
 
 LOG = logging.getLogger(__name__)
 MAX_FRAME_AGE = 3.0
@@ -28,6 +29,7 @@ class DetectionManager:
         self._lock = threading.RLock()
         self._stop = threading.Event()
         self._thread = None
+        self._motion_thread = None
         self._mode = 'collect'
         self._audio_enabled = True
         self._resume_collection = False
@@ -45,6 +47,7 @@ class DetectionManager:
         self._clear_count = 0
         self._generation = 0
         self._model = None
+        self._motion = None
         self._model_signature = None
         self._model_error = 'No trained model is installed.'
         self._next_model_check = 0
@@ -100,11 +103,15 @@ class DetectionManager:
             if self._thread is None:
                 self._thread = threading.Thread(target=self._run, name='scene-detector', daemon=True)
                 self._thread.start()
+                self._motion_thread = threading.Thread(target=self._watch_motion, name='door-motion', daemon=True)
+                self._motion_thread.start()
 
     def close(self):
         self._stop.set()
         if self._thread is not None:
             self._thread.join(timeout=10)
+        if self._motion_thread is not None:
+            self._motion_thread.join(timeout=3)
         if self.cues is not None:
             self.cues.close()
 
@@ -121,6 +128,38 @@ class DetectionManager:
             self._clearance_score = self._clearance_threshold = self._clearance_score_kind = None
         if self.cues is not None:
             self.cues.set_state('unknown')
+
+    def _motion_unknown_locked(self):
+        self._unknown_locked('Door motion detected. Waiting for the view to settle.', preserve_prediction=True)
+        self._door_view_match = False
+        self._decision_basis = 'door_motion'
+
+    def _update_motion(self, motion, generation, jpeg, timestamp):
+        with self._lock:
+            if motion.last_observed is not None and timestamp <= motion.last_observed:
+                return
+        features = motion.features(jpeg)
+        with self._lock:
+            if generation != self._generation or self._mode != 'detect':
+                return
+            if motion.observe(timestamp, features) and self._state in ('open_clear', 'closed'):
+                self._motion_unknown_locked()
+
+    def _watch_motion(self):
+        while not self._stop.wait(.25):
+            try:
+                with self._lock:
+                    if self._mode != 'detect' or self._motion is None:
+                        continue
+                    motion, generation = self._motion, self._generation
+                camera = self.camera.status()
+                if not camera.get('connected') or camera.get('rotation_degrees') != INPUT['rotation_degrees']:
+                    continue
+                jpeg, timestamp = self.camera.latest()
+                if jpeg and isinstance(timestamp, (int, float)) and -.5 <= self._clock() - timestamp <= MAX_FRAME_AGE:
+                    self._update_motion(motion, generation, jpeg, timestamp)
+            except Exception:
+                LOG.exception('Door motion observation failed')
 
     def set_mode(self, mode, *, return_status=True):
         # Persistence and collector mutation still perform their own synchronous
@@ -161,6 +200,8 @@ class DetectionManager:
                 self._resume_collection = resume_collection
             self._mode = mode
             self._generation += 1
+            if self._motion is not None:
+                self._motion.reset_history()
             self._last_processed = self._frame_timestamp = None
             self._confidence = self._reference_rms = self._inference_ms = None
             self._probabilities = {}
@@ -207,6 +248,8 @@ class DetectionManager:
     def invalidate(self, message='Camera settings changed; checking the calibrated view.'):
         with self._lock:
             self._generation += 1
+            if self._motion is not None:
+                self._motion.reset_history()
             self._unknown_locked(message if self._mode == 'detect' else None)
 
     def _reload_model(self, force=False):
@@ -232,6 +275,8 @@ class DetectionManager:
             error = str(exc)[:300] or 'Model could not be loaded.'
         with self._lock:
             self._model, self._model_error = model, error
+            motion = getattr(model, 'motion_guard', None)
+            self._motion = DoorMotion(motion['threshold']) if motion is not None else None
             self._model_signature = signature
             self._generation += 1
             self._last_processed = None
@@ -242,7 +287,7 @@ class DetectionManager:
         with self._lock:
             if self._mode != 'detect':
                 return
-            model, generation = self._model, self._generation
+            model, motion, generation = self._model, self._motion, self._generation
         if model is None:
             with self._lock:
                 self._unknown_locked(self._model_error)
@@ -268,6 +313,8 @@ class DetectionManager:
             if timestamp == self._last_processed:
                 return
         started = time.monotonic()
+        if motion is not None:
+            self._update_motion(motion, generation, jpeg, timestamp)
         prediction = model.predict(jpeg, rotation_degrees=after)
         elapsed = (time.monotonic() - started) * 1000
         with self._lock:
@@ -364,7 +411,11 @@ class DetectionManager:
                     self._assessment_note = ('Possible obstruction; this view differs from training. '
                                              'Check the live view.')
                 self._decision_basis = 'conservative_obstruction'
-            if state == 'open_clear':
+            motion_blocks_result = motion is not None and (motion.moving or (
+                motion.last_movement is not None and timestamp <= motion.last_movement))
+            if motion_blocks_result and state in ('open_clear', 'closed'):
+                self._motion_unknown_locked()
+            elif state == 'open_clear':
                 self._clear_count += 1
                 if self._clear_count < CLEAR_SAMPLES:
                     self._state = 'unknown'
@@ -432,6 +483,8 @@ class DetectionManager:
                     'door_state': self._door_state, 'door_confidence': self._door_confidence,
                     'door_view_match': self._door_view_match,
                     'pipeline_stage': self._pipeline_stage, 'clearance_evaluated': self._clearance_evaluated,
+                    'door_motion': None if self._motion is None else
+                    {'active': self._motion.moving, 'score': self._motion.score},
                     'clearance_assessment': self._clearance_assessment,
                     'clearance_score': self._clearance_score, 'clearance_threshold': self._clearance_threshold,
                     'clearance_score_kind': self._clearance_score_kind,

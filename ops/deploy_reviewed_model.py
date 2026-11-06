@@ -102,6 +102,11 @@ def assessment_healthy(status):
         return False
     if detection.get('error') is None:
         return True
+    if (detection.get('state') == 'unknown' and detection.get('can_close') is None
+            and detection.get('decision_basis') == 'door_motion'
+            and detection.get('error') == 'Door motion detected. Waiting for the view to settle.'
+            and model.get('motion_guard') is not None):
+        return True
     return (detection.get('state') == 'unknown'
             and detection.get('can_close') is None
             and detection.get('door_state') == 'unknown'

@@ -1,7 +1,8 @@
 # Garage detector: runtime, model, training and validation
 
-The Pi runs **v40**, a visibility filter followed by one three-class
-MobileNetV3-Large. This is the calibrated model that got **90 of 96 readable
+The [scoped v43 advisory candidate](SCOPED_MOTION_V43.md) adds a clearance
+correction and motion check to **v40**, a visibility filter followed by one
+three-class MobileNetV3-Large. v40 is the calibrated model that got **90 of 96 readable
 held photos right (93.75%)**. It drives the camera dashboard and advisory sound
 cues. It has no connection to the garage door opener. This guide describes
 the build identified by `garage-joint-large-20261105T064808Z-f726f0877910`
@@ -339,6 +340,8 @@ The [rear-lights-on follow-up](RETRAINING_REAR_LIGHTS_V42.md) adds a third
 Clear photo to the same event and compares it against the live model.
 The [controlled sweep](RETRAINING_CONTROLLED_V43.md) compares seeds, depth,
 resolution, head size and a scoped update to v40.
+The [scoped update and motion guard](SCOPED_MOTION_V43.md) describes the
+follow-up Pi release, which retains the v40 encoder and visibility filter.
 
 ## Where to inspect or reproduce it
 

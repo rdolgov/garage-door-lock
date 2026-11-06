@@ -7,7 +7,8 @@ speaker to gather images and run an experimental fixed-view detection model.
 The software collects and exports training images and can switch to local
 detection. It does not operate GPIO or control the garage door.
 
-The Pi currently runs the **v40 advisory trial**. A visibility filter skips
+The [scoped v43 advisory trial](capture_service/SCOPED_MOTION_V43.md) builds
+on v40 and has been verified in Pi replay. A visibility filter skips
 low-contrast frames and displays **Assumed closed**. Readable frames go to
 one three-state **MobileNetV3-Large** with 3.04 million parameters. The
 calibrated model matched **90/96** readable held photos and missed six

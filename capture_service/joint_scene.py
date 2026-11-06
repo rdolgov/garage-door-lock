@@ -17,6 +17,15 @@ FEATURE_SCHEMA = 'mobilenetv3large-portrait-scene-v1'
 ROIS = ((0, 0, 720, 1280), (0, 0, 400, 1200), (190, 350, 590, 1280))
 SIZE = (192, 320)
 ASSUMED_CLOSED = 'low_contrast_assumed_closed'
+MOTION_THRESHOLD = 0.19152832108539555
+
+
+def scene_probabilities(logits):
+    logits = np.asarray(logits, dtype=np.float64)
+    if logits.shape != (1, len(CLASSES)) or not np.isfinite(logits).all():
+        raise ValueError('Invalid three-state MobileNet output.')
+    exp = np.exp(logits[0] - logits.max())
+    return exp / exp.sum()
 
 
 def frame_reason(image):
@@ -75,17 +84,27 @@ class JointSceneClassifier:
             session = ort.InferenceSession(raw, options, providers=['CPUExecutionProvider'])
         except Exception as exc:
             raise ValueError('Could not load the three-state MobileNet graph.') from exc
+        shift = payload.get('clearance_minimum_log_odds_shift')
+        if shift is not None and (type(shift) not in (int, float) or not 0 < shift <= 50):
+            raise ValueError('Invalid clearance adjustment threshold.')
+        motion = payload.get('motion_guard')
+        if motion is not None and motion != {'feature': 'existing_door_feature_rms', 'threshold': MOTION_THRESHOLD}:
+            raise ValueError('Unsupported door motion calibration.')
+        output_names = ['logits'] if shift is None else ['logits', 'baseline_logits']
         inputs, outputs = session.get_inputs(), session.get_outputs()
         if (len(inputs) != 1 or inputs[0].name != 'images'
                 or inputs[0].shape != [len(ROIS), 3, SIZE[1], SIZE[0]]
-                or len(outputs) != 1 or outputs[0].name != 'logits'
-                or outputs[0].shape != [1, len(CLASSES)]):
+                or [out.name for out in outputs] != output_names
+                or any(out.shape != [1, len(CLASSES)] for out in outputs)):
             raise ValueError('Unexpected three-state MobileNet graph interface.')
         result = cls()
         result.session = session
         result.gates = dict(gates)
         result.identity = identity
         result.digest = digest
+        result.output_names = output_names
+        result.minimum_shift = shift
+        result.motion_guard = motion
         return result
 
     def metadata(self):
@@ -93,7 +112,8 @@ class JointSceneClassifier:
                 'feature_schema': FEATURE_SCHEMA, 'input': dict(INPUT), 'classes': list(CLASSES),
                 'pipeline': 'visibility_then_joint_scene', 'low_contrast_policy': 'assumed_closed',
                 'thresholds': dict(self.gates), 'onnx_sha256': self.digest,
-                'clearance_enabled': self.clearance_enabled}
+                'clearance_enabled': self.clearance_enabled,
+                'clearance_minimum_log_odds_shift': self.minimum_shift, 'motion_guard': self.motion_guard}
 
     def predict(self, jpeg, *, rotation_degrees):
         result = dict(state='unknown', confidence=None, probabilities={}, reference_rms=None,
@@ -112,11 +132,9 @@ class JointSceneClassifier:
                     return {**result, 'rejection_reason': reason}
                 pixels = letterboxed_regions(image, ROIS, SIZE).astype(np.float32) / 255
             values = np.ascontiguousarray(((pixels - MEAN) / STD).transpose(0, 3, 1, 2))
-            logits = np.asarray(self.session.run(['logits'], {'images': values})[0], dtype=np.float64)
-            if logits.shape != (1, len(CLASSES)) or not np.isfinite(logits).all():
-                raise ValueError('Invalid three-state MobileNet output.')
-            exp = np.exp(logits[0] - logits.max())
-            closed, clear, blocked = (exp / exp.sum()).tolist()
+            outputs = self.session.run(self.output_names, {'images': values})
+            closed, clear, blocked = scene_probabilities(outputs[-1]).tolist()
+            adjusted = False
             if closed >= self.gates['closed']:
                 state, door_state, confidence = 'closed', 'closed', closed
             elif 1 - closed < self.gates['open']:
@@ -125,9 +143,17 @@ class JointSceneClassifier:
                 state, door_state, confidence = 'open_clear', 'open', clear
             else:
                 state, door_state, confidence = 'open_blocked', 'open', blocked
+                if self.minimum_shift is not None:
+                    corrected = scene_probabilities(outputs[0]).tolist()
+                    before = math.log(max(clear, 1e-300)) - math.log(max(blocked, 1e-300))
+                    after = math.log(max(corrected[1], 1e-300)) - math.log(max(corrected[2], 1e-300))
+                    if (corrected[0] < self.gates['closed'] and 1 - corrected[0] >= self.gates['open']
+                            and corrected[1] >= self.gates['clear'] and after - before >= self.minimum_shift):
+                        closed, clear, blocked = corrected
+                        state, confidence, adjusted = 'open_clear', clear, True
             return {**result, 'state': state, 'door_state': door_state, 'confidence': confidence,
                     'door_view_match': door_state != 'unknown', 'view_match': state != 'unknown',
-                    'pipeline_stage': 'joint_scene',
+                    'pipeline_stage': 'joint_scene', 'clearance_adjusted': adjusted,
                     'probabilities': dict(zip(CLASSES, (closed, clear, blocked))),
                     'clearance_evaluated': door_state == 'open'}
         except (ValueError, OSError, RuntimeError, Image.DecompressionBombError) as exc:

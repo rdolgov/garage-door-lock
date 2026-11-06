@@ -8,6 +8,8 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+import numpy as np
+
 from detection import DetectionManager
 
 
@@ -116,6 +118,45 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual(self.detector.status()['operation_mode'], 'collect')
         self.assertTrue(self.manager.running)
         self.assertFalse(self.cues.active)
+
+    def test_motion_withdraws_clear_before_inference_and_requires_reconfirmation(self):
+        self.model.motion_guard = {'threshold': .19}
+        self.detector._reload_model(force=True)
+        self.detector.set_mode('detect')
+        with patch('detection.DoorMotion.features', return_value=np.zeros(425)) as features:
+            self.fresh()
+            self.fresh()
+            self.assertTrue(self.fresh()['can_close'])
+            features.return_value = np.ones(425)
+            self.model.callback = lambda: self.assertIsNone(self.detector.status()['can_close'])
+            moving = self.fresh()
+            self.model.callback = None
+            self.assertEqual(moving['decision_basis'], 'door_motion')
+            self.assertTrue(moving['door_motion']['active'])
+            self.assertEqual(self.cues.states[-1], 'unknown')
+            for _ in range(5):
+                self.assertIsNone(self.fresh()['can_close'])
+            self.assertTrue(self.fresh()['can_close'])
+
+    def test_motion_seen_during_inference_blocks_older_clear_result(self):
+        self.model.motion_guard = {'threshold': .19}
+        self.detector._reload_model(force=True)
+        self.detector.set_mode('detect')
+        with patch('detection.DoorMotion.features', return_value=np.zeros(425)) as features:
+            self.fresh()
+            self.fresh()
+            self.assertTrue(self.fresh()['can_close'])
+
+            def next_camera_frame():
+                features.return_value = np.ones(425)
+                self.now += .25
+                self.detector._update_motion(self.detector._motion, self.detector._generation, b'new', self.now)
+                self.assertIsNone(self.detector.status()['can_close'])
+
+            self.model.callback = next_camera_frame
+            status = self.fresh()
+            self.assertIsNone(status['can_close'])
+            self.assertEqual(status['decision_basis'], 'door_motion')
 
     def test_three_distinct_clear_frames_required_and_repeat_does_not_count(self):
         self.detector.set_mode('detect')
