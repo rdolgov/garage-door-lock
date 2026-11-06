@@ -16,11 +16,16 @@
     const parsed = new Date(value);
     return Number.isNaN(parsed.getTime()) ? String(value) : new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(parsed);
   };
+  const pacificBuildTime = new Intl.DateTimeFormat("en-US", {
+    timeZone:"America/Los_Angeles", timeZoneName:"short", hourCycle:"h23",
+    year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit"
+  });
   function modelBuildName(value) {
     if (typeof value!=="string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return null;
     const parsed = new Date(value.replace(/(\.\d{3})\d+(?=Z|[+-])/, "$1"));
     if (Number.isNaN(parsed.getTime())) return null;
-    return parsed.toISOString().slice(0,19).replace(/[T:]/g,"-")+" UTC";
+    const parts = Object.fromEntries(pacificBuildTime.formatToParts(parsed).map(({type,value}) => [type,value]));
+    return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second} ${parts.timeZoneName}`;
   }
   function imageQuery(filters, offset=0, limit=36) {
     const query = new URLSearchParams({limit:String(limit),offset:String(offset)});

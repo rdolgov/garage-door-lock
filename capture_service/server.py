@@ -18,6 +18,7 @@ import threading
 import time
 from urllib.parse import parse_qs, unquote, urlsplit
 from zipfile import ZipFile, ZIP_STORED
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from camera import CameraStream
 from collector import CaptureManager, utc
@@ -36,15 +37,15 @@ HEALTH_GIF = bytes.fromhex('47494638396101000100800000000000ffffff21f90401000000
 
 
 def model_display_name(trained_at):
-    """Use the bundle's build time as a stable UTC name."""
+    """Format the bundle's build time in Pacific time."""
     if not isinstance(trained_at, str):
         return None
     stamp = trained_at[:-1] + '+00:00' if trained_at.endswith('Z') else trained_at
     try:
         built_at = datetime.fromisoformat(stamp)
         if built_at.tzinfo is not None:
-            return built_at.astimezone(timezone.utc).strftime('%Y-%m-%d-%H-%M-%S UTC')
-    except (ValueError, OverflowError):
+            return built_at.astimezone(ZoneInfo('America/Los_Angeles')).strftime('%Y-%m-%d %H:%M:%S %Z')
+    except (ValueError, OverflowError, ZoneInfoNotFoundError):
         pass
     return None
 

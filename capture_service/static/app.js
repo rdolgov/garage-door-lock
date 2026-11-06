@@ -30,6 +30,18 @@
   if (!clientId) clientId=`web_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,14)}`;
   const dateTime = new Intl.DateTimeFormat(undefined, {month:"short", day:"numeric", hour:"numeric", minute:"2-digit", second:"2-digit"});
   const timeOnly = new Intl.DateTimeFormat(undefined, {hour:"numeric", minute:"2-digit", second:"2-digit"});
+  const pacificBuildTime = new Intl.DateTimeFormat("en-US", {
+    timeZone:"America/Los_Angeles", timeZoneName:"short", hourCycle:"h23",
+    year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit"
+  });
+
+  function modelBuildName(value) {
+    if (typeof value!=="string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return null;
+    const parsed = new Date(value.replace(/(\.\d{3})\d+(?=Z|[+-])/, "$1"));
+    if (Number.isNaN(parsed.getTime())) return null;
+    const parts = Object.fromEntries(pacificBuildTime.formatToParts(parsed).map(({type,value}) => [type,value]));
+    return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second} ${parts.timeZoneName}`;
+  }
 
   function age(since) { return since ? Math.min(31536000000,Math.max(0,Date.now()-since)) : null; }
   function persistDiagnostics() {
@@ -329,7 +341,7 @@
       age + (finite(detector?.inference_ms) ? ` · ${Math.round(detector.inference_ms)} ms inference` : "");
     const model = detector?.model || {};
     $("detection-model").textContent = model.available ?
-      `Model: ${model.display_name || model.model_id || "installed prototype"}` :
+      `Model: ${modelBuildName(model.trained_at) || model.display_name || model.model_id || "installed prototype"}` :
       detector ? "No usable model installed. Detection will show unknown until a model is ready." : "Waiting for detection software.";
     $("detection-model").title = model.available ? "Model scores are not calibrated probabilities of safety." : "";
     const error = detector?.error || model.error;

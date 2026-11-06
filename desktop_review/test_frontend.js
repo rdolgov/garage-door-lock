@@ -181,11 +181,11 @@ test("actual dashboard boot uses local APIs and renders library and model eviden
   const walk=node=>[node,...node.children.flatMap(walk)];
   assert.ok(walk(page.element("model-grid")).some(node=>node.textContent==="Last verified artifact"));
   assert.ok(walk(card).some(node=>node.textContent==="Local candidate"));
-  assert.ok(walk(card).some(node=>node.textContent==="Model name 2026-11-04-16-04-53 UTC"));
+  assert.ok(walk(card).some(node=>node.textContent==="Model name 2026-11-04 08:04:53 PST"));
   const legacyCard=page.element("model-grid").children[1];
   assert.ok(walk(legacyCard).some(node=>node.textContent==="Trained "+helpers.date("2026-11-01")));
   const details=walk(page.element("model-detail"));
-  assert.ok(details.some(node=>node.textContent==="2026-11-04-16-04-53 UTC"));
+  assert.ok(details.some(node=>node.textContent==="2026-11-04 08:04:53 PST"));
   assert.ok(details.some(node=>node.textContent==="exact-candidate-id"));
   const componentButton=walk(page.element("model-detail")).find(node=>node.textContent==="Open door-position report →");
   assert.ok(componentButton);await componentButton.fire("click");await flush();

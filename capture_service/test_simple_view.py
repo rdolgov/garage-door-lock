@@ -90,16 +90,18 @@ class SimpleViewTests(unittest.TestCase):
         self.assertTrue(self.manager.resolve_frame(item['filename']).is_file())
         self.assertFalse(self.manager.status()['capture']['running'])
 
-    def test_model_name_uses_utc_build_time_and_keeps_the_api_identifier(self):
+    def test_model_name_uses_pacific_build_time_and_keeps_the_api_identifier(self):
         original_status = self.detector.status()
         model = {**original_status['model'], 'trained_at': '2026-11-04T08:04:53.991924-08:00'}
         self.detector.status = lambda: {**original_status, 'model': model}
         _, _, payload = self.request('/api/status')
         result = json.loads(payload)['detection']['model']
-        self.assertEqual(result['display_name'], '2026-11-04-16-04-53 UTC')
+        self.assertEqual(result['display_name'], '2026-11-04 08:04:53 PST')
         self.assertEqual(result['model_id'], model['model_id'])
-        self.assertIn('Model: 2026-11-04-16-04-53 UTC', self.request('/simple')[2])
+        self.assertIn('Model: 2026-11-04 08:04:53 PST', self.request('/simple')[2])
         self.assertNotIn('display_name', model)
+        model['trained_at'] = '2026-07-01T06:04:53Z'
+        self.assertIn('Model: 2026-06-30 23:04:53 PDT', self.request('/simple')[2])
 
     def test_form_retains_csrf_origin_and_exact_payload_boundaries(self):
         for token, extra in (('wrong', {}), (None, {'Origin': 'http://foreign.invalid'}),

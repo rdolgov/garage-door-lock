@@ -30,8 +30,8 @@ test("four door states have distinct text and closed is announced once",async()=
   assert.match(page.element("detection-model").textContent,/test-prototype/);
   assert.match(page.element("detection-timing").textContent,/26 ms inference/);
   await page.show(status("closed", {model:{available:true,model_id:"test-prototype",
-    display_name:"2026-11-04-16-04-53 UTC"}}));
-  assert.equal(page.element("detection-model").textContent,"Model: 2026-11-04-16-04-53 UTC");
+    trained_at:"2026-11-05T06:48:08.314529Z",display_name:"2026-11-05-06-48-08 UTC"}}));
+  assert.equal(page.element("detection-model").textContent,"Model: 2026-11-04 22:48:08 PST");
 });
 
 test("stale, missing model or inconsistent clear results cannot display clear",async()=>{
