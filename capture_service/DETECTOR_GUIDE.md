@@ -333,6 +333,8 @@ The other checks expose important failure modes:
   operational checks and accuracy results are recorded separately.
 
 For the full paired comparison, see [the v40 experiment report](CONTRAST_FILTER_V40.md).
+The [dusk snapshot retrain](RETRAINING_DUSK_V41.md) used two later Clear photos
+and records why that candidate stayed on the desktop.
 
 ## Where to inspect or reproduce it
 
