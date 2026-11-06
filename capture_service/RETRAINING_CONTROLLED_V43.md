@@ -67,9 +67,11 @@ v40 remain. In a separate replay, the existing research motion check
 removed all five Clear decisions during the recorded closure and retained
 all 14 steady Clear readings. This uses one previously examined sequence.
 
-The candidate stayed on the desktop. The obstacle release checks still
-require improvements beyond preserving v40's existing misses, and the
-combined policy needs Pi timing verification. The review dashboard lists
+The candidate stayed on the desktop at the end of this sweep. The scoped
+variant later passed Pi runtime verification and was installed as a
+[user-requested advisory trial](SCOPED_MOTION_V43.md). The obstacle release
+checks still require improvements beyond preserving v40's existing misses.
+The review dashboard lists
 **Controlled retraining sweep**. The frozen plan, individual fits, 14
 threshold policies, exact scoped replay and execution logs are in
 `review/retrain-v43/`.

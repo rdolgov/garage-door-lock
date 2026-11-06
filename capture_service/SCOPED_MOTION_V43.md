@@ -35,5 +35,10 @@ for v40.
 
 The model still inherits the six v40 obstruction misses on readable held
 photos. The first activation restored the previous release after the USB
-camera stopped producing frames on service restart. The evaluation and
-rollout receipts are stored locally under `review/deploy-v43/`.
+camera stopped producing frames on service restart. The Pi reboot restored
+the feed, and the second activation passed the operational checks with
+fresh live predictions, a running motion worker, and the existing settings,
+audio and stored photos intact. The live trial is
+`garage-scoped-motion-20261106T024304Z-2b56923f7182`. The dashboard displays
+its training time as **2026-11-05 18:08:14 PST**. The evaluation and rollout
+receipts are stored locally under `review/deploy-v43/`.
