@@ -55,5 +55,10 @@ It preserved decisions on the 108 historical held photos, 190 consumed
 simulations, held lighting variants and both closing replays. It matched v43 on
 18 photos from seven separate events and matched desktop output on five
 isolated Pi checks. The separate events did not contain another reproduced
-rear-light failure. The candidate stays staged for review, and v43 remains
-active. The existing obstacle misses remain unresolved.
+rear-light failure. At the user's request, the narrow candidate became the
+active advisory trial after a paired replay of 16 cases on the Pi matched
+the desktop and showed similar median inference times. The Pi hot-loaded the
+model without restarting the service. Fresh camera and motion samples,
+settings and stored images passed the preservation checks. The existing
+obstacle misses remain unresolved. The previous v43 bundle is retained for
+rollback.
