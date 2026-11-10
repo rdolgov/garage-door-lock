@@ -3,7 +3,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const PAGE_SIZE = 24;
-  const CLIENT_BUILD="20261105-native-v5";
+  const CLIENT_BUILD="20261110-independent-preview";
   const pageId=`page_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,12)}`;
   const state = {status:null, ready:false, busy:false, dirty:false, settingsLoaded:false,
     statusPromise:null, statusTimer:null, statusRefreshQueued:false, statusGeneration:0,
@@ -367,6 +367,9 @@
     $("preview-stage").style.setProperty("--preview-width-vh", `${68*ratio}dvh`);
     $("preview-stage").closest(".workspace-grid").classList.toggle("portrait-layout", h > w);
   }
+  function previewIsFresh() {
+    return state.previewLoaded && age(state.lastPreviewAt) < 6000;
+  }
   function renderStatus(data) {
     state.status = data; state.ready = true;
     const camera = data.camera || {}, capture = data.capture || {}, storage = data.storage || {};
@@ -386,7 +389,7 @@
     if (!connected) {
       $("preview-message").textContent = camera.error || "The camera is unavailable. Check its USB connection.";
       $("preview-placeholder").hidden = false;
-    } else if (state.previewLoaded && age(state.lastPreviewAt) < 6000) $("preview-placeholder").hidden = true;
+    } else if (previewIsFresh()) $("preview-placeholder").hidden = true;
     $("image-count").textContent = Number(capture.total_images || 0).toLocaleString();
     $("last-saved").textContent = capture.last_saved_at ? date(capture.last_saved_at, true) : "No images yet";
     $("last-saved").title = date(capture.last_saved_at);
@@ -425,8 +428,10 @@
     $("run-state-text").textContent=kind === "render" ? "Dashboard display error" : kind === "status" ? "Status unavailable" : "Refreshing dashboard";
     $("connection-status").classList.remove("connected");
     $("connection-status").lastChild.textContent=kind === "paused" ? "Updates paused" : kind === "status" ? "Pi reachable · status unavailable" : "Waiting for a fresh response…";
-    $("preview-placeholder").hidden=false;
-    $("preview-message").textContent=kind === "paused" ? "Live updates are paused while this page is hidden." : "Waiting for a fresh dashboard response. The last camera image is not current.";
+    if (kind === "paused" || kind === "offline" || !previewIsFresh()) {
+      $("preview-placeholder").hidden=false;
+      $("preview-message").textContent=kind === "paused" ? "Live updates are paused while this page is hidden." : "Waiting for a fresh camera preview.";
+    }
     try { renderDetection(state.status || {}); } catch { $("detection-state").textContent="Assessment unavailable"; }
     updateControls();
   }
@@ -495,8 +500,7 @@
         if (["fetch","body"].includes(error.requestDetails?.stage) && ["AbortError","TypeError"].includes(error.requestDetails?.name)) state.transportFailureSince ||= Date.now();
         else state.transportFailureSince=0;
         recordEvent("request_failed",error.requestDetails);
-        const previewFresh=age(state.lastPreviewAt) !== null && age(state.lastPreviewAt) < 6000;
-        markUnavailable(previewFresh ? "Dashboard status is unavailable; the camera preview was still updating. Retrying…" : error.message);
+        markUnavailable(previewIsFresh() ? "Dashboard status is unavailable; the camera preview is still updating. Retrying…" : error.message);
         void checkHealth(state.issueGeneration);
         return;
       }
@@ -541,7 +545,7 @@
     // Visibility, pageshow and online often arrive together; send one fresh GET.
     state.recoveryTimer=setTimeout(()=>{
       state.recoveryTimer=null;
-      if (!document.hidden) void refreshStatus(true);
+      if (!document.hidden) { void refreshStatus(true);void refreshPreview(); }
     },0);
   }
   async function action(path, payload, success, settingsChanged=false) {
@@ -558,7 +562,7 @@
   }
 
   async function refreshPreview() {
-    if (state.previewBusy || document.hidden || !state.ready) return;
+    if (state.previewBusy || document.hidden || navigator.onLine === false) return;
     state.previewBusy = true;
     const controller = new AbortController();
     const attempt={controller}, serial=++requestSerial, startedAt=Date.now();
@@ -589,14 +593,14 @@
         if (controller.signal.aborted) cancel();
         else loaded.src=`/preview-small.jpg?t=${Date.now()}`;
       }));
-      if (state.previewAttempt !== attempt || document.hidden || !state.ready) return;
+      if (state.previewAttempt !== attempt || document.hidden) return;
       setPreviewAspect(loaded.naturalWidth, loaded.naturalHeight);
       $("preview-image").replaceWith(loaded);loaded.hidden=false;
       state.previewLoaded = true;
       promoted=true;
       state.lastPreviewAt=Date.now();
       $("preview-time").textContent = `Updated ${timeOnly.format(new Date())}`;
-      if (state.status?.camera?.connected !== false) $("preview-placeholder").hidden = true;
+      $("preview-placeholder").hidden = true;
     } catch (error) {
       if (controller.signal.aborted) {
         error=new Error(budget.timedOut ? "Camera preview exceeded its 4.5 second deadline" : "Camera preview cancelled after a browser connection change");
@@ -606,10 +610,10 @@
         recordEvent("request_failed",{request:"/preview-small.jpg",stage:"render",status:null,duration_ms:Date.now()-startedAt,name:error.name,message:error.message});return;
       }
       if (state.previewAttempt !== attempt || document.hidden) return;
-      if (state.status?.camera?.connected !== false) recordEvent("request_failed",{request:"/preview-small.jpg",stage:"render",status:null,duration_ms:Date.now()-startedAt,name:error.name,message:error.message});
+      if (!state.ready || state.status?.camera?.connected !== false) recordEvent("request_failed",{request:"/preview-small.jpg",stage:"render",status:null,duration_ms:Date.now()-startedAt,name:error.name,message:error.message});
       if (!state.previewLoaded) {
         $("preview-placeholder").hidden = false;
-        $("preview-message").textContent = state.status?.camera?.error || "Waiting for the camera preview…";
+        $("preview-message").textContent = (state.ready && state.status?.camera?.error) || "Waiting for the camera preview…";
       }
     } finally {
       loaded.onload=loaded.onerror=null;
@@ -788,11 +792,13 @@
   window.addEventListener("unhandledrejection",event => recordEvent("runtime_error",{stage:"render",name:event.reason?.name || "UnhandledRejection",message:event.reason?.message || "Unhandled dashboard promise rejection"}));
   syncModeFields();
   refreshStatus();
+  refreshPreview();
   setInterval(refreshPreview,2000);
   setInterval(() => { if (!document.hidden) loadGallery(); },5000);
   setInterval(()=>{
     void checkNativeConnection();
-    if (!document.hidden && state.ready && state.previewLoaded && age(state.lastPreviewAt) > 6000) {
+    if (!document.hidden && navigator.onLine !== false && state.previewLoaded && !previewIsFresh() &&
+        (state.ready ? state.status?.camera?.connected !== false : true)) {
       $("preview-placeholder").hidden=false;
       $("preview-message").textContent="Camera preview is stale. Door status is updated separately; waiting for a fresh image.";
     }

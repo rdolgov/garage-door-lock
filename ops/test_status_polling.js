@@ -95,12 +95,21 @@ test("diagnostics are bounded small batches without CSRF tokens in event payload
   assert.ok(!JSON.stringify(upload.payload).includes("test-token"));assert.ok(!JSON.stringify(upload.payload).includes("csrf_token"));assert.equal(page.posts.length,0);
 });
 
-test("preview uses small route and pauses while dashboard status is recovering",async()=>{
-  const page=app({health:false});await page.show(fixture());await page.advance(3000);
-  assert.ok(page.imageRequests.some(item=>item.url.startsWith("/preview-small.jpg?t=")));assert.ok(!page.fetches.some(item=>item.url.startsWith("/preview")));
+test("preview loads and expires independently while dashboard status is unavailable",async()=>{
+  const page=app({health:false});await flush();
+  const first=page.element("preview-image").src;
+  assert.ok(first.startsWith("/preview-small.jpg?t="));
+  assert.ok(!page.fetches.some(item=>item.url.startsWith("/preview")));
+  assert.equal(page.element("preview-placeholder").hidden,true);
   page.pendingStatus.reject(new TypeError("Status failed"));await flush();
-  const before=page.imageRequests.length;await page.advance(2000);
-  assert.equal(page.imageRequests.length,before);
+  await page.advance(2000);
+  assert.notEqual(page.element("preview-image").src,first);
+  assert.equal(page.element("preview-placeholder").hidden,true);
+  assert.equal(page.element("detection-state").textContent,"Assessment unavailable");
+  assert.equal(page.element("start-button").disabled,true);
+  page.setImageLoad("error");await page.advance(7000);
+  assert.equal(page.element("preview-placeholder").hidden,false);
+  assert.match(page.element("preview-message").textContent,/preview is stale/);
 });
 
 test("native image load updates the preview even when decode would never settle",async()=>{
@@ -210,7 +219,7 @@ test("persistent instant JSON failures reload once only when native HTTP still s
   const events=JSON.parse(page.storage.get('garage-camera-client-events-v1')).events;
   assert.ok(events.some(e=>e.name==='NativeHealthAlive'&&e.transport==='image'));
   assert.ok(events.some(e=>e.event==='auto_reload'));
-  assert.ok(events.every(e=>e.client_build==='20261105-native-v5'&&e.page_id));
+  assert.ok(events.every(e=>e.client_build==='20261110-independent-preview'&&e.page_id));
   await page.advance(65000);assert.equal(page.reloadCount,1,'no rapid reload loop');
 });
 

@@ -141,3 +141,18 @@ GET refreshes did not save it again. This commissioning frame remains
 unreviewed and outside the current frozen training set. The opt-in door-quality
 runtime was staged in the same restart; v31's model configuration remains
 unchanged, so that new quality option is not enabled by the runtime update.
+
+## November 10 preview independence
+
+The full dashboard used to suspend native JPEG requests when `/api/status`
+failed or went stale, even if the JPEG endpoint still worked. The preview now
+loads and retries independently of status. It still expires after six seconds
+without a new image, pauses when the browser is offline or hidden, and cancels
+obsolete loads on reconnect. Door assessments and controls still require fresh
+status. The browser regression test covers a working preview with an unavailable
+status API and expiration when image delivery subsequently stops.
+
+The camera and both preview routes responded during the incident investigation.
+No matching camera disconnect or failing-client request was captured in the
+available Pi logs, so the dashboard dependency is a reproduced failure mode
+whose connection to the original client outage remains unconfirmed.
