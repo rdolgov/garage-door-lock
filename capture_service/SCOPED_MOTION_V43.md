@@ -42,3 +42,18 @@ audio and stored photos intact. The live trial is
 `garage-scoped-motion-20261106T024304Z-2b56923f7182`. The dashboard displays
 its training time as **2026-11-05 18:08:14 PST**. The evaluation and rollout
 receipts are stored locally under `review/deploy-v43/`.
+
+## November 10 rear-light follow-up
+
+Three local corrections were fitted from one reviewed event where bright rear
+lamps drove an unobstructed view below v43's Clear cutoff. Each variant keeps
+the encoder, motion guard and global thresholds. The correction uses distance
+from the fitted event in the existing feature space, and applies only when the
+original model already strongly favors Clear. The narrow candidate corrected
+the problem still and removed the flip in an illustrative replay of the event.
+It preserved decisions on the 108 historical held photos, 190 consumed
+simulations, held lighting variants and both closing replays. It matched v43 on
+18 photos from seven separate events and matched desktop output on five
+isolated Pi checks. The separate events did not contain another reproduced
+rear-light failure. The candidate stays staged for review, and v43 remains
+active. The existing obstacle misses remain unresolved.
