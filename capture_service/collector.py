@@ -1,4 +1,4 @@
-"""Bounded, append-only image collection with motion sampling and SQLite metadata."""
+"""Bounded image collection with motion sampling and SQLite metadata."""
 from datetime import datetime, timezone
 from collections import deque
 from io import BytesIO
@@ -11,6 +11,7 @@ import re
 import secrets
 import shutil
 import sqlite3
+import stat
 import threading
 import time
 
@@ -27,6 +28,9 @@ BOUNDS = {'interval_seconds': (1, 3600), 'motion_threshold': (.001, 1),
           'max_storage_gb': (.1, 20)}
 SAFE_FILENAME = re.compile(r'^\d{8}T\d{6}_\d{6}Z_[a-f0-9]{8}\.jpg$')
 MIN_FREE_BYTES = 512*1024*1024
+SNAPSHOT_RETENTION_SECONDS = 7*24*60*60
+SNAPSHOT_PRUNE_INTERVAL = 60*60
+SNAPSHOT_PRUNE_BATCH = 100
 
 
 def utc(epoch=None):
@@ -69,6 +73,8 @@ class CaptureManager:
         self._events = deque(maxlen=64)
         self._event_sequence = 0
         self._stop_event = threading.Event()
+        self._retention_marker = self.data_dir/'snapshot-retention.enabled'
+        self._next_snapshot_prune = 0.0
         self._db = sqlite3.connect(self.data_dir/'capture.sqlite3', check_same_thread=False, timeout=10)
         self._db.row_factory = sqlite3.Row
         self._db.executescript('''
@@ -85,6 +91,7 @@ class CaptureManager:
                 width INTEGER NOT NULL, height INTEGER NOT NULL,
                 session_id TEXT NOT NULL REFERENCES sessions(id));
             CREATE INDEX IF NOT EXISTS frames_session_id ON frames(session_id, id);
+            CREATE TABLE IF NOT EXISTS expired_snapshots (filename TEXT PRIMARY KEY);
         ''')
         if 'rotation_degrees' not in {row['name'] for row in self._db.execute('PRAGMA table_info(frames)')}:
             self._db.execute('ALTER TABLE frames ADD COLUMN rotation_degrees INTEGER NOT NULL DEFAULT 0')
@@ -310,14 +317,74 @@ class CaptureManager:
             os.replace(temporary, path)
             # Commit the directory entry before the database references it.
             # O_DIRECTORY is Linux-only; synthetic Windows tests skip this step.
-            if hasattr(os, 'O_DIRECTORY'):
-                directory_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-                try:
-                    os.fsync(directory_fd)
-                finally:
-                    os.close(directory_fd)
+            self._sync_directory(path.parent)
         finally:
             temporary.unlink(missing_ok=True)
+
+    @staticmethod
+    def _sync_directory(directory):
+        if hasattr(os, 'O_DIRECTORY'):
+            directory_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
+
+    def _prune_expired_snapshots(self, cutoff):
+        with self._lock:
+            for directory in (self.images_dir, self.thumbs_dir):
+                if directory.resolve() != directory or not directory.is_dir():
+                    raise OSError(f'Unexpected archive directory: {directory}')
+            pending = self._db.execute('SELECT filename FROM expired_snapshots').fetchall()
+            rows = self._db.execute('''SELECT id, filename FROM frames
+                WHERE reason='manual' AND julianday(captured_at)<julianday(?)
+                ORDER BY id LIMIT ?''', (cutoff, SNAPSHOT_PRUNE_BATCH)).fetchall() if not pending else []
+            if any(not SAFE_FILENAME.fullmatch(row['filename']) for row in rows):
+                raise ValueError('Unexpected expired snapshot filename')
+            if rows:
+                # Remove gallery entries and record pending file deletions atomically.
+                # A restart resumes pending deletions before discarding their names.
+                pending = [(row['filename'],) for row in rows]
+                with self._db:
+                    self._db.executemany('INSERT INTO expired_snapshots VALUES(?)', pending)
+                    self._db.executemany('DELETE FROM frames WHERE id=?',
+                                         [(row['id'],) for row in rows])
+                self._total_images -= len(rows)
+                last = self._db.execute('SELECT captured_at FROM frames ORDER BY id DESC LIMIT 1').fetchone()
+                self._last_saved_at = last['captured_at'] if last else None
+            if pending:
+                for directory in (self.images_dir, self.thumbs_dir):
+                    for (filename,) in pending:
+                        if not SAFE_FILENAME.fullmatch(filename):
+                            raise ValueError('Unexpected pending snapshot filename')
+                        path = directory/filename
+                        try:
+                            info = path.lstat()
+                        except FileNotFoundError:
+                            continue
+                        if not stat.S_ISREG(info.st_mode):
+                            raise OSError(f'Unexpected snapshot file type: {path}')
+                        path.unlink()
+                        self._used_bytes -= info.st_size
+                    self._sync_directory(directory)
+                with self._db:
+                    self._db.executemany('DELETE FROM expired_snapshots WHERE filename=?', pending)
+                LOG.info('Expired %d saved snapshots', len(pending))
+            return len(rows) == SNAPSHOT_PRUNE_BATCH or bool(pending and not rows)
+
+    def _maintain_snapshot_retention(self):
+        now = time.monotonic()
+        if now < self._next_snapshot_prune:
+            return
+        self._next_snapshot_prune = now+SNAPSHOT_PRUNE_INTERVAL
+        try:
+            if not self._retention_marker.is_file():
+                self._next_snapshot_prune = now+5
+                return
+            if self._prune_expired_snapshots(utc(time.time()-SNAPSHOT_RETENTION_SECONDS)):
+                self._next_snapshot_prune = now+1
+        except (OSError, ValueError, sqlite3.Error):
+            LOG.exception('Saved snapshot cleanup failed; will retry')
 
     def _save(self, jpeg, captured_at, reason, motion_score, session_id):
         with Image.open(BytesIO(jpeg)) as image:
@@ -361,6 +428,7 @@ class CaptureManager:
 
     def _run(self):
         while not self._stop_event.wait(.1):
+            self._maintain_snapshot_retention()
             with self._lock:
                 if not self._running:
                     continue

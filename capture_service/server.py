@@ -8,6 +8,7 @@ import ipaddress
 import json
 import logging
 import math
+import os
 from pathlib import Path
 import re
 import secrets
@@ -185,7 +186,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _file(self, path, content_type):
         with path.open('rb') as stream:
-            self._headers(200, content_type, path.stat().st_size)
+            self._headers(200, content_type, os.fstat(stream.fileno()).st_size)
             if self.command != 'HEAD':
                 shutil.copyfileobj(stream, self.wfile, 64*1024)
 
@@ -396,7 +397,10 @@ class Handler(BaseHTTPRequestHandler):
                 if image is None:
                     self._json({'error': 'Image not found.'}, 404)
                 else:
-                    self._file(image, 'image/jpeg')
+                    try:
+                        self._file(image, 'image/jpeg')
+                    except FileNotFoundError:
+                        self._json({'error': 'Image not found.'}, 404)
             elif path == '/api/export.zip':
                 self._export(self._session(query))
             else:
@@ -529,14 +533,21 @@ class Handler(BaseHTTPRequestHandler):
                     'Captured JPEG images and manifest.jsonl. Times are UTC.\n'
                     'reason is motion, background, interval, baseline or manual.\n'
                     'Motion scores are scene change measurements, not obstruction labels.\n')
-                with bundle.open('manifest.jsonl', 'w', force_zip64=True) as manifest:
-                    for row in rows:
-                        manifest.write((json.dumps(row)+'\n').encode())
+                exported = []
                 for row in rows:
                     image = self.server.manager.resolve_frame(row['filename'])
                     if image is None:
-                        raise FileNotFoundError('An exported capture is missing')
-                    bundle.write(image, 'images/'+row['filename'])
+                        continue
+                    try:
+                        stream = image.open('rb')
+                    except FileNotFoundError:
+                        continue
+                    with stream, bundle.open('images/'+row['filename'], 'w', force_zip64=True) as entry:
+                        shutil.copyfileobj(stream, entry, 64*1024)
+                    exported.append(row)
+                with bundle.open('manifest.jsonl', 'w', force_zip64=True) as manifest:
+                    for row in exported:
+                        manifest.write((json.dumps(row)+'\n').encode())
         except (BrokenPipeError, ConnectionResetError, TimeoutError):
             pass
         finally:

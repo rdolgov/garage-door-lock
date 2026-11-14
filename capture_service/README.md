@@ -137,7 +137,7 @@ trigger this sampler. The existing hourly sampler remains enabled separately.
 
 The timer starts after reboot and needs no browser or desktop session. It uses
 the existing snapshot API and storage guards (2 GiB configured cap and 512 MiB
-disk reserve), never deletes originals, and leaves the detector, audio and
+disk reserve) and leaves the detector, audio and
 operating mode untouched. Photos appear in the Pi gallery and are copied by
 the normal desktop archive sync. Capture/API failures have a one-minute retry
 cooldown; the latest outcome/error is in
@@ -162,6 +162,21 @@ Inspect it with `systemctl status garage-open-door-snapshot.timer` and
 `journalctl -u garage-open-door-snapshot.service -n 5`. The normal Collection
 Start/Stop buttons and the separate hourly timer keep their existing behavior.
 
+### Saved snapshot retention
+
+On the Pi, the capture service checks for snapshots older than seven days at
+startup and once an hour. This covers **Save Snapshot**, hourly snapshots, and
+automatic Open-door snapshots. Expiration removes the gallery entry, original,
+and thumbnail. It applies in both Detection and Collection modes, including
+while collection is paused. Frames recorded by a Collection session's motion
+or interval sampling and originals already copied to the desktop stay available.
+Sync wanted snapshots to the desktop within seven days of capture.
+
+Retention is enabled by `snapshot-retention.enabled` in the service data
+directory (`/var/lib/garage-capture` on the Pi). To pause future cleanup,
+remove that marker. To resume it, recreate the marker with `touch`. No service
+restart is needed. An interrupted file deletion is retried at the next check.
+
 ### Manual collection settings
 
 - Native camera capture at **1280 x 720**; preview publication/scene analysis up
@@ -175,7 +190,7 @@ Start/Stop buttons and the separate hourly timer keep their existing behavior.
 - Storage setting defaults to **2 GiB** (2,147,483,648 bytes, approximately
   2.1 decimal GB), counting original images and thumbnails. The UI control is
   labeled GB. Collection pauses at that cap or before disk free space drops
-  below **512 MiB**. Existing images are never automatically deleted.
+  below **512 MiB**. The cap pauses collection without deleting recordings.
 
 The WebUI and capture service start automatically with the Pi. Settings and
 capture state persist: leaving collection running resumes it after a service

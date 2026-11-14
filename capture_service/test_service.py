@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -19,7 +20,7 @@ from zipfile import ZipFile
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from collector import CaptureManager, utc
+from collector import CaptureManager, SNAPSHOT_RETENTION_SECONDS, utc
 from server import CaptureServer, MAX_BODY
 
 
@@ -118,6 +119,56 @@ class CaptureHTTPTests(unittest.TestCase):
     def tearDown(self):
         self._stop_server()
         self.directory.cleanup()
+
+    def test_snapshot_retention_preserves_boundary_and_recordings(self):
+        cutoff = int(time.time())-SNAPSHOT_RETENTION_SECONDS
+        jpeg, _ = self.camera.latest()
+        with self.manager._lock:
+            session = self.manager._new_session()
+            expired = self.manager._save(jpeg, cutoff-1, 'manual', None, session)
+            boundary = self.manager._save(jpeg, cutoff, 'manual', None, session)
+            recording = self.manager._save(jpeg, cutoff-2, 'motion', None, session)
+            recent = self.manager._save(jpeg, cutoff+1, 'manual', None, session)
+        self.assertFalse(self.manager.status()['capture']['running'])
+        self.manager._prune_expired_snapshots(utc(cutoff))
+        items = self.manager.list_frames()['items']
+        self.assertEqual([r['id'] for r in items], [recent['id'], recording['id'], boundary['id']])
+        self.assertIsNone(self.manager.resolve_frame(expired['filename']))
+        for directory in (self.manager.images_dir, self.manager.thumbs_dir):
+            self.assertFalse((directory/expired['filename']).exists())
+            self.assertEqual(len(list(directory.iterdir())), 3)
+        status = self.manager.status()
+        self.assertEqual(status['capture']['total_images'], 3)
+        self.assertEqual(status['capture']['last_saved_at'], recent['captured_at'])
+        self.assertEqual(status['storage']['used_bytes'], sum(
+            p.stat().st_size for d in (self.manager.images_dir, self.manager.thumbs_dir) for p in d.iterdir()))
+
+    def test_snapshot_retention_resumes_pending_file_deletions_after_restart(self):
+        cutoff = int(time.time())-SNAPSHOT_RETENTION_SECONDS
+        jpeg, _ = self.camera.latest()
+        with self.manager._lock:
+            expired = self.manager._save(jpeg, cutoff-1, 'manual', None, self.manager._new_session())
+        thumbnail = self.manager.thumbs_dir/expired['filename']
+        unlink = Path.unlink
+
+        def fail_thumbnail(path, *args, **kwargs):
+            if path == thumbnail:
+                raise PermissionError('Temporary failure')
+            return unlink(path, *args, **kwargs)
+
+        with patch.object(Path, 'unlink', fail_thumbnail), self.assertRaises(PermissionError):
+            self.manager._prune_expired_snapshots(utc(cutoff))
+        self.assertEqual(self.manager.list_frames()['total'], 0)
+        self.assertTrue(thumbnail.is_file())
+        self._stop_server()
+        self.manager._retention_marker.touch()
+        self._start_server()
+        deadline = time.monotonic()+3
+        while self.manager.status()['storage']['used_bytes'] and time.monotonic() < deadline:
+            time.sleep(.05)
+        self.assertFalse(thumbnail.exists())
+        self.assertEqual(self.manager.status()['storage']['used_bytes'], 0)
+        self.assertFalse(self.manager._prune_expired_snapshots(utc(cutoff)))
 
     def request(self, path, method='GET', payload=None, *, token=True, headers=None, raw=None):
         request_headers = dict(headers or {})

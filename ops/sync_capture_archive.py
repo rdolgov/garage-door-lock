@@ -67,7 +67,8 @@ def main():
 import hashlib,json,re,sqlite3
 from pathlib import Path
 db=sqlite3.connect('file:/var/lib/garage-capture/capture.sqlite3?mode=ro',uri=True,timeout=5);db.row_factory=sqlite3.Row
-maximum=db.execute('SELECT COALESCE(MAX(id),0) FROM frames').fetchone()[0]
+# Retention can remove even the latest retained row, but the sequence keeps its ID.
+maximum=db.execute("SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='frames'),0)").fetchone()[0]
 if maximum<SINCE:raise ValueError('Pi archive IDs are behind the sync watermark; reconcile a restored/replaced database.')
 rows=[dict(r) for r in db.execute('SELECT * FROM frames WHERE id>? ORDER BY id',(SINCE,))];db.close()
 for r in rows:
@@ -103,7 +104,8 @@ print(json.dumps(out))
                 deduplicated+=1;continue
             target=batch/'images'/name;target.parent.mkdir(parents=True,exist_ok=True)
             temporary=target.with_suffix('.jpg.part')
-            remote.sftp.get('/var/lib/garage-capture/images/'+name,str(temporary))
+            remote.sftp.get('/var/lib/garage-capture/images/'+name,str(temporary),
+                            max_concurrent_prefetch_requests=8)
             if hashlib.sha256(temporary.read_bytes()).hexdigest()!=digest:raise ValueError('Image transfer checksum mismatch: '+name)
             os.replace(temporary,target)
             copied.append(dict(row,path=str(target),source_pi_frame_id=row['id'],
