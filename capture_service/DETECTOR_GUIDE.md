@@ -1,13 +1,19 @@
 # Garage detector: runtime, model, training and validation
 
-The Pi runs the [scoped v43 advisory trial](SCOPED_MOTION_V43.md), which adds
-a clearance correction and motion check to **v40**, a visibility filter
-followed by one three-class MobileNetV3-Large. Both matched **90 of 96
-readable held photos (93.75%)**. The detector drives the camera dashboard
+The Pi runs the [November 14 advisory correction](CLEAR_CORRECTION_20261114.md),
+with a fitted Clear-scene residual, the [raised-hatch veto](HATCH_OBSTACLE_VETO.md),
+earlier rear-light corrections and the [v43 motion check](SCOPED_MOTION_V43.md).
+The same selected weights now execute in FP32 LiteRT 2.1.2; no quantization or
+decision-threshold change was used. It builds on **v40**, a visibility filter
+followed by one three-class MobileNetV3-Large. The underlying v40 and v43 builds
+matched **90 of 96 readable held photos (93.75%)** in their recorded comparison.
+Six historical obstruction misses remain in the current model. The detector drives the camera dashboard
 and advisory sound cues. It has no connection to the garage door opener.
 This guide describes the underlying v40 build,
 `garage-joint-large-20261105T064808Z-f726f0877910` (November 4, 2026 at
-10:48 PM Pacific), and links to the changes in v43.
+10:48 PM Pacific), and links to subsequent corrections. The November 14 report
+records the exact current identity, feature residual, full paired conversion
+tests, rejected full-network retrains, runtime changes and rollout receipts.
 
 ## From a camera frame to a door status
 
@@ -53,8 +59,9 @@ flowchart TD
    fresh Clear predictions. While it is collecting those predictions the
    published result is Unknown. Closed, Blocked or Unknown resets the
    Clear counter. Closed and Blocked publish immediately once the frame
-   passes its applicable checks. The worker pauses 0.5 seconds between
-   iterations, in addition to processing time.
+   passes its applicable checks. The worker targets a half-second iteration,
+   counting processing time toward it. If processing already exceeds that time,
+   it pauses 50 ms. The three-second freshness limit is unchanged.
 
 The full dashboard and the server-rendered `/simple` view both label the
 contrast assumption separately. In `/api/status`, that branch has

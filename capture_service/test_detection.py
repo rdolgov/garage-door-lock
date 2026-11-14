@@ -4,13 +4,42 @@ import tempfile
 import threading
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import numpy as np
 
 from detection import DetectionManager
+
+
+class DetectionCadenceTests(unittest.TestCase):
+    def test_slow_inference_does_not_add_half_second_of_result_age(self):
+        detector = object.__new__(DetectionManager)
+        clock = [0.]
+        detector._stop = Mock()
+        detector._stop.is_set.side_effect = [False, True]
+        def observe():
+            clock[0] += 1.4
+        detector._observe_once = observe
+        with patch('detection.time.monotonic', side_effect=lambda: clock[0]):
+            detector._run()
+        detector._stop.wait.assert_called_once_with(.05)
+        # A prior 1.4-second result stays within the existing three-second
+        # cutoff until the next result, including the bounded idle wait.
+        self.assertLess(2*1.4+detector._stop.wait.call_args.args[0], 3.)
+
+    def test_fast_observation_keeps_a_bounded_polling_interval(self):
+        detector = object.__new__(DetectionManager)
+        clock = [0.]
+        detector._stop = Mock()
+        detector._stop.is_set.side_effect = [False, True]
+        def observe():
+            clock[0] += .1
+        detector._observe_once = observe
+        with patch('detection.time.monotonic', side_effect=lambda: clock[0]):
+            detector._run()
+        detector._stop.wait.assert_called_once_with(.4)
 
 
 class FakeCamera:

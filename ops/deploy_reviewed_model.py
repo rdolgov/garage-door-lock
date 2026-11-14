@@ -116,6 +116,36 @@ def assessment_healthy(status):
             and detection.get('error') == 'Door position could not be confirmed.')
 
 
+def wait_model_ready(read_status, model_id, *, timeout=45., clock=time.monotonic, pause=time.sleep):
+    """Wait for completed fresh assessments after hot reload and Clear confirmation."""
+    deadline = clock()+timeout
+    samples = {}
+    while clock() < deadline:
+        try:
+            status = read_status()
+            detection = status['detection']
+            metadata = detection.get('model', {})
+            if (detection.get('operation_mode') == 'collect' and status['camera']['connected']
+                    and metadata.get('model_id') == model_id and metadata.get('available') is True
+                    and metadata.get('error') is None):
+                return [{'operation_mode': 'collect', 'inference_expected': False, 'model_id': model_id}]
+            age = detection.get('frame_age_seconds')
+            frame = detection.get('frame_timestamp')
+            if (status['camera']['connected'] and detection.get('model', {}).get('model_id') == model_id
+                    and type(age) in (int, float) and 0 <= age <= 3 and frame
+                    and assessment_healthy(status)):
+                samples[frame] = {'frame_timestamp': frame, 'frame_age_seconds': age,
+                                  'state': detection['state'], 'error': detection.get('error')}
+                if len(samples) >= 3:
+                    return list(samples.values())
+            else:
+                samples.clear()
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+            samples.clear()
+        pause(.5)
+    raise RuntimeError('The installed model did not produce three consecutive fresh, healthy assessments.')
+
+
 def preservation_checks(before, after, expected_sha):
     status = after['status']; original = before['status']
     detection = status['detection']; audio = detection.get('audio', {})
@@ -289,7 +319,7 @@ def main():
             # Combined door/clearance audits now include the consumed banks as
             # well as current originals. Retain all three fresh observations per
             # case; allow the larger strict replay to finish on the Pi 3.
-            remote.run(replay_arguments,timeout=1800)
+            remote.run(['nice','-n','10',*replay_arguments],timeout=1800)
         except RuntimeError as exc:
             replay_error = exc
         replay_file = evidence/'pi-replay.json'
@@ -307,14 +337,8 @@ def main():
         report['installation'] = json.loads(remote.run(['/usr/bin/python3',str(job/'install_scene_model.py'),str(job/'candidate.json'),digest]))
         report['installed'] = True
         observations = []
-        deadline = time.monotonic()+40
-        while time.monotonic() < deadline:
-            status = remote.python(STATUS,timeout=15)
-            if status['detection'].get('model',{}).get('model_id') == model['model_id']:
-                break
-            time.sleep(1)
-        else:
-            raise RuntimeError('Running detector did not hot-reload the candidate within40seconds.')
+        report['ready_assessments'] = wait_model_ready(
+            lambda: remote.python(STATUS,timeout=12), model['model_id'])
         for _ in range(5):
             status = remote.python(STATUS,timeout=15)
             observations.append({'camera_connected':status['camera']['connected'], 'frame_at':status['camera']['last_frame_at'],

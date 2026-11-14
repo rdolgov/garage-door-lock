@@ -12,6 +12,7 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
+    'clear-correction-20261114': ('Morning Clear correction · November 14', 'Scoped Clear fit', 'candidate', 'Five recipes compared. The selected residual corrects eight current Clear originals and 110/112 lighting derivatives while retaining previous tested decisions and the raised-hatch veto. See deployment receipt and inherited obstacle misses.'),
     'v43-scoped-motion-pi': ('Scoped dusk correction and door motion', 'Advisory Pi trial', 'archived', 'Preserves v40 held decisions, corrects the dusk fitting photo, and withdraws Clear when the motion check detects door movement.'),
     'v43-controlled-retraining-sweep': ('Controlled retraining sweep', 'Ten-fit study', 'rejected', 'The scoped v40 update corrected the dusk photo and preserved every held, held-lighting, and simulated decision. Existing obstacle misses remain.'),
     'v42-rear-lights-retrain': ('Rear-lights-on dusk retrain', 'Three-state retrain', 'rejected', 'The newest lights-on photo was added to the dusk fitting event. The retrain called all three photos Clear and scored 86/96 on the same held photos, with more obstruction errors than v40.'),

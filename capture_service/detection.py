@@ -436,13 +436,15 @@ class DetectionManager:
 
     def _run(self):
         while not self._stop.is_set():
+            started = time.monotonic()
             try:
                 self._observe_once()
             except Exception:
                 LOG.exception('Scene detection failed')
                 with self._lock:
                     self._unknown_locked('Detection failed; check the service log.')
-            self._stop.wait(.5)
+            elapsed = time.monotonic()-started
+            self._stop.wait(max(.05, .5-elapsed))
 
     def status(self):
         now = self._clock()

@@ -10,7 +10,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-from mobilenet_head import INPUT, MEAN, STD, letterboxed_regions
+from mobilenet_head import INPUT, MEAN, STD, letterboxed_regions, normalized_letterboxed_regions
 
 CLASSES = ('closed', 'open_clear', 'open_blocked')
 FEATURE_SCHEMA = 'mobilenetv3large-portrait-scene-v1'
@@ -61,7 +61,17 @@ class JointSceneClassifier:
                        or not .5 <= value < 1 for value in gates.values())
                 or gates['closed'] + gates['open'] <= 1):
             raise ValueError('Invalid three-state MobileNet thresholds.')
-        encoded = payload.get('onnx_base64')
+        runtime = payload.get('runtime', 'onnxruntime-cpu')
+        if runtime not in ('onnxruntime-cpu', 'litert-fp32'):
+            raise ValueError('Unsupported three-state MobileNet runtime.')
+        lite = runtime == 'litert-fp32'
+        if lite and 'onnx_base64' in payload:
+            raise ValueError('The FP32 LiteRT bundle must contain exactly one runtime graph.')
+        reference_digest = payload.get('onnx_sha256')
+        if (not isinstance(reference_digest, str) or len(reference_digest) != 64
+                or any(c not in '0123456789abcdef' for c in reference_digest)):
+            raise ValueError('Invalid reference ONNX checksum.')
+        encoded = payload.get('tflite_base64' if lite else 'onnx_base64')
         if not isinstance(encoded, str):
             raise ValueError('Missing three-state MobileNet graph.')
         try:
@@ -69,19 +79,23 @@ class JointSceneClassifier:
         except (ValueError, binascii.Error) as exc:
             raise ValueError('Invalid three-state MobileNet encoding.') from exc
         digest = hashlib.sha256(raw).hexdigest()
-        if digest != payload.get('onnx_sha256'):
+        if digest != payload.get('tflite_sha256' if lite else 'onnx_sha256'):
             raise ValueError('Three-state MobileNet checksum mismatch.')
         vendor = Path(__file__).resolve().parent / 'vendor'
         if vendor.is_dir() and str(vendor) not in sys.path:
             sys.path.insert(0, str(vendor))
         try:
-            import onnxruntime as ort
-            options = ort.SessionOptions()
-            options.intra_op_num_threads = 2
-            options.inter_op_num_threads = 1
-            options.add_session_config_entry('session.intra_op.allow_spinning', '0')
-            options.add_session_config_entry('session.inter_op.allow_spinning', '0')
-            session = ort.InferenceSession(raw, options, providers=['CPUExecutionProvider'])
+            if lite:
+                from litert_scene import Float32LiteSession
+                session = Float32LiteSession(raw)
+            else:
+                import onnxruntime as ort
+                options = ort.SessionOptions()
+                options.intra_op_num_threads = 2
+                options.inter_op_num_threads = 1
+                options.add_session_config_entry('session.intra_op.allow_spinning', '0')
+                options.add_session_config_entry('session.inter_op.allow_spinning', '0')
+                session = ort.InferenceSession(raw, options, providers=['CPUExecutionProvider'])
         except Exception as exc:
             raise ValueError('Could not load the three-state MobileNet graph.') from exc
         shift = payload.get('clearance_minimum_log_odds_shift')
@@ -101,7 +115,9 @@ class JointSceneClassifier:
         result.session = session
         result.gates = dict(gates)
         result.identity = identity
-        result.digest = digest
+        result.digest = reference_digest
+        result.runtime = runtime
+        result.runtime_digest = digest
         result.output_names = output_names
         result.minimum_shift = shift
         result.motion_guard = motion
@@ -112,6 +128,7 @@ class JointSceneClassifier:
                 'feature_schema': FEATURE_SCHEMA, 'input': dict(INPUT), 'classes': list(CLASSES),
                 'pipeline': 'visibility_then_joint_scene', 'low_contrast_policy': 'assumed_closed',
                 'thresholds': dict(self.gates), 'onnx_sha256': self.digest,
+                'runtime': self.runtime, 'runtime_sha256': self.runtime_digest,
                 'clearance_enabled': self.clearance_enabled,
                 'clearance_minimum_log_odds_shift': self.minimum_shift, 'motion_guard': self.motion_guard}
 
@@ -130,8 +147,7 @@ class JointSceneClassifier:
                             'pipeline_stage': ASSUMED_CLOSED}
                 if reason != 'readable':
                     return {**result, 'rejection_reason': reason}
-                pixels = letterboxed_regions(image, ROIS, SIZE).astype(np.float32) / 255
-            values = np.ascontiguousarray(((pixels - MEAN) / STD).transpose(0, 3, 1, 2))
+                values = normalized_letterboxed_regions(image, ROIS, SIZE)
             outputs = self.session.run(self.output_names, {'images': values})
             closed, clear, blocked = scene_probabilities(outputs[-1]).tolist()
             adjusted = False

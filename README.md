@@ -7,13 +7,18 @@ speaker to gather images and run an experimental fixed-view detection model.
 The software collects and exports training images and can switch to local
 detection. It does not operate GPIO or control the garage door.
 
-The Pi is running the [scoped v43 advisory trial](capture_service/SCOPED_MOTION_V43.md).
-It builds on v40, corrects the reproduced rear-light warning, and withdraws
-Clear when the camera detects door motion. A visibility filter skips
+The Pi is running the [November 14 Clear correction](capture_service/CLEAR_CORRECTION_20261114.md),
+`garage-clear-balanced-20261114T192719Z-d18d9f84921e-fp32` (11:27:19 AM Pacific).
+It retains the raised-hatch veto and earlier rear-light and motion checks,
+corrects eight reported Clear photos, and runs the same weights through FP32
+LiteRT. All 2,730 compared decisions match the selected ONNX candidate; actual
+Pi replay matched 25/25 sentinels. Live post-install checks passed, with sampled
+readable Closed inference about 0.85–1.0 seconds. A visibility filter skips
 low-contrast frames and displays **Assumed closed**. Readable frames go to
 one three-state **MobileNetV3-Large** with 3.04 million parameters. The
-calibrated model matched **90/96** readable held photos and missed six
-held obstructions. The [detector guide](capture_service/DETECTOR_GUIDE.md)
+underlying calibrated v40 matched **90/96** readable held photos; six historical
+held obstruction misses remain. The new Clear photos are fitting examples,
+not independent proof of future lighting reliability. The [detector guide](capture_service/DETECTOR_GUIDE.md)
 includes the full layer diagram, filter, thresholds, training recipe,
 validation and Pi measurements. The [v40 experiment report](capture_service/CONTRAST_FILTER_V40.md)
 records the model comparisons.

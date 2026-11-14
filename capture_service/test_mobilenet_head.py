@@ -9,7 +9,7 @@ from unittest.mock import patch
 import numpy as np
 from PIL import Image,ImageDraw
 
-from mobilenet_head import CONFIG,INPUT,MobileNetHead,crops
+from mobilenet_head import CONFIG,INPUT,MEAN,STD,MobileNetHead,crops,letterboxed_regions,normalized_letterboxed_regions
 from mobilenet_fusion import MobileNetFusion,FEATURE_COUNT as FUSION_COUNT,FEATURE_SCHEMA as FUSION_SCHEMA,VARIABLE_FEATURE_SCHEMA
 
 
@@ -48,6 +48,23 @@ def loaded(task,logits):
 
 
 class MobileNetTests(unittest.TestCase):
+    def test_fast_inputs_are_bit_identical_including_padding_and_color_conversion(self):
+        pixels = (np.arange(720*1280*3, dtype=np.uint32) % 256).astype(np.uint8).reshape(1280,720,3)
+        for mode in ('RGB','L','RGBA'):
+            image = Image.fromarray(pixels).convert(mode)
+            for task in ('door','clearance_context','clearance_large_hr','clearance_strip'):
+                config = CONFIG[task]
+                old = letterboxed_regions(image,config['rois'],config['size']).astype(np.float32)/255
+                expected = np.ascontiguousarray(((old-MEAN)/STD).transpose(0,3,1,2))
+                actual = normalized_letterboxed_regions(image,config['rois'],config['size'])
+                self.assertTrue(np.array_equal(expected,actual),(mode,task))
+                self.assertEqual(actual.dtype,np.float32)
+                self.assertTrue(actual.flags.c_contiguous)
+
+    def test_fast_inputs_reject_uncalibrated_camera_geometry(self):
+        with self.assertRaisesRegex(ValueError,'dimensions'):
+            normalized_letterboxed_regions(Image.new('RGB',(1280,720)),[[0,0,720,1280]],[192,320])
+
     def test_tampered_bytes_or_calibration_never_load(self):
         for key,value in [('onnx_sha256','bad'),('onnx_base64','%%%'),('size',[128,128]),('rois',[[0,0,720,1280]]),('classes',['blocked','clear'])]:
             p=payload();p[key]=value

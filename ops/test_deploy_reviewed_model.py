@@ -5,10 +5,38 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from ops.deploy_reviewed_model import assessment_healthy,preservation_checks,replay_passed,settled_inventory,validate_inputs
+from ops.deploy_reviewed_model import assessment_healthy,preservation_checks,replay_passed,settled_inventory,validate_inputs,wait_model_ready
 
 
 class DeploymentGateTests(unittest.TestCase):
+    def test_hot_reload_preserves_collection_without_waiting_for_inference(self):
+        status={'camera':{'connected':True},'detection':{'operation_mode':'collect',
+            'model':{'model_id':'new','available':True,'error':None},'frame_timestamp':None,'frame_age_seconds':None}}
+        result=wait_model_ready(lambda:status,'new')
+        self.assertEqual(result,[{'operation_mode':'collect','inference_expected':False,'model_id':'new'}])
+
+    def test_hot_reload_waits_for_clear_confirmation_and_distinct_fresh_results(self):
+        from copy import deepcopy
+        healthy={'camera':{'connected':True},'detection':{'model':{'model_id':'new','available':True,'error':None},
+            'state':'open_clear','error':None,'frame_timestamp':'a','frame_age_seconds':1.}}
+        confirming=deepcopy(healthy)
+        confirming['detection'].update(state='unknown',error='Confirming a clear doorway with fresh frames.')
+        old=deepcopy(healthy);old['detection']['model']['model_id']='old'
+        b=deepcopy(healthy);b['detection']['frame_timestamp']='b'
+        c=deepcopy(healthy);c['detection']['frame_timestamp']='c'
+        samples=iter([old,confirming,healthy,healthy,b,c]);now=[0.]
+        def pause(seconds):now[0]+=seconds
+        results=wait_model_ready(lambda:next(samples),'new',clock=lambda:now[0],pause=pause)
+        self.assertEqual([r['frame_timestamp'] for r in results],['a','b','c'])
+
+    def test_hot_reload_does_not_accept_stale_or_failed_assessments(self):
+        status={'camera':{'connected':True},'detection':{'model':{'model_id':'new','available':True,'error':None},
+            'state':'unknown','error':'Waiting for a fresh camera frame.','frame_timestamp':'a','frame_age_seconds':4.}}
+        now=[0.]
+        def pause(seconds):now[0]+=seconds
+        with self.assertRaisesRegex(RuntimeError,'three consecutive'):
+            wait_model_ready(lambda:status,'new',timeout=1.,clock=lambda:now[0],pause=pause)
+
     def test_status_speech_can_finish_but_stuck_audio_or_other_failures_still_fail(self):
         from copy import deepcopy
         status={'settings':{},'capture':{'running':False,'session_id':'s'},

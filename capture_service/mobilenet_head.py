@@ -33,6 +33,8 @@ for _task,_backbone,_channels,_size,_strip in (
         'size':_size,'classes':['clear','blocked'],'backbone':_backbone,'channels':_channels}
 MEAN = np.array([.485,.456,.406],dtype=np.float32)
 STD = np.array([.229,.224,.225],dtype=np.float32)
+_NORMALIZED_BYTES = ((np.arange(256, dtype=np.float32)[:, None]/255-MEAN)/STD).T.copy()
+_PADDING_BYTES = tuple(round(float(value)*255) for value in MEAN)
 
 
 def crops(image, task):
@@ -51,6 +53,25 @@ def letterboxed_regions(image, rois, size):
         canvas.paste(crop,((canvas.width-crop.width)//2,(canvas.height-crop.height)//2))
         result.append(np.asarray(canvas,dtype=np.uint8))
     return np.stack(result)
+
+
+def normalized_letterboxed_regions(image, rois, size):
+    """Return identical calibrated float32 inputs with fewer temporary images."""
+    if image.size != (720, 1280):
+        raise ValueError('Camera dimensions differ from MobileNet calibration.')
+    width, height = size
+    output = np.empty((len(rois), 3, height, width), dtype=np.float32)
+    rgb = image if image.mode == 'RGB' else image.convert('RGB')
+    for index, roi in enumerate(rois):
+        crop = rgb.crop(roi)
+        crop.thumbnail(tuple(size), Image.Resampling.BILINEAR)
+        left, top = (width-crop.width)//2, (height-crop.height)//2
+        pixels = np.asarray(crop, dtype=np.uint8)
+        for channel in range(3):
+            plane = output[index, channel]
+            plane.fill(_NORMALIZED_BYTES[channel, _PADDING_BYTES[channel]])
+            plane[top:top+crop.height, left:left+crop.width] = _NORMALIZED_BYTES[channel, pixels[..., channel]]
+    return output
 
 
 def quality_ok(image):
