@@ -86,12 +86,13 @@ def validate_inputs(model_path, audit_path, manifest_path):
     return model, digest, manifest
 
 
-def replay_passed(report, digest, count):
-    return (report.get('all_checks_passed') is True and report.get('hardware_actions') is False
+def replay_passed(report, digest, count, score_tolerance=1e-9):
+    return (type(score_tolerance) in (int, float) and 1e-9 <= score_tolerance <= 1e-6
+            and report.get('all_checks_passed') is True and report.get('hardware_actions') is False
             and report.get('model_sha256') == digest and report.get('count') == count
             and report.get('desktop_policy_matches') == count
             and isinstance(report.get('maximum_score_difference'), (int,float))
-            and 0 <= report['maximum_score_difference'] <= 1e-9)
+            and 0 <= report['maximum_score_difference'] <= score_tolerance)
 
 
 def assessment_healthy(status):
@@ -201,6 +202,18 @@ class Remote:
     def python(self, script, timeout=120):
         return json.loads(self.run(['/usr/bin/python3','-'], script, timeout))
 
+    def upload_verified(self, source, destination):
+        expected = sha256(Path(source))
+        try:
+            actual = self.run(['sha256sum', destination]).split()[0]
+        except RuntimeError:
+            actual = None
+        if actual == expected:
+            return
+        self.sftp.put(str(source), destination)
+        if self.run(['sha256sum', destination]).split()[0] != expected:
+            raise RuntimeError('Uploaded artifact checksum mismatch.')
+
     def close(self):
         self.sftp.close(); self.client.close()
 
@@ -211,12 +224,20 @@ def main():
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--host', default='pi3-robot.local')
     parser.add_argument('--username', default='robot')
+    parser.add_argument('--baseline-copy', type=Path,
+                        help='Reuse a local rollback copy only if its hash matches the live inventory.')
+    parser.add_argument('--score-tolerance', type=float, default=1e-9,
+                        help='FP32 scene networks may explicitly allow score drift up to 1e-6; decisions must still match exactly.')
     args = parser.parse_args()
     model, digest, manifest = validate_inputs(args.model,args.audit,args.replay_manifest)
+    if (not 1e-9 <= args.score_tolerance <= 1e-6
+            or (args.score_tolerance != 1e-9 and model.get('schema_version') != 3)):
+        parser.error('Expanded score tolerance requires a schema-3 FP32 scene model and must stay within 1e-6.')
     args.report.parent.mkdir(parents=True, exist_ok=True)
     evidence = args.report.parent/('deployment-'+digest[:16]); evidence.mkdir(exist_ok=True)
     report = {'candidate_sha256':digest, 'model_id':model['model_id'], 'started_at':datetime.now(timezone.utc).isoformat(),
-              'hardware_actions':False, 'service_restart':False, 'all_checks_passed':False, 'installed':False, 'rolled_back':False}
+              'hardware_actions':False, 'service_restart':False, 'all_checks_passed':False, 'installed':False, 'rolled_back':False,
+              'score_tolerance':args.score_tolerance}
     remote = None; installed = False; before = None
     try:
         print('Connecting with saved SSH host verification.', flush=True)
@@ -229,15 +250,22 @@ def main():
             raise RuntimeError('Existing capture service must be active and boot-enabled before model deployment.')
         if not before['status']['camera']['connected']:
             raise RuntimeError('Existing camera is offline; resolve the outage before deploying a model.')
-        old = evidence/'previous-model.json'; remote.sftp.get(ACTIVE,str(old))
+        old = evidence/'previous-model.json'
+        if args.baseline_copy:
+            rollback_bytes = args.baseline_copy.read_bytes()
+            if hashlib.sha256(rollback_bytes).hexdigest() != before['active_model_sha256']:
+                raise RuntimeError('The supplied rollback copy does not match the live model.')
+            old.write_bytes(rollback_bytes)
+        else:
+            remote.sftp.get(ACTIVE,str(old),prefetch=False)
         if sha256(old) != before['active_model_sha256']:
             raise RuntimeError('Active model changed while making the rollback backup.')
         job = PurePosixPath('/home/robot/garage-model-updates')/digest[:16]
         remote.run(['mkdir','-p',str(job/'images')])
         for source,name in ((args.model,'candidate.json'),(ROOT/'ops/install_scene_model.py','install_scene_model.py'),
                             (ROOT/'ops/replay_composite_candidate.py','replay_composite_candidate.py')):
-            remote.sftp.put(str(source),str(job/name))
-        remote.sftp.put(str(old),str(job/'previous-model.json'))
+            remote.upload_verified(source,str(job/name))
+        remote.upload_verified(old,str(job/'previous-model.json'))
         mapped = []
         for row in manifest['cases']:
             filename = row.get('filename') or Path(row['path']).name
@@ -246,11 +274,11 @@ def main():
                 path = '/var/lib/garage-capture/'+original
             else:
                 path = str(job/'images'/(row['image_sha256']+'.jpg'))
-                remote.sftp.put(str(row['path']),path)
+                remote.upload_verified(row['path'],path)
             mapped.append(dict(row,path=path))
         mapped_path = evidence/'pi-replay-manifest.json'
         mapped_path.write_text(json.dumps(dict(manifest,cases=mapped),indent=2),encoding='utf-8')
-        remote.sftp.put(str(mapped_path),str(job/'replay-manifest.json'))
+        remote.upload_verified(mapped_path,str(job/'replay-manifest.json'))
         print(f'Dry-running {len(mapped)} reviewed cases on the Pi before installation.', flush=True)
         replay_error = None
         try:
@@ -264,12 +292,13 @@ def main():
             remote.run(replay_arguments,timeout=1800)
         except RuntimeError as exc:
             replay_error = exc
-        replay_file = evidence/'pi-replay.json'; remote.sftp.get(str(job/'pi-replay.json'),str(replay_file))
+        replay_file = evidence/'pi-replay.json'
+        remote.sftp.get(str(job/'pi-replay.json'),str(replay_file),prefetch=False)
         replay = json.loads(replay_file.read_text(encoding='utf-8'))
         report['pi_replay'] = {k:v for k,v in replay.items() if k != 'results'}
         if replay_error is not None:
             raise replay_error
-        if not replay_passed(replay,digest,len(mapped)):
+        if not replay_passed(replay,digest,len(mapped),args.score_tolerance):
             raise RuntimeError('Pi replay did not reproduce the audited desktop decisions; candidate was not installed.')
         print('Replay passed. Installing model atomically; the service remains running.', flush=True)
         # Once the installer starts, conservatively assume replacement may have

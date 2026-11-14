@@ -77,6 +77,15 @@ class DeploymentGateTests(unittest.TestCase):
                         dict(maximum_score_difference=.1),dict(hardware_actions=True)):
             self.assertFalse(replay_passed(dict(report,**changed),'candidate',2))
 
+    def test_fp32_tolerance_requires_exact_decisions_and_stays_bounded(self):
+        report=dict(all_checks_passed=True,hardware_actions=False,model_sha256='candidate',count=2,
+                    desktop_policy_matches=2,maximum_score_difference=5e-9)
+        self.assertFalse(replay_passed(report,'candidate',2))
+        self.assertTrue(replay_passed(report,'candidate',2,1e-8))
+        self.assertFalse(replay_passed(dict(report,desktop_policy_matches=1),'candidate',2,1e-8))
+        for tolerance in (True, 1e-10, 1e-5, float('nan'), float('inf')):
+            self.assertFalse(replay_passed(report,'candidate',2,tolerance))
+
     def test_model_swap_cannot_hide_settings_image_or_service_changes(self):
         status={'settings':{'rotation_degrees':90},'capture':{'running':False,'session_id':'session'},
             'camera':{'connected':True,'error':None,'last_frame_at':datetime.now(timezone.utc).isoformat()},
