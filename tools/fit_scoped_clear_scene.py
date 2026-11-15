@@ -1,8 +1,8 @@
 """Fit an event-scoped Clear residual while preserving the current obstacle veto.
 
-The frozen baseline logits must already strongly favor Clear. A forced Blocked
-result from the independent hatch veto cannot pass that condition. Fit and
-calibration events are supplied in a hash-frozen private plan.
+The fitted appearance radius and explicit base-score floor limit the correction.
+Forced Blocked outputs from the independent hatch vetoes remain excluded. Fit
+and calibration events are supplied in a hash-frozen private plan.
 """
 import argparse
 import base64
@@ -25,24 +25,32 @@ from ops.audit_clearance_lighting import lighting_grid
 from joint_scene import JointSceneClassifier
 
 
-def export_correction(bundle, center, radius, margin_floor, output):
+def export_correction(bundle, center, radius, margin_floor, output, *, namespace='', log_odds_shift=4.25):
     graph = onnx.load_from_string(base64.b64decode(bundle['onnx_base64'], validate=True))
     nodes = graph.graph.node
+    if (not isinstance(namespace, str) or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789_' for c in namespace)
+            or (namespace and any(value.startswith(namespace) for n in nodes for value in n.output))):
+        raise ValueError('Choose an unused lowercase tensor namespace.')
+    if not -15 < margin_floor < 50 or not bundle['clearance_minimum_log_odds_shift'] <= log_odds_shift <= 32:
+        raise ValueError('Invalid local correction strength; preserve the forced-Blocked hatch margin.')
+    previous = namespace+'day_previous_logits'
     producer, = [n for n in nodes if list(n.output) == ['logits']]
-    producer.output[0] = 'day_previous_logits'
-    producer.name = 'day_previous_logits'
+    producer.output[0] = previous
+    producer.name = previous
     for consumer in nodes:
         for index, source in enumerate(consumer.input):
             if source == 'logits':
-                consumer.input[index] = 'day_previous_logits'
+                consumer.input[index] = previous
 
     def constant(name, value):
-        graph.graph.initializer.append(numpy_helper.from_array(np.asarray(value), name))
-        return name
+        actual = namespace+name
+        graph.graph.initializer.append(numpy_helper.from_array(np.asarray(value), actual))
+        return actual
 
     def node(operation, inputs, name, **attributes):
-        nodes.append(helper.make_node(operation, inputs, [name], name=name, **attributes))
-        return name
+        actual = name if name == 'logits' else namespace+name
+        nodes.append(helper.make_node(operation, inputs, [actual], name=actual, **attributes))
+        return actual
 
     def scalar(name, value):
         return constant(name, np.array(value, np.float32))
@@ -64,27 +72,28 @@ def export_correction(bundle, center, radius, margin_floor, output):
     baseline_clear = column(baseline_probability, 1, 'day_baseline_clear_probability')
     baseline_closed = column(baseline_probability, 0, 'day_baseline_closed_probability')
     confirmed_open = node('LessOrEqual', [baseline_closed, scalar('day_open_gate', 1-bundle['thresholds']['open'])], 'day_open')
-    not_already_clear = node('Less', [baseline_clear, scalar('day_clear_gate', bundle['thresholds']['clear'])], 'day_below_gate')
-    previous_margin = node('Sub', [column('day_previous_logits', 1, 'day_previous_clear'),
-                                  column('day_previous_logits', 2, 'day_previous_blocked')], 'day_previous_margin')
+    clear_gate = scalar('day_clear_gate', bundle['thresholds']['clear'])
+    not_already_clear = node('Less', [baseline_clear, clear_gate], 'day_below_gate')
+    previous_margin = node('Sub', [column(previous, 1, 'day_previous_clear'),
+                                  column(previous, 2, 'day_previous_blocked')], 'day_previous_margin')
     previous_shift = node('Sub', [previous_margin, margin], 'day_previous_shift')
-    previous_probability = node('Softmax', ['day_previous_logits'], 'day_previous_probability', axis=1)
+    previous_probability = node('Softmax', [previous], 'day_previous_probability', axis=1)
     previous_clear = column(previous_probability, 1, 'day_previous_clear_probability')
     previous_accepted = node('And', [node('GreaterOrEqual', [previous_shift,
         scalar('day_previous_minimum_shift', bundle['clearance_minimum_log_odds_shift'])], 'day_previous_shift_ok'),
-        node('GreaterOrEqual', [previous_clear, 'day_clear_gate'], 'day_previous_clear_ok')], 'day_previous_accepted')
+        node('GreaterOrEqual', [previous_clear, clear_gate], 'day_previous_clear_ok')], 'day_previous_accepted')
     mask = node('And', [nearby, strong], 'day_near_strong')
     mask = node('And', [mask, confirmed_open], 'day_near_strong_open')
     mask = node('And', [mask, not_already_clear], 'day_needs_correction')
     mask = node('And', [mask, node('Not', [previous_accepted], 'day_no_previous_correction')], 'day_applies')
     pair = node('Concat', [clear, blocked], 'day_open_pair', axis=1)
     mass = node('ReduceLogSumExp', [pair, axis], 'day_open_mass', keepdims=1)
-    corrected_margin = node('Add', [margin, scalar('day_log_odds_shift', 4.25)], 'day_corrected_margin')
+    corrected_margin = node('Add', [margin, scalar('day_log_odds_shift', log_odds_shift)], 'day_corrected_margin')
     clear_offset = node('Softplus', [node('Neg', [corrected_margin], 'day_negative_margin')], 'day_clear_offset')
     blocked_offset = node('Softplus', [corrected_margin], 'day_blocked_offset')
     corrected = node('Concat', [closed, node('Sub', [mass, clear_offset], 'day_new_clear'),
         node('Sub', [mass, blocked_offset], 'day_new_blocked')], 'day_new_logits', axis=1)
-    node('Where', [mask, corrected, 'day_previous_logits'], 'logits')
+    node('Where', [mask, corrected, previous], 'logits')
     onnx.checker.check_model(graph, full_check=True)
     raw = graph.SerializeToString()
     now = datetime.now(timezone.utc)
@@ -99,6 +108,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--plan', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--namespace', default='')
     args = parser.parse_args()
     if pillow_version != '10.2.0' or not torch.cuda.is_available():
         raise RuntimeError('Use the CUDA environment with Pi-matched Pillow 10.2.0')
@@ -106,8 +116,8 @@ def main():
     if args.output.exists():
         raise FileExistsError('Preserve previous trial evidence')
     args.output.mkdir()
-    baseline = args.plan.parent/'baseline.json'
-    if digest(baseline.read_bytes()) != plan['baseline_sha256']:
+    baseline = Path(plan.get('reference_path', args.plan.parent/'baseline.json'))
+    if digest(baseline.read_bytes()) != plan.get('reference_sha256', plan['baseline_sha256']):
         raise ValueError('Frozen baseline checksum mismatch')
     bundle = json.loads(baseline.read_bytes())
     session = encoder(bundle)
@@ -148,7 +158,8 @@ def main():
     for arm in plan['arms']:
         fit_radius = float(np.quantile(positive_distance, arm['fit_quantile'])*arm['fit_factor'])
         radius = min(fit_radius, minimum_negative*arm['negative_fraction'])
-        identity = export_correction(bundle, center, radius, arm['margin_floor'], args.output/(arm['name']+'.json'))
+        identity = export_correction(bundle, center, radius, arm['margin_floor'], args.output/(arm['name']+'.json'),
+                                     namespace=args.namespace, log_odds_shift=arm.get('log_odds_shift', 4.25))
         reports.append({'arm': arm, 'model_id': identity, 'radius': radius,
             'original_distances': distances(fit).tolist(), 'minimum_blocked_distance': minimum_negative,
             'positive_originals': len(fit), 'positive_derivatives': len(fit_aug),
