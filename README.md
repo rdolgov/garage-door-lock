@@ -7,13 +7,16 @@ speaker to gather images and run an experimental fixed-view detection model.
 The software collects and exports training images and can switch to local
 detection. It does not operate GPIO or control the garage door.
 
-The Pi is running the [rear-lights-on/off hatch correction](capture_service/HATCH_LIGHTS_ON_OFF_20261114.md),
-`garage-hatch-upper_pair-20261115T023001Z-ac325b83b85f-fp32` (November 14, 6:30:01 PM Pacific).
-It retains the morning Clear correction and earlier rear-light and motion checks,
-and identifies all five new trunk-open photos plus their 70 lighting derivatives
-as Blocked. The FP32 LiteRT model preserves prior tested correct decisions across
-2,805 comparisons; actual Pi replay matched 30/30 sentinels. Live post-install
-checks passed. A visibility filter skips
+The Pi is running the [outside-person Clear correction](capture_service/OUTSIDE_PERSON_CLEAR_20261115.md),
+`garage-clear-broad-20261115T223408Z-150ffabeecf3-fp32` (November 15, 2:34:08 PM Pacific).
+It corrects two reviewed person poses outside the closing path while retaining
+the rear-lights-on/off hatch vetoes and earlier Clear, rear-light and motion checks.
+All 135 known trunk-open originals and lighting variants remain Blocked. Actual
+ONNX/FP32 comparisons cover 2,880 inputs with no earlier decision regressions;
+strict Pi replay matched 35/35 sentinels. Live post-install checks passed after
+the user's reboot. Prior-boot undervoltage warnings remain a power-delivery
+concern; isolated validation now supports one-CPU affinity to reduce load.
+A visibility filter skips
 low-contrast frames and displays **Assumed closed**. Readable frames go to
 one three-state **MobileNetV3-Large** with 3.04 million parameters. The
 underlying calibrated v40 matched **90/96** readable held photos; six historical

@@ -1,11 +1,10 @@
 # Person outside the closing plane, November 15, 2026
 
-**Deployment pending.** On November 15, the Pi stopped answering SSH, HTTP,
-ping and local-network discovery during the isolated replay. Desktop validation
-completed, but activation was not verified. The waiting local controller was
-stopped and the queue records a failed device-verification attempt. The desktop
-selected-deployment registry remains on the previous hatch model. A Pi power
-restart and resumed strict replay are needed before declaring this deployed.
+**Deployed and verified on November 15 at 15:57 PST**, after the user's reboot.
+All 35 strict Pi replay cases match the desktop. Atomic model installation and
+all live-health/preservation checks passed without restarting the camera service.
+The first interrupted attempt remains recorded separately; it was not counted
+as a successful deployment.
 
 The selected model is
 `garage-clear-broad-20261115T223408Z-150ffabeecf3-fp32`, trained at
@@ -103,6 +102,40 @@ historical correct states and quality probes. It uses the existing thermal guard
 atomic model installation, preservation checks and automatic rollback. The
 current FP32 runtime, camera settings, mode, audio and service tuning are retained.
 No runtime source installation or physical garage operation is part of this fit.
+
+## Device recovery and installation
+
+The Pi became unreachable during the first replay, before activation was verified.
+After reboot, the previous model's exact checksum was still active and the camera
+was healthy. The persistent previous-boot kernel journal recorded undervoltage
+at 22:47:11 UTC, voltage normalization at 22:47:17 and undervoltage again at
+22:47:19, in the outage window. This is evidence of a power-delivery problem;
+the precise supply, cable or peripheral contribution is not established. A reboot
+alone does not prove that cause is fixed.
+
+The interrupted controller and remote replay were checked before resuming.
+All 526 reviews remained unchanged. The saved candidate was reused, with a fresh
+deployment receipt directory. The deployment helper's `--replay-cpu 3` pins only
+the extra replay and its inference threads to one CPU. The live detector, camera,
+UI and collection intent remain untouched. This limits concurrent validation
+load; it does not change ordinary inference affinity or repair a weak power path.
+A mode-pause prototype refused the saved resume-collection configuration before
+making changes and was not used or installed.
+
+The complete device replay matched 35/35 decisions, three fresh observations per
+case, with maximum Blocked-score drift 4.37e-9 under the explicit 1e-8 FP32 bound.
+Its 18 Clear, 11 Blocked, two Closed and four Unknown cases all matched. Median
+replay observation time was about 1.02 seconds with the one-CPU restriction and
+concurrent live service; it is not an unrestricted latency benchmark. The thermal
+guard recorded 73.06 C initially and a maximum of 82.206 C, with no cooling pauses.
+An in-replay kernel check found no new voltage warning at that point.
+
+Activation retained service PID/release, full settings, Detection mode, collection
+session, stored originals, audio and motion behavior. The five installation
+polls were healthy Closed assessments; current live follow-up does not constitute
+a new outside-person field test. Receipts are in `deployment-after-reboot/`, with
+the short follow-up in `final-live-check.json`. The earlier failed attempt remains
+under `deployment/`. No speaker test or opener control was performed.
 
 ## Evidence and limitations
 

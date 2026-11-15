@@ -260,6 +260,8 @@ def main():
                         help='FP32 scene networks may explicitly allow score drift up to 1e-6; decisions must still match exactly.')
     parser.add_argument('--thermal-guard', action='store_true',
                         help='Pause only isolated replay at 85 C until the Pi cools to 82 C, with bounded waits.')
+    parser.add_argument('--replay-cpu', type=int, choices=range(4),
+                        help='Pin only the isolated replay to one Pi CPU to reduce concurrent inference load.')
     args = parser.parse_args()
     model, digest, manifest = validate_inputs(args.model,args.audit,args.replay_manifest)
     if (not 1e-9 <= args.score_tolerance <= 1e-6
@@ -269,7 +271,7 @@ def main():
     evidence = args.report.parent/('deployment-'+digest[:16]); evidence.mkdir(exist_ok=True)
     report = {'candidate_sha256':digest, 'model_id':model['model_id'], 'started_at':datetime.now(timezone.utc).isoformat(),
               'hardware_actions':False, 'service_restart':False, 'all_checks_passed':False, 'installed':False, 'rolled_back':False,
-              'score_tolerance':args.score_tolerance}
+              'score_tolerance':args.score_tolerance, 'replay_cpu':args.replay_cpu}
     remote = None; installed = False; before = None
     try:
         print('Connecting with saved SSH host verification.', flush=True)
@@ -323,6 +325,8 @@ def main():
             # well as current originals. Retain all three fresh observations per
             # case; allow the larger strict replay to finish on the Pi 3.
             command = ['nice','-n','10',*replay_arguments]
+            if args.replay_cpu is not None:
+                command = ['taskset','--cpu-list',str(args.replay_cpu),*command]
             if args.thermal_guard:
                 command = ['/usr/bin/python3',str(job/'thermal_replay.py'),'--report',str(job/'thermal-replay.json'),'--',*command]
             remote.run(command,timeout=1800)
