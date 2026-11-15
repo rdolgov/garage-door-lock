@@ -258,6 +258,8 @@ def main():
                         help='Reuse a local rollback copy only if its hash matches the live inventory.')
     parser.add_argument('--score-tolerance', type=float, default=1e-9,
                         help='FP32 scene networks may explicitly allow score drift up to 1e-6; decisions must still match exactly.')
+    parser.add_argument('--thermal-guard', action='store_true',
+                        help='Pause only isolated replay at 85 C until the Pi cools to 82 C, with bounded waits.')
     args = parser.parse_args()
     model, digest, manifest = validate_inputs(args.model,args.audit,args.replay_manifest)
     if (not 1e-9 <= args.score_tolerance <= 1e-6
@@ -293,7 +295,8 @@ def main():
         job = PurePosixPath('/home/robot/garage-model-updates')/digest[:16]
         remote.run(['mkdir','-p',str(job/'images')])
         for source,name in ((args.model,'candidate.json'),(ROOT/'ops/install_scene_model.py','install_scene_model.py'),
-                            (ROOT/'ops/replay_composite_candidate.py','replay_composite_candidate.py')):
+                            (ROOT/'ops/replay_composite_candidate.py','replay_composite_candidate.py'),
+                            (ROOT/'ops/thermal_replay.py','thermal_replay.py')):
             remote.upload_verified(source,str(job/name))
         remote.upload_verified(old,str(job/'previous-model.json'))
         mapped = []
@@ -319,13 +322,22 @@ def main():
             # Combined door/clearance audits now include the consumed banks as
             # well as current originals. Retain all three fresh observations per
             # case; allow the larger strict replay to finish on the Pi 3.
-            remote.run(['nice','-n','10',*replay_arguments],timeout=1800)
+            command = ['nice','-n','10',*replay_arguments]
+            if args.thermal_guard:
+                command = ['/usr/bin/python3',str(job/'thermal_replay.py'),'--report',str(job/'thermal-replay.json'),'--',*command]
+            remote.run(command,timeout=1800)
         except RuntimeError as exc:
             replay_error = exc
         replay_file = evidence/'pi-replay.json'
         remote.sftp.get(str(job/'pi-replay.json'),str(replay_file),prefetch=False)
         replay = json.loads(replay_file.read_text(encoding='utf-8'))
         report['pi_replay'] = {k:v for k,v in replay.items() if k != 'results'}
+        if args.thermal_guard:
+            thermal_file = evidence/'thermal-replay.json'
+            remote.sftp.get(str(job/'thermal-replay.json'),str(thermal_file),prefetch=False)
+            report['thermal_replay'] = json.loads(thermal_file.read_bytes())
+            if report['thermal_replay'].get('all_checks_passed') is not True:
+                raise RuntimeError('Thermally guarded Pi replay did not complete successfully.')
         if replay_error is not None:
             raise replay_error
         if not replay_passed(replay,digest,len(mapped),args.score_tolerance):

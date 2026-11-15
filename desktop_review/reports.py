@@ -12,6 +12,7 @@ _CACHE = {}
 _HASHES = {}
 MAX_CASES = 1000
 TITLES = {
+    'hatch-lights-off-20261114': ('Raised hatch · rear lights on and off', 'Regional hatch correction', 'candidate', 'Five current trunk-open originals and all 70 lighting derivatives are Blocked; previous tested Clear decisions remain. Actual ONNX/FP32 checks cover 2805 cases, and strict Pi replay matched 30/30 sentinels. Inherited obstacle misses remain.'),
     'clear-correction-20261114': ('Morning Clear correction · November 14', 'Scoped Clear fit', 'candidate', 'Five recipes compared. The selected residual corrects eight current Clear originals and 110/112 lighting derivatives while retaining previous tested decisions and the raised-hatch veto. See deployment receipt and inherited obstacle misses.'),
     'v43-scoped-motion-pi': ('Scoped dusk correction and door motion', 'Advisory Pi trial', 'archived', 'Preserves v40 held decisions, corrects the dusk fitting photo, and withdraws Clear when the motion check detects door movement.'),
     'v43-controlled-retraining-sweep': ('Controlled retraining sweep', 'Ten-fit study', 'rejected', 'The scoped v40 update corrected the dusk photo and preserved every held, held-lighting, and simulated decision. Existing obstacle misses remain.'),

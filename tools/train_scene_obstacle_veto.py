@@ -62,17 +62,22 @@ def embed(session, raw):
     return session.run([FEATURES], {'images': images})[0][0]
 
 
-def export_veto(bundle, coefficients, bias, threshold, output, scope=None):
+def export_veto(bundle, coefficients, bias, threshold, output, scope=None, namespace=''):
     graph = onnx.load_from_string(base64.b64decode(bundle['onnx_base64'], validate=True))
     nodes = graph.graph.node
+    if (not isinstance(namespace, str) or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789_' for c in namespace)
+            or (namespace and any(value.startswith(namespace) for n in nodes for value in n.output))):
+        raise ValueError('Choose an unused lowercase tensor namespace.')
 
     def constant(name, value):
-        graph.graph.initializer.append(numpy_helper.from_array(np.asarray(value), name))
-        return name
+        actual = namespace+name
+        graph.graph.initializer.append(numpy_helper.from_array(np.asarray(value), actual))
+        return actual
 
     def node(operation, inputs, name, **attributes):
-        nodes.append(helper.make_node(operation, inputs, [name], name=name, **attributes))
-        return name
+        actual = name if name in ('logits', 'baseline_logits') else namespace+name
+        nodes.append(helper.make_node(operation, inputs, [actual], name=actual, **attributes))
+        return actual
 
     def column(tensor, index, name):
         return node('Gather', [tensor, constant(name+'_index', np.array([index], np.int64))], name, axis=1)
@@ -80,7 +85,7 @@ def export_veto(bundle, coefficients, bias, threshold, output, scope=None):
     original_names = {}
     for name in ('logits', 'baseline_logits'):
         producer, = [n for n in nodes if name in n.output]
-        original_names[name] = 'obstacle_veto_previous_'+name
+        original_names[name] = namespace+'obstacle_veto_previous_'+name
         producer.name = original_names[name]
         producer.output[list(producer.output).index(name)] = original_names[name]
         for consumer in nodes:
@@ -96,7 +101,8 @@ def export_veto(bundle, coefficients, bias, threshold, output, scope=None):
         selected = node('Gather', [FEATURES, constant('obstacle_scope_indices',
             np.asarray(scope['indices'], np.int64))], 'obstacle_scope_selected', axis=1)
         square = node('Mul', [selected, selected], 'obstacle_scope_square')
-        norm2 = node('ReduceSum', [square, constant('obstacle_scope_axis', np.array([1], np.int64))],
+        scope_axis = constant('obstacle_scope_axis', np.array([1], np.int64))
+        norm2 = node('ReduceSum', [square, scope_axis],
                      'obstacle_scope_norm2', keepdims=1)
         norm = node('Sqrt', [node('Max', [norm2, constant('obstacle_scope_epsilon',
             np.array(1e-16, np.float32))], 'obstacle_scope_safe_norm2')], 'obstacle_scope_norm')
@@ -104,7 +110,7 @@ def export_veto(bundle, coefficients, bias, threshold, output, scope=None):
         difference = node('Sub', [unit, constant('obstacle_scope_centers',
             np.asarray(scope['centers'], np.float32))], 'obstacle_scope_difference')
         distance2 = node('ReduceSum', [node('Mul', [difference, difference], 'obstacle_scope_squared'),
-            'obstacle_scope_axis'], 'obstacle_scope_distances2', keepdims=0)
+            scope_axis], 'obstacle_scope_distances2', keepdims=0)
         nearest = node('ReduceMin', [distance2, constant('obstacle_scope_prototype_axis',
             np.array([0], np.int64))], 'obstacle_scope_nearest2', keepdims=1)
         nearby = node('LessOrEqual', [nearest, constant('obstacle_scope_radius2',

@@ -7,13 +7,13 @@ speaker to gather images and run an experimental fixed-view detection model.
 The software collects and exports training images and can switch to local
 detection. It does not operate GPIO or control the garage door.
 
-The Pi is running the [November 14 Clear correction](capture_service/CLEAR_CORRECTION_20261114.md),
-`garage-clear-balanced-20261114T192719Z-d18d9f84921e-fp32` (11:27:19 AM Pacific).
-It retains the raised-hatch veto and earlier rear-light and motion checks,
-corrects eight reported Clear photos, and runs the same weights through FP32
-LiteRT. All 2,730 compared decisions match the selected ONNX candidate; actual
-Pi replay matched 25/25 sentinels. Live post-install checks passed, with sampled
-readable Closed inference about 0.85–1.0 seconds. A visibility filter skips
+The Pi is running the [rear-lights-on/off hatch correction](capture_service/HATCH_LIGHTS_ON_OFF_20261114.md),
+`garage-hatch-upper_pair-20261115T023001Z-ac325b83b85f-fp32` (November 14, 6:30:01 PM Pacific).
+It retains the morning Clear correction and earlier rear-light and motion checks,
+and identifies all five new trunk-open photos plus their 70 lighting derivatives
+as Blocked. The FP32 LiteRT model preserves prior tested correct decisions across
+2,805 comparisons; actual Pi replay matched 30/30 sentinels. Live post-install
+checks passed. A visibility filter skips
 low-contrast frames and displays **Assumed closed**. Readable frames go to
 one three-state **MobileNetV3-Large** with 3.04 million parameters. The
 underlying calibrated v40 matched **90/96** readable held photos; six historical

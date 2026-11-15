@@ -1,6 +1,7 @@
 # Garage detector: runtime, model, training and validation
 
-The Pi runs the [November 14 advisory correction](CLEAR_CORRECTION_20261114.md),
+The Pi runs the [November 14 evening hatch correction](HATCH_LIGHTS_ON_OFF_20261114.md),
+which adds real rear-lights-on/off hatch examples to the existing model,
 with a fitted Clear-scene residual, the [raised-hatch veto](HATCH_OBSTACLE_VETO.md),
 earlier rear-light corrections and the [v43 motion check](SCOPED_MOTION_V43.md).
 The same selected weights now execute in FP32 LiteRT 2.1.2; no quantization or
@@ -59,9 +60,11 @@ flowchart TD
    fresh Clear predictions. While it is collecting those predictions the
    published result is Unknown. Closed, Blocked or Unknown resets the
    Clear counter. Closed and Blocked publish immediately once the frame
-   passes its applicable checks. The worker targets a half-second iteration,
-   counting processing time toward it. If processing already exceeds that time,
-   it pauses 50 ms. The three-second freshness limit is unchanged.
+   passes its applicable checks. Lightweight observations target a half-second
+   iteration. Costlier observations use a pause up to half a second when the
+   estimated freshness margin permits it, reducing unnecessary CPU load; that
+   pause shrinks towards a 50 ms floor as inference takes longer. The actual
+   three-second freshness rejection is unchanged.
 
 The full dashboard and the server-rendered `/simple` view both label the
 contrast assumption separately. In `/api/status`, that branch has

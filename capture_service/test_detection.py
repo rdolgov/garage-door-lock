@@ -10,10 +10,22 @@ from urllib.request import Request, urlopen
 
 import numpy as np
 
-from detection import DetectionManager
+from detection import DetectionManager, MAX_FRAME_AGE
 
 
 class DetectionCadenceTests(unittest.TestCase):
+    def test_readable_fp32_inference_leaves_cpu_idle_within_freshness_budget(self):
+        for elapsed, expected in [(.9,.5),(1.,.4),(1.1,.2)]:
+            detector = object.__new__(DetectionManager)
+            detector._stop = Mock()
+            detector._stop.is_set.side_effect = [False,True]
+            detector._observe_once = lambda: None
+            with patch('detection.time.monotonic',side_effect=[0.,elapsed]):
+                detector._run()
+            pause = detector._stop.wait.call_args.args[0]
+            self.assertAlmostEqual(pause,expected)
+            self.assertLess(2*elapsed+pause+1/3,MAX_FRAME_AGE)
+
     def test_slow_inference_does_not_add_half_second_of_result_age(self):
         detector = object.__new__(DetectionManager)
         clock = [0.]

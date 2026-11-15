@@ -444,7 +444,12 @@ class DetectionManager:
                 with self._lock:
                     self._unknown_locked('Detection failed; check the service log.')
             elapsed = time.monotonic()-started
-            self._stop.wait(max(.05, .5-elapsed))
+            # Leave CPU idle time when the measured inference permits it.
+            # Budget for two inference durations plus camera publication age;
+            # slow backends retain the short pause instead of aging past 3 s.
+            nominal = .5 if elapsed >= .5 else .5-elapsed
+            fresh_budget = MAX_FRAME_AGE-.6-2*elapsed
+            self._stop.wait(max(.05, min(nominal, fresh_budget)))
 
     def status(self):
         now = self._clock()
