@@ -1,0 +1,159 @@
+# Raised hatch at dusk, November 20, 2026
+
+**Device deployment pending: webcam reconnection required.** Desktop fitting,
+paired comparisons, exported FP32 verification and all 47 actual Pi replay cases
+passed. The live camera stopped producing frames during replay. Installation
+correctly rolled back when the fresh-camera gate failed, so the selected model
+remains the November 15 deployment. The user has been asked to reconnect only
+the webcam before a resumed live verification/installation attempt.
+
+Selected candidate:
+`garage-hatch-top_rows_wider-20261121T011246Z-4f5161231855-fp32`, trained
+November 20 at 17:12:46 PST. Model JSON SHA-256:
+`aee0d50cd04fa585d21f8708a2be9c2c9b1ebaa9f8cdfb357d1a228b6889aed9`.
+The selected record is authoritative only after verified installation:
+`data/models/deployment.json`.
+
+## Failure reproduced
+
+The two reported manual snapshots were captured at 17:03:00 and 17:03:02 PST,
+Pi frame IDs 1213 and 1214. Full-resolution visual inspection confirms a raised
+vehicle hatch, an open garage door, and rear lights off. Four adjacent images
+were also reviewed: three more lights-off views and one lights-on view. All six
+belong to one opening event, including the manually saved frames that lacked
+automatic event metadata. The user's obstruction report supplies physical
+context; detector predictions do not supply labels.
+
+The active November 15 model returned Clear on all five lights-off views. Clear
+scores ranged from about 0.999923 to 0.999956, above the existing 0.9999 gate.
+The nearby lights-on image remained Blocked because its Clear score, 0.999796,
+missed that gate. It was not a confident learned recognition of the open hatch.
+The prior hatch correction did not cover these appearances: distance to its
+prototypes was about 0.918–0.940 for the lights-off images, beyond radius
+0.638771. The prior Clear residual did not fire on these images either; this
+failure already existed in the base scene classification.
+
+These results show why shifting a global score cutoff is not the chosen fix.
+The correction learns the reported hatch appearances and can only withdraw Clear.
+
+## Frozen data and fitted component
+
+The archive sync copied 202 new hash-verified originals. Only the six visually
+inspected images received attributed assistant Blocked annotations. Existing
+human reviews were preserved. The saved export has 532 reviewed rows; 506 have
+usable confirmed Open/Closed labels for this component's plan. Earlier event
+partitions remain fixed, and new ambiguous/unreviewed images are not training
+labels. The reserved future 120-case bank was not opened.
+
+The existing MobileNetV3-Large encoder, three 192 × 320 RGB views, visibility
+filter, global gates, Clear corrections, older hatch vetoes and motion guard
+remain. This is a fitted regional prototype veto, not a fresh CNN backpropagation
+run. The current weights continue executing through the validated FP32 LiteRT
+adapter with two CPU threads and Pi-matched Pillow 10.2.0 preprocessing.
+
+Two manual originals and 16 exposure/contrast derivatives fit the positive
+appearance prototypes. Ninety-one Clear originals from fitting/calibration
+events and 728 derivatives constrain the radius. Four adjacent current views
+are same-event comparison evidence, not independent held-out events.
+
+Each candidate selects existing spatial CNN features and normalizes that vector
+to unit length. A view is nearby when its Euclidean distance to either fitted
+original prototype is at most the radius. The selected top-rows region uses
+7,680 of the existing 23,040 features, at indices `[0,3840)` and `[15360,19200)`.
+The largest positive fitting distance is 0.6733845; the nearest Clear fitting
+distance is 0.7546090.
+
+The selected follow-up radius is:
+
+```text
+min(1.20 × largest positive fitting distance,
+    0.95 × nearest Clear fitting distance) = 0.7168785
+```
+
+For a confirmed Open view inside that region, the exported veto assigns the
+Open probability mass to Blocked and forces the Clear-versus-Blocked log-odds
+margin to -16. It preserves Closed/Open mass and cannot grant Clear. Both
+calibrated graph outputs are updated after the existing corrections, so an
+earlier Clear residual cannot override this added veto. Geometry, thresholds
+and Closed/Unknown handling are unchanged.
+
+## Four recorded fits and paired verification
+
+| Fit | Features | Radius | Six originals Blocked | Lighting variants Blocked |
+| --- | ---: | ---: | ---: | ---: |
+| Upper pair | 3,840 | 0.7074968 | 6/6 | 71/84 |
+| Full-view top right | 1,920 | 0.7383813 | 6/6 | 69/84 |
+| Top rows | 7,680 | 0.6791481 | 6/6 | 78/84 |
+| Wider top rows, selected | 7,680 | 0.7168785 | 6/6 | 84/84 |
+
+The active baseline matched only one of the six originals and 38/84 lighting
+variants. The first top-rows candidate still missed six brighter transforms,
+with distances 0.679455–0.711236. A documented follow-up compared the slightly
+wider fitting-only radius on the same frozen sources and consumed comparison
+grid. No new source or held-event fitting was introduced. Original plan,
+three-arm audit, first selected export and supersession record are retained;
+the first candidate's FP32 verification was stopped before completion when the
+stronger fit qualified. It was never deployed.
+
+The final common comparison contains 2,970 inputs: the previous 2,880 cases,
+six current originals and 84 current derivatives. Exactly 51 decisions improve
+to Blocked: five originals and 46 derivatives. Every earlier tested state stays
+unchanged, including the 135 earlier hatch originals/lighting variants and the
+outside-person Clear correction. No cohort loses accuracy or correct Clear
+coverage, and no new false Clear/false Closed obstacle outcome is added.
+
+The actual selected ONNX graph and the actual exported FP32 production adapter
+were independently run on every comparison input. States, stages and correction
+flags match; maximum cross-backend probability difference is about 0.000011367,
+with no decision changes. Four desktop workers verify separate, hash-checked
+input partitions using independent production interpreters, then require one
+result for every input before recording success.
+
+Both historical closing replays remain identical, with zero Clear permission
+during closing. The prior outside-person/hatch sequence also remains identical.
+The new Clear / current hatch lights-toggle / Clear sequence stays Blocked on
+every hatch segment and reacquires Clear after confirmation.
+
+## Device gates and local evidence
+
+The required Pi replay contains 47 cases with three fresh policy observations
+each: six current originals, six previously missed brighter transforms, and all
+35 earlier runtime sentinels. The extra replay is pinned to one CPU and bounded
+by the existing thermal guard. It leaves the live detector, camera and dashboard
+running. This reduces validation load after the previously observed undervoltage
+incident; it does not establish that the underlying power path is repaired.
+
+Atomic model-only installation must retain the service PID/release, settings,
+Detection/collection state, originals, orientation, audio and motion behavior.
+The final follow-up checks ten fresh live observations, dashboard/JPEG paths,
+both collection timers and seven-day snapshot retention. No opener/GPIO action,
+speaker test, runtime source installation or training schedule is part of this
+update.
+
+The actual replay matched 47/47 decisions with maximum Pi/desktop score drift
+4.37e-9 under the explicit 1e-8 FP32 bound. Initial replay temperature was
+68.756 C, maximum 76.826 C, with no thermal pauses. Median replay observation
+time was about 750 ms under one-CPU affinity; live camera failure during this
+run makes that unsuitable as a normal concurrent-production benchmark.
+
+The camera's last frame was at 01:17:55 UTC. The Pi stayed reachable and the
+webcam remained enumerated, but its capture thread waited inside the kernel's
+`usb_poison_urb` path. A bounded webcam-only `USBDEVFS_RESET` also blocked in the
+kernel; timeout cleanup left SIGKILL pending on that one reset process. It will
+exit when the kernel operation releases. No repeated reset or replay was started.
+There was no new voltage journal entry in the checked validation window; the
+underlying USB stall cause is not established. Do not weaken fresh-camera gates
+or mark this deployment completed because the saved-photo replay passed.
+
+Local evidence is under
+`data/nightly-learning/20261121T010417Z-hatch-false-clear/`: `plan.json`,
+`followup-plan.json`, `trials/fit-report-v2.json`, `comparison-v2.json`,
+`actual-graph-v2.json`, `sequences-v2.json`, `fp32-litert-wide/production-parity.json`,
+`deployment/report.json` and `final-live-check.json`. The 17,516,442-byte JSON
+bundle and all photos, labels and model weights remain local.
+
+These are fitting and consumed regression results, not independent proof of
+future hatch-position or lighting reliability. Six inherited real held-photo
+obstruction misses and 91/190 consumed simulation errors remain. The registry
+must retain the advisory-trial designation rather than mark the full accuracy
+audit passed. Training remains on explicit request only.

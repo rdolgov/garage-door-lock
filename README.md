@@ -26,6 +26,13 @@ includes the full layer diagram, filter, thresholds, training recipe,
 validation and Pi measurements. The [v40 experiment report](capture_service/CONTRAST_FILTER_V40.md)
 records the model comparisons.
 
+The [November 20 dusk-hatch candidate](capture_service/HATCH_DUSK_20261120.md)
+fixes the newest raised-trunk photos and their 84 lighting variants, with no
+earlier comparison regressions. Its 47-case Pi replay passed, but installation
+rolled back after the live webcam stalled in its USB driver. It remains pending
+webcam reconnection and successful live deployment checks; the model above is
+still selected.
+
 The earlier [MobileNet hybrid update](capture_service/MOBILENET_V26.md) adds a
 fine-tuned MobileNetV3-Small encoder to open-door clearance, alongside detailed
 edge features and an independent edge veto. The door-position head remains
