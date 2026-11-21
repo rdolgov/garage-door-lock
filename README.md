@@ -7,31 +7,26 @@ speaker to gather images and run an experimental fixed-view detection model.
 The software collects and exports training images and can switch to local
 detection. It does not operate GPIO or control the garage door.
 
-The Pi is running the [outside-person Clear correction](capture_service/OUTSIDE_PERSON_CLEAR_20261115.md),
-`garage-clear-broad-20261115T223408Z-150ffabeecf3-fp32` (November 15, 2:34:08 PM Pacific).
-It corrects two reviewed person poses outside the closing path while retaining
-the rear-lights-on/off hatch vetoes and earlier Clear, rear-light and motion checks.
-All 135 known trunk-open originals and lighting variants remain Blocked. Actual
-ONNX/FP32 comparisons cover 2,880 inputs with no earlier decision regressions;
-strict Pi replay matched 35/35 sentinels. Live post-install checks passed after
-the user's reboot. Prior-boot undervoltage warnings remain a power-delivery
-concern; isolated validation now supports one-CPU affinity to reduce load.
+The Pi is running the [November 20 dusk-hatch correction](capture_service/HATCH_DUSK_20261120.md),
+`garage-hatch-top_rows_wider-20261121T011246Z-4f5161231855-fp32`
+(November 20, 5:12:46 PM Pacific), verified installed at 7:07:50 PM Pacific.
+All six current hatch-open originals and their 84 lighting variants are Blocked.
+It retains the [outside-person Clear correction](capture_service/OUTSIDE_PERSON_CLEAR_20261115.md),
+earlier hatch vetoes, Clear/rear-light corrections and motion checks. Actual
+ONNX/FP32 comparisons cover 2,970 inputs; all earlier 2,880 tested states remain.
+The complete 47-case Pi replay was reused only after strict model, source,
+baseline, settings and input matching, avoiding extra concurrent inference after
+USB/network outages. All fresh installation/preservation checks and ten live
+follow-up observations passed. The underlying outage cause remains unresolved.
 A visibility filter skips
 low-contrast frames and displays **Assumed closed**. Readable frames go to
 one three-state **MobileNetV3-Large** with 3.04 million parameters. The
 underlying calibrated v40 matched **90/96** readable held photos; six historical
-held obstruction misses remain. The new Clear photos are fitting examples,
-not independent proof of future lighting reliability. The [detector guide](capture_service/DETECTOR_GUIDE.md)
+held obstruction misses remain. Current-event fitting and lighting comparisons
+are not independent proof of future reliability. The [detector guide](capture_service/DETECTOR_GUIDE.md)
 includes the full layer diagram, filter, thresholds, training recipe,
 validation and Pi measurements. The [v40 experiment report](capture_service/CONTRAST_FILTER_V40.md)
 records the model comparisons.
-
-The [November 20 dusk-hatch candidate](capture_service/HATCH_DUSK_20261120.md)
-fixes the newest raised-trunk photos and their 84 lighting variants, with no
-earlier comparison regressions. Its 47-case Pi replay passed, but installation
-rolled back after the live webcam stalled in its USB driver. It remains pending
-Pi USB recovery and successful live deployment checks; the model above is
-still selected.
 
 The earlier [MobileNet hybrid update](capture_service/MOBILENET_V26.md) adds a
 fine-tuned MobileNetV3-Small encoder to open-door clearance, alongside detailed

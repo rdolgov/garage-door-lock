@@ -1,8 +1,9 @@
 # Garage detector: runtime, model, training and validation
 
-The Pi runs the [November 15 outside-person Clear correction](OUTSIDE_PERSON_CLEAR_20261115.md),
-which fits two reviewed poses outside the closing plane without changing earlier
-tested decisions. It retains the [November 14 hatch correction](HATCH_LIGHTS_ON_OFF_20261114.md),
+The Pi runs the [November 20 dusk-hatch correction](HATCH_DUSK_20261120.md),
+which fits two reviewed hatch-open snapshots and preserves all earlier tested
+states. It retains the [November 15 outside-person Clear correction](OUTSIDE_PERSON_CLEAR_20261115.md)
+and the [November 14 hatch correction](HATCH_LIGHTS_ON_OFF_20261114.md),
 with real rear-lights-on/off hatch examples,
 with a fitted Clear-scene residual, the [raised-hatch veto](HATCH_OBSTACLE_VETO.md),
 earlier rear-light corrections and the [v43 motion check](SCOPED_MOTION_V43.md).
@@ -16,8 +17,9 @@ This guide describes the underlying v40 build,
 `garage-joint-large-20261105T064808Z-f726f0877910` (November 4, 2026 at
 10:48 PM Pacific), and links to subsequent corrections. The November 14 report
 records its feature residual, full paired conversion tests, rejected full-network
-retrains and runtime changes. The November 15 report records the current identity,
-2,880 paired comparisons, 35-case Pi replay and recovery after a power interruption.
+retrains and runtime changes. The November 20 report records the current identity,
+2,970 paired comparisons, the completed 47-case Pi replay, USB/network recovery,
+strict replay-evidence reuse and fresh live installation checks.
 
 ## From a camera frame to a door status
 

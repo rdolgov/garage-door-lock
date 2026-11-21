@@ -1,19 +1,16 @@
 # Raised hatch at dusk, November 20, 2026
 
-**Device deployment pending: Pi USB recovery required.** Desktop fitting,
-paired comparisons, exported FP32 verification and all 47 actual Pi replay cases
-passed. The live camera stopped producing frames during replay. Installation
-correctly rolled back when the fresh-camera gate failed, so the selected model
-remains the November 15 deployment. Reconnecting the webcam did not release the
-kernel wait. A normal software reboot was requested, but SSH and the dashboard
-have not recovered; the user has been asked to power-cycle the Pi before resumed
-live verification and installation.
+**Deployed and verified November 20 at 19:07:50 PST.** The original completed
+47-case Pi replay was reused through strict checkpoint validation after power
+recovery. All fresh atomic-installation, preservation and live-camera gates
+passed, followed by ten healthy fresh observations. Earlier failed/interrupted
+attempts remain recorded separately and were not counted as successful installs.
 
-Selected candidate:
+Deployed model:
 `garage-hatch-top_rows_wider-20261121T011246Z-4f5161231855-fp32`, trained
 November 20 at 17:12:46 PST. Model JSON SHA-256:
 `aee0d50cd04fa585d21f8708a2be9c2c9b1ebaa9f8cdfb357d1a228b6889aed9`.
-The selected record is authoritative only after verified installation:
+The verified selected record is:
 `data/models/deployment.json`.
 
 ## Failure reproduced
@@ -188,14 +185,41 @@ installation, fresh live assessments, rollback, and every preservation check.
 Eighteen focused checkpoint/deployment tests pass, including refusal for changed
 devices, releases, baselines, labels, images, scores, permissions, duplicate/missing
 rows and incomplete results. The actual saved 47-case checkpoint also passed
-the local reuse validator. Actual resumed deployment remains subject to recovery
-and live verification; the selected model has not been changed by these checks.
+the local reuse validator. Actual resumed deployment then passed all fresh live
+and preservation checks as recorded below.
+
+### Verified installation after recovery
+
+The final power recovery produced boot ID
+`3d490048-05fe-4555-a5ca-622da1dd1530`, fresh camera frames and the exact previous
+model checksum, with no stuck reset/replay process. All 532 reviews were still
+unchanged. `deployment-resumed-checkpoint/report.json` records successful atomic
+installation using `--resume-replay-report deployment/report.json`; no additional
+inference process was launched. The checkpoint includes the original full replay,
+thermal receipt, source hashes, original completion timestamp and verified SSH
+host identity. Its original inference times are reused evidence, not new timings.
+
+Fresh checks retained the camera service PID/release, full settings, Detection
+mode, capture session, originals, audio and motion behavior. Three distinct ready
+assessments and five installation polls passed. Ten follow-up samples were fresh,
+healthy Closed assessments; dashboard/JPEG routes, both collection timers and
+seven-day snapshot retention passed. Final sampled temperature was 63.914 C and
+`vcgencmd get_throttled` returned `0x0`. No new live Open/hatch event was claimed:
+those cases are verified by the saved-photo comparisons and actual Pi replay.
+
+The desktop selected registry/report now identifies `hatch-dusk-20261120`, with
+`outside-person-clear-20261115` preserved as the previous deployment. Successful
+recovery does not establish the root cause or long-term resolution of the earlier
+USB/network interruptions. No runtime source change, opener control or speaker
+test occurred during this installation.
 
 Local evidence is under
 `data/nightly-learning/20261121T010417Z-hatch-false-clear/`: `plan.json`,
 `followup-plan.json`, `trials/fit-report-v2.json`, `comparison-v2.json`,
 `actual-graph-v2.json`, `sequences-v2.json`, `fp32-litert-wide/production-parity.json`,
-`deployment/report.json` and `final-live-check.json`. The 17,516,442-byte JSON
+`deployment-resumed-checkpoint/report.json` and `final-live-check.json`. The earlier
+`deployment/report.json` contains the passing replay and camera-gated rollback;
+`deployment-after-power/` preserves the interrupted attempt. The 17,516,442-byte JSON
 bundle and all photos, labels and model weights remain local.
 
 These are fitting and consumed regression results, not independent proof of
