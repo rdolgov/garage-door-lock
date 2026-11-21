@@ -1,11 +1,13 @@
 # Raised hatch at dusk, November 20, 2026
 
-**Device deployment pending: webcam reconnection required.** Desktop fitting,
+**Device deployment pending: Pi USB recovery required.** Desktop fitting,
 paired comparisons, exported FP32 verification and all 47 actual Pi replay cases
 passed. The live camera stopped producing frames during replay. Installation
 correctly rolled back when the fresh-camera gate failed, so the selected model
-remains the November 15 deployment. The user has been asked to reconnect only
-the webcam before a resumed live verification/installation attempt.
+remains the November 15 deployment. Reconnecting the webcam did not release the
+kernel wait. A normal software reboot was requested, but SSH and the dashboard
+have not recovered; the user has been asked to power-cycle the Pi before resumed
+live verification and installation.
 
 Selected candidate:
 `garage-hatch-top_rows_wider-20261121T011246Z-4f5161231855-fp32`, trained
@@ -144,6 +146,16 @@ exit when the kernel operation releases. No repeated reset or replay was started
 There was no new voltage journal entry in the checked validation window; the
 underlying USB stall cause is not established. Do not weaken fresh-camera gates
 or mark this deployment completed because the saved-photo replay passed.
+
+At the user's 18:02 PST reconnect confirmation, the camera still had its same
+01:17:55 UTC last frame and the reset process still had SIGKILL pending in kernel
+D state. USB enumeration subsequently timed out too. A normal
+`sudo -n systemctl reboot` was accepted; it was not a forced shutdown or sysrq
+reset. Subsequent checks did not establish a new boot: SSH accepted TCP and then
+closed without a protocol banner, the dashboard was unreachable, and mDNS did
+not resolve. A full Pi power cycle is therefore the remaining recovery step.
+All 532 reviews remain unchanged. No fitting, replay or activation was repeated
+on a camera that had not recovered; the selected registry is unchanged.
 
 Local evidence is under
 `data/nightly-learning/20261121T010417Z-hatch-false-clear/`: `plan.json`,
