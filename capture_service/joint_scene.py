@@ -160,13 +160,19 @@ class JointSceneClassifier:
             else:
                 state, door_state, confidence = 'open_blocked', 'open', blocked
                 if self.minimum_shift is not None:
-                    corrected = scene_probabilities(outputs[0]).tolist()
-                    before = math.log(max(clear, 1e-300)) - math.log(max(blocked, 1e-300))
-                    after = math.log(max(corrected[1], 1e-300)) - math.log(max(corrected[2], 1e-300))
-                    if (corrected[0] < self.gates['closed'] and 1 - corrected[0] >= self.gates['open']
-                            and corrected[1] >= self.gates['clear'] and after - before >= self.minimum_shift):
-                        closed, clear, blocked = corrected
-                        state, confidence, adjusted = 'open_clear', clear, True
+                    # The optional correction can only promote a valid Blocked
+                    # result. A failed correction must leave that result intact.
+                    try:
+                        corrected = scene_probabilities(outputs[0]).tolist()
+                    except ValueError:
+                        pass
+                    else:
+                        before = math.log(max(clear, 1e-300)) - math.log(max(blocked, 1e-300))
+                        after = math.log(max(corrected[1], 1e-300)) - math.log(max(corrected[2], 1e-300))
+                        if (corrected[0] < self.gates['closed'] and 1 - corrected[0] >= self.gates['open']
+                                and corrected[1] >= self.gates['clear'] and after - before >= self.minimum_shift):
+                            closed, clear, blocked = corrected
+                            state, confidence, adjusted = 'open_clear', clear, True
             return {**result, 'state': state, 'door_state': door_state, 'confidence': confidence,
                     'door_view_match': door_state != 'unknown', 'view_match': state != 'unknown',
                     'pipeline_stage': 'joint_scene', 'clearance_adjusted': adjusted,

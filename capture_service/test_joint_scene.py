@@ -1,6 +1,8 @@
 from io import BytesIO
+from types import SimpleNamespace
 import unittest
 
+import numpy as np
 from PIL import Image
 
 from joint_scene import ASSUMED_CLOSED, JointSceneClassifier
@@ -13,6 +15,27 @@ def jpeg(image):
 
 
 class JointSceneQualityTests(unittest.TestCase):
+    def test_nonfinite_optional_correction_keeps_valid_blocked_assessment(self):
+        image = Image.new('RGB', (720, 1280), 'black')
+        image.paste('white', (0, 200, 720, 1280))
+        classifier = JointSceneClassifier()
+        classifier.gates = {'closed': .95, 'open': .85, 'clear': .9999}
+        classifier.minimum_shift = 3.5
+        classifier.output_names = ['logits', 'baseline_logits']
+        invalid = np.array([[-35.5, np.nan, np.nan]])
+        baseline = np.array([[-35.5, -63.2, 68.]])
+        classifier.session = SimpleNamespace(run=lambda names, inputs: [invalid, baseline])
+        result = classifier.predict(jpeg(image), rotation_degrees=90)
+        self.assertEqual(result['state'], 'open_blocked')
+        self.assertTrue(result['view_match'])
+        self.assertTrue(result['clearance_evaluated'])
+        self.assertFalse(result['clearance_adjusted'])
+        self.assertIsNone(result['error'])
+        classifier.session = SimpleNamespace(run=lambda names, inputs: [baseline, invalid])
+        result = classifier.predict(jpeg(image), rotation_degrees=90)
+        self.assertEqual(result['state'], 'unknown')
+        self.assertEqual(result['error'], 'Invalid three-state MobileNet output.')
+
     def test_low_contrast_assumes_closed_without_a_model_or_confirmed_door_match(self):
         image = Image.new('RGB', (720, 1280), (3, 3, 3))
         image.paste((10, 10, 10), (540, 500, 660, 950))
