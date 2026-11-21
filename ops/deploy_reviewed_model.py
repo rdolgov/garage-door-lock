@@ -116,6 +116,84 @@ def assessment_healthy(status):
             and detection.get('error') == 'Door position could not be confirmed.')
 
 
+def validated_replay_checkpoint(path, digest, manifest, before, score_tolerance):
+    """Reuse a complete device replay after a camera-gated, confirmed rollback.
+
+    The source release is immutable in this deployment workflow. Its identity,
+    original model, settings and every labeled input/result must still match.
+    This reuses inference evidence only; installation/live gates always rerun.
+    """
+    checkpoint = json.loads(path.read_bytes())
+    if (checkpoint.get('candidate_sha256') != digest
+            or checkpoint.get('rolled_back') is not True
+            or checkpoint.get('hardware_actions') is not False
+            or checkpoint.get('service_restart') is not False
+            or checkpoint.get('error') != 'The installed model did not produce three consecutive fresh, healthy assessments.'
+            or checkpoint.get('rollback_model_sha256') != before['active_model_sha256']
+            or checkpoint.get('previous_model_sha256', before['active_model_sha256']) != before['active_model_sha256']):
+        raise ValueError('Replay checkpoint is not a confirmed camera-gated rollback of this candidate/baseline.')
+    folder = path.parent/('deployment-'+digest[:16])
+    original_path = folder/'baseline.json'
+    original = json.loads(original_path.read_bytes())
+    original_key = original.get('ssh_host_key_sha256')
+    if original_key:
+        if before.get('ssh_host_key_sha256') != original_key:
+            raise ValueError('Replay checkpoint belongs to a different SSH host identity.')
+    elif (before.get('host') not in ('192.168.1.47', 'pi3-robot.local')
+          or before.get('username') != 'robot'):
+        # Older receipts predate the explicit fingerprint field and came only
+        # from this Pi 3 through Remote's strict saved-host-key verification.
+        raise ValueError('Legacy replay checkpoints are restricted to the original verified Pi 3.')
+    if (original['release'] != before['release']
+            or original['active_model_sha256'] != before['active_model_sha256']
+            or original['config'] != before['config']
+            or original['status']['settings'] != before['status']['settings']
+            or original['status']['detection']['operation_mode'] != before['status']['detection']['operation_mode']):
+        raise ValueError('Replay checkpoint source release, baseline or settings changed.')
+    replay_path = folder/'pi-replay.json'
+    replay = json.loads(replay_path.read_bytes())
+    summary = {k:v for k,v in replay.items() if k != 'results'}
+    if (summary != checkpoint.get('pi_replay')
+            or not replay_passed(replay, digest, len(manifest['cases']), score_tolerance)
+            or replay.get('fresh_observations_per_case') != 3
+            or not replay.get('checks') or not all(v is True for v in replay['checks'].values())):
+        raise ValueError('Replay checkpoint lacks a complete passing strict device replay.')
+    expected = {r['id']:r for r in manifest['cases']}
+    rows = replay.get('results', [])
+    if len(rows) != len(expected) or len({r['id'] for r in rows}) != len(expected):
+        raise ValueError('Replay checkpoint has missing or duplicate results.')
+    for row in rows:
+        current = expected.get(row['id'])
+        fields = ('image_sha256', 'expected', 'desktop_state', 'desktop_score')
+        if (current is None or any(row.get(k) != current.get(k) for k in fields)
+                or row.get('matches_desktop_policy') is not True
+                or row.get('state') != current['desktop_state']):
+            raise ValueError('Replay checkpoint image, label or decision differs from the current manifest.')
+        permission = {'open_clear': True, 'open_blocked': False, 'closed': None, 'unknown': None}
+        if row.get('can_close') is not permission.get(row['state']):
+            raise ValueError('Replay checkpoint permission is inconsistent with its state.')
+        score = row.get('blocked_score')
+        difference = row.get('score_difference')
+        if current['desktop_score'] is not None:
+            import math
+            if (type(score) not in (int,float) or type(difference) not in (int,float)
+                    or not math.isfinite(score) or not math.isfinite(difference)
+                    or not 0 <= difference <= score_tolerance
+                    or abs(score-current['desktop_score']) > score_tolerance):
+                raise ValueError('Replay checkpoint score differs from the audited desktop result.')
+    thermal_path = folder/'thermal-replay.json'
+    thermal = json.loads(thermal_path.read_bytes())
+    if thermal != checkpoint.get('thermal_replay') or thermal.get('all_checks_passed') is not True:
+        raise ValueError('Replay checkpoint thermal guard did not pass.')
+    provenance = {'source_report':str(path.resolve()), 'source_report_sha256':sha256(path),
+                  'replay_sha256':sha256(replay_path), 'baseline_inventory_sha256':sha256(original_path),
+                  'thermal_sha256':sha256(thermal_path), 'source_finished_at':checkpoint.get('finished_at'),
+                  'same_immutable_release':before['release'], 'count':len(rows),
+                  'verified_host':before.get('host'), 'ssh_host_key_sha256':before.get('ssh_host_key_sha256'),
+                  'additional_inference_run':False, 'live_and_preservation_gates_reused':False}
+    return replay, thermal, provenance
+
+
 def wait_model_ready(read_status, model_id, *, timeout=45., clock=time.monotonic, pause=time.sleep):
     """Wait for completed fresh assessments after hot reload and Clear confirmation."""
     deadline = clock()+timeout
@@ -262,6 +340,8 @@ def main():
                         help='Pause only isolated replay at 85 C until the Pi cools to 82 C, with bounded waits.')
     parser.add_argument('--replay-cpu', type=int, choices=range(4),
                         help='Pin only the isolated replay to one Pi CPU to reduce concurrent inference load.')
+    parser.add_argument('--resume-replay-report', type=Path,
+                        help='Reuse a complete matching replay from a confirmed camera-gated rollback; rerun all installation/live gates.')
     args = parser.parse_args()
     model, digest, manifest = validate_inputs(args.model,args.audit,args.replay_manifest)
     if (not 1e-9 <= args.score_tolerance <= 1e-6
@@ -277,6 +357,8 @@ def main():
         print('Connecting with saved SSH host verification.', flush=True)
         remote = Remote(args.host,args.username)
         before = remote.python(INVENTORY)
+        before.update(host=args.host, username=args.username,
+                      ssh_host_key_sha256=hashlib.sha256(remote.client.get_transport().get_remote_server_key().asbytes()).hexdigest())
         if manifest.get('allow_preexisting_door_unknown') and before['active_model_sha256']!=manifest.get('baseline_model_sha256'):
             raise RuntimeError('The live baseline differs from the audited door-abstention comparison.')
         (evidence/'baseline.json').write_text(json.dumps(before,indent=2),encoding='utf-8')
@@ -294,6 +376,25 @@ def main():
             remote.sftp.get(ACTIVE,str(old),prefetch=False)
         if sha256(old) != before['active_model_sha256']:
             raise RuntimeError('Active model changed while making the rollback backup.')
+        resumed = (validated_replay_checkpoint(args.resume_replay_report,digest,manifest,before,args.score_tolerance)
+                   if args.resume_replay_report else None)
+        if resumed:
+            active_replays = remote.python(r'''
+import json
+from pathlib import Path
+active=[]
+for process in Path('/proc').iterdir():
+    if not process.name.isdigit():continue
+    try:
+        arguments=(process/'cmdline').read_bytes().split(b'\0')
+        names={Path(a.decode('utf-8','replace')).name for a in arguments if a}
+        if names & {'thermal_replay.py','replay_composite_candidate.py'}:
+            active.append(int(process.name))
+    except (FileNotFoundError,PermissionError,ProcessLookupError):pass
+print(json.dumps(active))
+''')
+            if active_replays:
+                raise RuntimeError('An earlier isolated Pi replay is still running; inspect its owner before resuming installation.')
         job = PurePosixPath('/home/robot/garage-model-updates')/digest[:16]
         remote.run(['mkdir','-p',str(job/'images')])
         for source,name in ((args.model,'candidate.json'),(ROOT/'ops/install_scene_model.py','install_scene_model.py'),
@@ -302,7 +403,11 @@ def main():
             remote.upload_verified(source,str(job/name))
         remote.upload_verified(old,str(job/'previous-model.json'))
         mapped = []
+        previous_paths = {row['id']:row['path'] for row in resumed[0]['results']} if resumed else {}
         for row in manifest['cases']:
+            if resumed:
+                mapped.append(dict(row,path=previous_paths[row['id']]))
+                continue
             filename = row.get('filename') or Path(row['path']).name
             original = 'images/'+filename
             if PurePosixPath(filename).name == filename and before['files'].get(original) == row['image_sha256']:
@@ -314,38 +419,47 @@ def main():
         mapped_path = evidence/'pi-replay-manifest.json'
         mapped_path.write_text(json.dumps(dict(manifest,cases=mapped),indent=2),encoding='utf-8')
         remote.upload_verified(mapped_path,str(job/'replay-manifest.json'))
-        print(f'Dry-running {len(mapped)} reviewed cases on the Pi before installation.', flush=True)
-        replay_error = None
-        try:
-            replay_arguments=['/usr/bin/python3',str(job/'replay_composite_candidate.py'),'--source-dir','/opt/garage-capture/current',
-                        '--model',str(job/'candidate.json'),'--manifest',str(job/'replay-manifest.json'),
-                        '--output',str(job/'pi-replay.json')]
-            if manifest.get('allow_preexisting_door_unknown'):replay_arguments.extend(['--baseline-model',str(job/'previous-model.json')])
-            # Combined door/clearance audits now include the consumed banks as
-            # well as current originals. Retain all three fresh observations per
-            # case; allow the larger strict replay to finish on the Pi 3.
-            command = ['nice','-n','10',*replay_arguments]
-            if args.replay_cpu is not None:
-                command = ['taskset','--cpu-list',str(args.replay_cpu),*command]
+        if resumed:
+            replay, thermal, provenance = resumed
+            (evidence/'pi-replay.json').write_text(json.dumps(replay,indent=2),encoding='utf-8')
+            (evidence/'thermal-replay.json').write_text(json.dumps(thermal,indent=2),encoding='utf-8')
+            report['pi_replay'] = {k:v for k,v in replay.items() if k != 'results'}
+            report['thermal_replay'] = thermal
+            report['replay_checkpoint'] = provenance
+            print(f'Validated prior complete {len(mapped)}-case Pi replay; no second inference process started.',flush=True)
+        else:
+            print(f'Dry-running {len(mapped)} reviewed cases on the Pi before installation.', flush=True)
+            replay_error = None
+            try:
+                replay_arguments=['/usr/bin/python3',str(job/'replay_composite_candidate.py'),'--source-dir','/opt/garage-capture/current',
+                            '--model',str(job/'candidate.json'),'--manifest',str(job/'replay-manifest.json'),
+                            '--output',str(job/'pi-replay.json')]
+                if manifest.get('allow_preexisting_door_unknown'):replay_arguments.extend(['--baseline-model',str(job/'previous-model.json')])
+                # Combined door/clearance audits now include the consumed banks as
+                # well as current originals. Retain all three fresh observations per
+                # case; allow the larger strict replay to finish on the Pi 3.
+                command = ['nice','-n','10',*replay_arguments]
+                if args.replay_cpu is not None:
+                    command = ['taskset','--cpu-list',str(args.replay_cpu),*command]
+                if args.thermal_guard:
+                    command = ['/usr/bin/python3',str(job/'thermal_replay.py'),'--report',str(job/'thermal-replay.json'),'--',*command]
+                remote.run(command,timeout=1800)
+            except RuntimeError as exc:
+                replay_error = exc
+            replay_file = evidence/'pi-replay.json'
+            remote.sftp.get(str(job/'pi-replay.json'),str(replay_file),prefetch=False)
+            replay = json.loads(replay_file.read_text(encoding='utf-8'))
+            report['pi_replay'] = {k:v for k,v in replay.items() if k != 'results'}
             if args.thermal_guard:
-                command = ['/usr/bin/python3',str(job/'thermal_replay.py'),'--report',str(job/'thermal-replay.json'),'--',*command]
-            remote.run(command,timeout=1800)
-        except RuntimeError as exc:
-            replay_error = exc
-        replay_file = evidence/'pi-replay.json'
-        remote.sftp.get(str(job/'pi-replay.json'),str(replay_file),prefetch=False)
-        replay = json.loads(replay_file.read_text(encoding='utf-8'))
-        report['pi_replay'] = {k:v for k,v in replay.items() if k != 'results'}
-        if args.thermal_guard:
-            thermal_file = evidence/'thermal-replay.json'
-            remote.sftp.get(str(job/'thermal-replay.json'),str(thermal_file),prefetch=False)
-            report['thermal_replay'] = json.loads(thermal_file.read_bytes())
-            if report['thermal_replay'].get('all_checks_passed') is not True:
-                raise RuntimeError('Thermally guarded Pi replay did not complete successfully.')
-        if replay_error is not None:
-            raise replay_error
-        if not replay_passed(replay,digest,len(mapped),args.score_tolerance):
-            raise RuntimeError('Pi replay did not reproduce the audited desktop decisions; candidate was not installed.')
+                thermal_file = evidence/'thermal-replay.json'
+                remote.sftp.get(str(job/'thermal-replay.json'),str(thermal_file),prefetch=False)
+                report['thermal_replay'] = json.loads(thermal_file.read_bytes())
+                if report['thermal_replay'].get('all_checks_passed') is not True:
+                    raise RuntimeError('Thermally guarded Pi replay did not complete successfully.')
+            if replay_error is not None:
+                raise replay_error
+            if not replay_passed(replay,digest,len(mapped),args.score_tolerance):
+                raise RuntimeError('Pi replay did not reproduce the audited desktop decisions; candidate was not installed.')
         print('Replay passed. Installing model atomically; the service remains running.', flush=True)
         # Once the installer starts, conservatively assume replacement may have
         # happened even if the SSH response is interrupted.

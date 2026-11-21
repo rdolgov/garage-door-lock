@@ -157,6 +157,40 @@ not resolve. A full Pi power cycle is therefore the remaining recovery step.
 All 532 reviews remain unchanged. No fitting, replay or activation was repeated
 on a camera that had not recovered; the selected registry is unchanged.
 
+### Recovery attempt and a bounded replay-resume path
+
+After the user's full power cycle, the Pi 3 returned with boot ID
+`c883dc03-cb47-45dc-b4bc-0297aca7e0c7`, fresh Closed assessments and no remaining
+reset/replay processes. All 532 reviews were unchanged. A fresh attempt started
+under `deployment-after-power/`, preserving the earlier failed receipt. The
+camera remained fresh in the in-replay observation, but the Pi then stopped
+answering SSH, HTTP, ping and local neighbor discovery. No model activation was
+verified. The local controller was stopped after exact process/command checks,
+preventing late automatic activation. The remote replay's last state could not
+be verified while the Pi was offline; its existing thermal guard remains bounded.
+The user was asked for another power cycle. The outage cause is not established.
+
+`ops/deploy_reviewed_model.py --resume-replay-report PRIOR-REPORT` now supports
+resuming from the already completed original 47-case replay. It accepts only a
+confirmed rollback caused by failed fresh-assessment checks, with the identical
+candidate checksum, original baseline, immutable deployed source release,
+settings, mode and every image hash, label, desktop score, decision and permission.
+All three observations per case, complete unique case coverage, score tolerance,
+full result/summary agreement and a passing thermal receipt remain mandatory.
+The reused evidence is copied with source-file hashes and its original timestamp;
+its timing is not presented as a new benchmark.
+
+New receipts bind the SSH host-key fingerprint. Older receipts are restricted to
+the original Pi 3 target through its strict saved host-key connection; they cannot
+be reused for the new Pi 4 or another target. An active old replay causes refusal.
+This option starts no additional inference process, but always reruns atomic
+installation, fresh live assessments, rollback, and every preservation check.
+Eighteen focused checkpoint/deployment tests pass, including refusal for changed
+devices, releases, baselines, labels, images, scores, permissions, duplicate/missing
+rows and incomplete results. The actual saved 47-case checkpoint also passed
+the local reuse validator. Actual resumed deployment remains subject to recovery
+and live verification; the selected model has not been changed by these checks.
+
 Local evidence is under
 `data/nightly-learning/20261121T010417Z-hatch-false-clear/`: `plan.json`,
 `followup-plan.json`, `trials/fit-report-v2.json`, `comparison-v2.json`,

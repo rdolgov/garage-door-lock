@@ -30,7 +30,7 @@ The [November 20 dusk-hatch candidate](capture_service/HATCH_DUSK_20261120.md)
 fixes the newest raised-trunk photos and their 84 lighting variants, with no
 earlier comparison regressions. Its 47-case Pi replay passed, but installation
 rolled back after the live webcam stalled in its USB driver. It remains pending
-webcam reconnection and successful live deployment checks; the model above is
+Pi USB recovery and successful live deployment checks; the model above is
 still selected.
 
 The earlier [MobileNet hybrid update](capture_service/MOBILENET_V26.md) adds a
