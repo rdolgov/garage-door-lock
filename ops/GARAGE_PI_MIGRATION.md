@@ -5,6 +5,11 @@ service, active model, shutter calibration and audio preferences. Use the update
 below to apply the current Git release to that staged installation. The Pi 3
 serves the live garage until the camera and shutter adapter are moved.
 
+The staged Pi 4 was updated on November 21, 2026 at 11:36 AM Pacific using
+source revision `e0344a14b3dc207bc7228f3fdf144dd50312a9ef`. The model checksum,
+saved endpoints, dashboard and Unknown-to-Block policy were verified on the Pi 4.
+It is in Preview with the camera unplugged, ready for the hardware cutover.
+
 The current shutter policy raises the flag on fresh, confirmed, stationary Open
 and clear. Unknown, stale views, camera loss, Closed and Blocked request the
 lowered position. Detected door travel holds the previous target. A service
