@@ -29,6 +29,8 @@ from detection import DetectionManager
 from preview import PreviewCache
 from web_diagnostics import WebDiagnostics, READ_ID
 from status_probe import StatusProbe, StatusPending
+from shutter_test import SPEED_RPM, ShutterTest
+from shutter_follow import ShutterFollow
 
 LOG = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent/'static'
@@ -64,6 +66,8 @@ class CaptureServer(ThreadingHTTPServer):
         self.web_diagnostics = WebDiagnostics(getattr(manager, 'data_dir', None))
         self.preview_cache = PreviewCache()
         self.status_probe = StatusProbe(lambda: self.status())
+        self.shutter = ShutterTest()
+        self.shutter_follow = ShutterFollow(self.shutter, detector, getattr(manager, 'data_dir', None))
         self.csrf_token = secrets.token_urlsafe(32)
         self.export_lock = threading.Lock()
         self.allowed_names = {'localhost', socket.gethostname().lower(),
@@ -106,6 +110,8 @@ class CaptureServer(ThreadingHTTPServer):
             return {'ok': True, 'status_pending': True}
 
     def server_close(self):
+        self.shutter_follow.close()
+        self.shutter.close()
         self.status_probe.close()
         super().server_close()
 
@@ -351,6 +357,8 @@ class Handler(BaseHTTPRequestHandler):
             if len(tags) == 1 and READ_ID.fullmatch(tags[0]):
                 read_id = tags[0]
             static = {'/': ('index.html', 'text/html; charset=utf-8'),
+                      '/shutter': ('shutter.html', 'text/html; charset=utf-8'),
+                      '/static/shutter.js': ('shutter.js', 'text/javascript; charset=utf-8'),
                       '/static/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                       '/static/style.css': ('style.css', 'text/css; charset=utf-8')}
             if path in static:
@@ -367,6 +375,12 @@ class Handler(BaseHTTPRequestHandler):
                                 'status_pending': True}, 503)
             elif path == '/api/health':
                 self._json(self.server.web_diagnostics.health())
+            elif path == '/api/shutter':
+                self._json({'configured': self.server.shutter.configured,
+                            'speed_rpm': SPEED_RPM,
+                            'csrf_token': self.server.csrf_token})
+            elif path == '/api/shutter/follow':
+                self._json(self.server.shutter_follow.read())
             elif path == '/api/diagnostics':
                 self._json(self.server.web_diagnostics.read_diagnostics())
             elif path == '/api/health.gif':
@@ -448,6 +462,15 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length)) if length else {}
             if not isinstance(payload, dict):
                 raise ValueError('Expected a JSON object')
+            if path in ('/api/shutter', '/api/shutter/follow'):
+                if origin != expected_origin:
+                    self._json({'error': 'Open Shutter test from the garage dashboard.'}, 403)
+                    return
+                if path == '/api/shutter/follow':
+                    self._json(self.server.shutter_follow.configure(payload))
+                else:
+                    self._json(self.server.shutter_follow.manual(payload))
+                return
             if path == '/api/client-events':
                 self.server.web_diagnostics.record_events(
                     payload, self.client_address[0], self.headers.get('User-Agent', ''))

@@ -1,0 +1,92 @@
+# Garage Pi migration
+
+The Pi 4 (`pi4-8g-garage.local`) was staged from the Pi 3 with the same camera
+service, active model, shutter calibration and audio preferences. Use the update
+below to apply the current Git release to that staged installation. The Pi 3
+serves the live garage until the camera and shutter adapter are moved.
+
+The current shutter policy raises the flag on fresh, confirmed, stationary Open
+and clear. Unknown, stale views, camera loss, Closed and Blocked request the
+lowered position. Detected door travel holds the previous target. A service
+restart starts in Preview. When a model produces valid Blocked logits and its
+optional Clear correction fails, the detector keeps the Blocked result.
+
+## Update the staged Pi 4
+
+On the Windows desktop, build an archive from the intended Git commit in this
+repository. Record the commit and archive hash to identify exactly what was sent.
+
+```powershell
+$revision = git rev-parse HEAD
+git archive --format=tar -o garage-shutter-source.tar $revision capture_service ops/update_shutter_release.py
+Get-FileHash -Algorithm SHA256 garage-shutter-source.tar
+scp -o StrictHostKeyChecking=yes garage-shutter-source.tar rd@pi4-8g-garage.local:~/
+ssh -o StrictHostKeyChecking=yes rd@pi4-8g-garage.local
+```
+
+On the Pi 4, check the archive hash against the desktop. Extract into a fresh
+directory and run the updater with the matching model hash. The expected model
+for the November 2026 staged system is the dusk-hatch FP32 bundle.
+
+```sh
+sha256sum ~/garage-shutter-source.tar /var/lib/garage-capture/models/active.json
+staging=$(mktemp -d)
+tar -xf ~/garage-shutter-source.tar -C "$staging"
+sudo python3 "$staging/ops/update_shutter_release.py" \
+  --host pi4-8g-garage --staged \
+  --model-sha256 aee0d50cd04fa585d21f8708a2be9c2c9b1ebaa9f8cdfb357d1a228b6889aed9
+```
+
+`--staged` allows verification before the USB devices are moved. Once the camera
+is connected, omit it to require fresh camera assessments. The updater selects a
+new source release over the installed runtime and verifies the dashboard, model,
+saved preferences and shutter endpoints. The receipt records the hashes and
+previous release. If the health checks fail, it restores the previous source
+release and starts the service again. Running it against matching source reports
+that the target is current.
+
+## Local artifacts and a fresh SD card
+
+Source and tests live in Git. Keep the active model bundle, calibration and
+preferences in a private backup. Take the model artifact from the desktop run
+`data/nightly-learning/20261121T010417Z-hatch-false-clear/fp32-litert-wide/model.json`
+or the verified `/var/lib/garage-capture/models/active.json` on the Pi 3, and
+confirm its SHA-256 before using it. Keep `shutter-endpoints.json`,
+`detection-settings.json` and `audio-status.json` from that same data directory.
+The saved shutter endpoints, 1044 Block and 2046 Clear, apply to the same mounted
+servo and linkage. Recheck or teach both endpoints if the mounting changes.
+
+The staged Pi 4 uses arm64 Ubuntu with a dedicated Python 3.12.13 environment at
+`/opt/garage-capture/runtime`. Its production packages include LiteRT 2.1.2,
+Pillow 10.2.0, NumPy 1.26.4 and PySerial 3.5. ONNX Runtime 1.22.1 is present for
+legacy bundles. The systemd service runs as `robot` with access to `video`, `audio`
+and `dialout`. Preserve the target's service unit and drop-ins when restoring the
+same image, or reconstruct the configuration on a fresh board and verify its
+local device paths. Use the udev camera power rule in
+[`99-garage-nexigo-power.rules`](99-garage-nexigo-power.rules).
+
+The shutter drop-in sets `GARAGE_SHUTTER_PORT` to the adapter path under
+`/dev/serial/by-id/` and permits `char-ttyACM`. The service's `--device` uses the
+camera's path under `/dev/v4l/by-id/`. Verify both paths on the replacement Pi
+after the swap. Configure Bluetooth locally with BlueZ and BlueALSA after pairing
+and trusting the speaker on the new board. [`configure_speaker.py`](configure_speaker.py)
+sets up the speaker alias and reconnect timer for a paired device. The snapshot
+jobs are documented in the [capture service guide](../capture_service/README.md).
+Keep host keys, Bluetooth bond data and user credentials out of the repository.
+
+## Hardware cutover
+
+1. Archive any recent Pi 3 photos with the existing desktop sync before changing
+   hosts. Preserve that archive and start a separate sync state for the Pi 4's
+   capture database. The Pi 4 was staged with its own empty capture store.
+2. Move the NexiGo camera and Waveshare shutter USB cable to the Pi 4. Open
+   [its dashboard](http://pi4-8g-garage.local:8080/simple) and confirm the live view
+   and door status. The [shutter page](http://pi4-8g-garage.local:8080/shutter)
+   should read the current servo position and show both saved endpoints in Preview.
+3. Pair the Sansui to the Pi 4, verify Bluetooth playback and run the dashboard's
+   speaker test. Check that the hourly and open-door snapshot timers are active.
+4. With the doorway visible and the door stopped, confirm the flag position and
+   enable **Follow camera detection** locally. Keep the existing opener photo-eyes
+   operational. Check the first Clear and Block transitions while supervising.
+5. After cutover, point desktop capture sync and future reviewed model deployments
+   at the verified Pi 4. Existing desktop defaults still target the Pi 3.

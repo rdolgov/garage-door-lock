@@ -329,6 +329,41 @@ was configured. Controls require same-origin requests and a per-process CSRF
 token; unexpected Host headers are rejected. Do not expose it to the internet
 without adding an authenticated access layer.
 
+### USB shutter test
+
+Open **Shutter test** from the dashboard header. Drag the circular dial and
+release it to move the servo. Arrow keys turn the dial by about 5°, or 1° with
+Shift held. The **Speed** slider sets the next move from 1 to 45 RPM and
+saves the setting in this browser. **Stop** releases torque.
+
+Use **Align dial**, rotate the displayed marker to match the horn, then select
+**Save alignment**. The reference is saved in this browser. Alignment changes
+the display without moving the servo.
+
+Turn off the door opener and disconnect the linkage before enabling
+**Multi-turn bench test**. The dial counts signed turns through 0° and uses
+the ST3215's volatile multi-turn position limits. Bench mode uses the servo's
+configured torque limit so the motor can reach its no-load speed. It supports up to seven turns
+in each direction from the servo's reference. Switching off bench mode restores
+the previous single-turn limits. The firmware resets its turn count at power-up.
+
+The Pi uses system PySerial and the adapter's persistent USB serial path from
+`GARAGE_SHUTTER_PORT`. The panel uses the dashboard's same-origin and CSRF
+checks. Opening the page reads the current angle.
+
+**Follow camera detection** commands 45 RPM between the two saved encoder
+positions with reduced torque for the attached shutter. A fresh, stationary
+**Open · clear** assessment requests Clear eye.
+**Open · blocked**, **Closed**, and **Unknown** request Block eye, including an
+unavailable, stale or invalid assessment. Detected door motion holds the previous
+target so the flag does not interrupt travel while the motion guard reports
+Unknown. Collection mode also holds. Manual movement and **Stop** turn following off. After a service
+restart, the panel starts in preview. The installed photo-eyes provide the
+opener's obstruction sensing, and the shutter servo only moves the flag.
+
+See the [Pi migration guide](../ops/GARAGE_PI_MIGRATION.md) to apply the
+versioned shutter sources to a replacement board and verify the hardware cutover.
+
 Useful SSH diagnostics:
 
 ```sh

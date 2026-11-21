@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shutter test · Garage camera</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/shutter.js" defer></script>
+</head>
+<body>
+  <main class="page shutter-page">
+    <header class="page-header">
+      <h1>Shutter test</h1>
+      <a class="button secondary" href="/">Garage camera</a>
+    </header>
+    <section class="panel shutter-panel" aria-labelledby="shutter-position">
+      <div class="shutter-heading">
+        <div>
+          <h2 id="shutter-position">Servo position</h2>
+          <p id="shutter-instructions" class="subtle">Drag around the dial and release to move.</p>
+        </div>
+        <button id="stop" class="button secondary compact" type="button" disabled>Stop</button>
+      </div>
+      <div id="dial" class="shutter-dial" role="slider" aria-labelledby="shutter-position"
+           aria-describedby="shutter-instructions" aria-disabled="true" tabindex="0">
+        <span class="shutter-dial-zero" aria-hidden="true">0°</span>
+        <span id="dial-pointer" class="shutter-dial-pointer" aria-hidden="true"></span>
+        <span class="shutter-dial-center" aria-hidden="true">
+          <strong id="dial-angle">—</strong>
+          <span id="dial-turns"></span>
+        </span>
+      </div>
+      <p id="servo-feedback" role="status">Reading servo position…</p>
+      <p id="servo-error" class="notice error-notice" role="alert" hidden></p>
+      <div class="shutter-speed">
+        <label for="servo-speed">Speed</label>
+        <output id="servo-speed-value" for="servo-speed">—</output>
+        <input id="servo-speed" type="range" step="1" disabled>
+      </div>
+      <div class="shutter-actions">
+        <button id="align" class="button secondary" type="button" disabled>Align dial</button>
+        <button id="cancel-align" class="button secondary" type="button" hidden>Cancel</button>
+      </div>
+      <div class="shutter-mode">
+        <label class="voice-toggle">
+          <input id="multi-turn" type="checkbox" aria-describedby="multi-turn-help" disabled> Multi-turn bench test
+        </label>
+        <p id="multi-turn-help" class="subtle">Turn off the door opener and disconnect the shutter linkage before enabling bench mode for full-speed tests.</p>
+      </div>
+    </section>
+    <section class="panel shutter-panel shutter-follow" aria-labelledby="shutter-follow-title">
+      <h2 id="shutter-follow-title">Follow camera detection</h2>
+      <p id="shutter-follow-status" role="status">Reading camera and shutter settings…</p>
+      <p id="shutter-follow-positions" class="subtle"></p>
+      <p id="shutter-follow-error" class="notice error-notice" role="alert" hidden></p>
+      <div class="shutter-actions">
+        <button id="save-block" class="button secondary compact" type="button" disabled>Save current as blocked</button>
+        <button id="save-clear" class="button secondary compact" type="button" disabled>Save current as clear</button>
+      </div>
+      <label class="voice-toggle"><input id="follow-camera" type="checkbox" disabled> Move shutter with camera detection</label>
+      <p class="subtle">A fresh, confirmed Clear result raises the shutter. Blocked, Closed, Unknown or an unavailable camera lowers it. During detected door travel the shutter holds its position. Manual dial moves and Stop turn off following.</p>
+    </section>
+  </main>
+</body>
+</html>

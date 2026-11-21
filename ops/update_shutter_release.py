@@ -1,0 +1,147 @@
+"""Install the shutter and classifier updates from a Git checkout on a staged Pi."""
+
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import py_compile
+import re
+import shutil
+import socket
+import subprocess
+import time
+from urllib.request import build_opener, ProxyHandler
+
+
+SOURCE_FILES = (
+    'joint_scene.py', 'server.py', 'shutter_follow.py', 'shutter_test.py',
+    'static/index.html', 'static/style.css', 'static/shutter.html', 'static/shutter.js',
+)
+DATA_FILES = ('models/active.json', 'detection-settings.json', 'shutter-endpoints.json', 'audio-status.json')
+ROOT = Path('/opt/garage-capture')
+DATA = Path('/var/lib/garage-capture')
+UNIT = 'garage-capture.service'
+
+
+def digest(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def data_hashes():
+    return {name: digest(DATA/name) for name in DATA_FILES if (DATA/name).is_file()}
+
+
+def read_status(path):
+    opener = build_opener(ProxyHandler({}))
+    with opener.open('http://127.0.0.1:8080'+path, timeout=4) as response:
+        return json.load(response)
+
+
+def service(action):
+    subprocess.run(['systemctl', action, UNIT], check=True, timeout=55)
+
+
+def activate(current, release):
+    temporary = current.with_name('current.shutter-next')
+    temporary.symlink_to(release, target_is_directory=True)
+    os.replace(temporary, current)
+
+
+def wait_for_dashboard(camera_required, expected_mode, expected_positions):
+    deadline = time.monotonic()+35
+    while time.monotonic() < deadline:
+        try:
+            status = read_status('/api/status')
+            follow = read_status('/api/shutter/follow')
+            detection = status['detection']
+            age = detection['frame_age_seconds']
+            fresh = age is not None and 0 <= age <= 3 and detection['error'] is None
+            connected = status['camera']['connected']
+            if (detection['model']['available'] and detection['operation_mode'] == expected_mode
+                    and (not camera_required or (connected and (expected_mode != 'detect' or fresh)))
+                    and follow['available'] and not follow['armed'] and not follow['error']
+                    and follow['positions'] == expected_positions):
+                return {'model_id': detection['model']['model_id'], 'mode': expected_mode,
+                        'camera_connected': connected, 'state': detection['state'], 'follow': follow}
+        except (OSError, ValueError, KeyError):
+            pass
+        time.sleep(.6)
+    raise RuntimeError('The updated dashboard or configured detector did not become healthy.')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--host', required=True, help='Expected local hostname of the target Pi')
+    parser.add_argument('--model-sha256', required=True, help='Expected SHA-256 of the installed model JSON')
+    parser.add_argument('--staged', action='store_true', help='Allow an unplugged camera during a migration rehearsal')
+    args = parser.parse_args()
+    hostname = socket.gethostname()
+    if os.geteuid() != 0 or hostname != args.host:
+        raise SystemExit('Run as root on the explicitly named target Pi.')
+    if not re.fullmatch('[a-f0-9]{64}', args.model_sha256):
+        raise SystemExit('Specify the reviewed model JSON SHA-256 in lowercase.')
+
+    current = ROOT/'current'
+    releases = (ROOT/'releases').resolve(strict=True)
+    previous = current.resolve(strict=True)
+    if not current.is_symlink() or previous.parent != releases:
+        raise RuntimeError('Expected an existing managed release under /opt/garage-capture/releases.')
+    preserved = data_hashes()
+    if preserved.get('models/active.json') != args.model_sha256:
+        raise RuntimeError('The active model differs from the requested model checksum.')
+    status = read_status('/api/status')
+    follow = read_status('/api/shutter/follow')
+    if follow['armed'] or status['capture']['running']:
+        raise RuntimeError('Put shutter following in Preview and stop recording before restarting the service.')
+    if not args.staged and not status['camera']['connected']:
+        raise RuntimeError('Connect the camera first, or specify --staged for a hardware migration.')
+    if set(follow['positions']) != {'block', 'clear'} or not follow['available'] or follow['error']:
+        raise RuntimeError('Check the staged servo configuration and both saved shutter endpoints first.')
+
+    source = Path(__file__).resolve().parents[1]/'capture_service'
+    hashes = {name: digest(source/name) for name in SOURCE_FILES}
+    bundle_hash = sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+    if all((previous/name).is_file() and digest(previous/name) == checksum for name, checksum in hashes.items()):
+        print(json.dumps({'release': str(previous), 'sources': hashes, 'already_current': True,
+                          'live': wait_for_dashboard(not args.staged, status['detection']['operation_mode'], follow['positions'])}))
+        return
+
+    stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
+    new = releases/('shutter-'+bundle_hash[:12]+'-'+stamp.lower())
+    shutil.copytree(previous, new, symlinks=True, ignore=shutil.ignore_patterns('__pycache__'))
+    for name, checksum in hashes.items():
+        target = new/name
+        if target.is_symlink() or not target.parent.resolve().is_relative_to(new):
+            raise RuntimeError(f'Unexpected symlink at {name}.')
+        shutil.copyfile(source/name, target)
+        if digest(target) != checksum:
+            raise RuntimeError(f'Copy checksum failed for {name}.')
+        if target.suffix == '.py':
+            py_compile.compile(str(target), doraise=True)
+
+    if (current.resolve() != previous or data_hashes() != preserved
+            or read_status('/api/shutter/follow')['armed'] or read_status('/api/status')['capture']['running']):
+        raise RuntimeError('The live release, settings or controls changed during preparation. Rerun after checking the dashboard.')
+    service('stop')
+    try:
+        activate(current, new)
+        service('start')
+        live = wait_for_dashboard(not args.staged, status['detection']['operation_mode'], follow['positions'])
+        if data_hashes() != preserved:
+            raise RuntimeError('The model or saved preferences changed during the update.')
+    except BaseException:
+        if current.resolve() == new:
+            service('stop')
+            activate(current, previous)
+        service('start')
+        raise
+
+    receipt = {'host': hostname, 'previous_release': str(previous), 'release': str(new),
+               'sources': hashes, 'model_sha256': preserved['models/active.json'], 'live': live}
+    (new/'shutter-update.json').write_text(json.dumps(receipt, indent=2)+'\n', encoding='utf-8')
+    print(json.dumps(receipt, indent=2))
+
+
+if __name__ == '__main__':
+    main()
