@@ -96,10 +96,18 @@ Pair and trust the Sansui on the replacement Pi using BlueZ. For the T1, a
 establish a persistent bond. Turn pairability off after setup. Confirm
 `Paired: yes`, `Bonded: yes` and `Trusted: yes` in `bluetoothctl info`.
 [`configure_speaker.py`](configure_speaker.py) sets up the BlueALSA alias and
-reconnect timer on fresh installations. Run **Test speaker** in the dashboard
-after connection. The snapshot jobs are documented in the
-[capture service guide](../capture_service/README.md). Keep host keys, Bluetooth
-bond data and user credentials out of the repository.
+reconnect timer on fresh installations. On this Pi 4, BlueALSA 4.3.1 lost its
+playback stream when an alert triggered a change to the negotiated audio format.
+The Sansui negotiated 48 kHz stereo. In
+`/etc/alsa/conf.d/99-garage-speaker.conf`, keep the existing BlueALSA device,
+profile and hint and set the outer `plug` PCM's slave properties to
+`slave.rate 48000` and `slave.channels 2`. ALSA converts the app's WAV input
+before passing it to BlueALSA. Reconnect the speaker once after applying this
+change, then verify **Test speaker** and a spoken detection status from the
+dashboard. [BlueALSA format conversion notes](https://github.com/arkq/bluez-alsa/issues/774)
+
+The snapshot jobs are documented in the [capture service guide](../capture_service/README.md).
+Keep host keys, Bluetooth bond data and user credentials out of the repository.
 
 ## Hardware cutover
 
