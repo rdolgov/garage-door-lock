@@ -77,11 +77,29 @@ local device paths. Use the udev camera power rule in
 The shutter drop-in sets `GARAGE_SHUTTER_PORT` to the adapter path under
 `/dev/serial/by-id/` and permits `char-ttyACM`. The service's `--device` uses the
 camera's path under `/dev/v4l/by-id/`. Verify both paths on the replacement Pi
-after the swap. Configure Bluetooth locally with BlueZ and BlueALSA after pairing
-and trusting the speaker on the new board. [`configure_speaker.py`](configure_speaker.py)
-sets up the speaker alias and reconnect timer for a paired device. The snapshot
-jobs are documented in the [capture service guide](../capture_service/README.md).
-Keep host keys, Bluetooth bond data and user credentials out of the repository.
+after the swap. On the Pi 4, preload `cdc_acm` so the serial device class exists
+when systemd applies the capture service's device permissions. With shutter
+following in Preview, run:
+
+```sh
+printf '%s\n' cdc_acm | sudo tee /etc/modules-load.d/garage-shutter.conf
+sudo modprobe cdc_acm
+sudo systemctl restart garage-capture.service
+```
+
+Use **Read position** on the shutter page to verify adapter access. In the
+dashboard, set **Image orientation** to the model's input rotation. The dusk-hatch
+model expects 90° clockwise and receives 720 × 1280 portrait images.
+
+Pair and trust the Sansui on the replacement Pi using BlueZ. For the T1, a
+`NoInputNoOutput` pairing agent with the controller temporarily pairable can
+establish a persistent bond. Turn pairability off after setup. Confirm
+`Paired: yes`, `Bonded: yes` and `Trusted: yes` in `bluetoothctl info`.
+[`configure_speaker.py`](configure_speaker.py) sets up the BlueALSA alias and
+reconnect timer on fresh installations. Run **Test speaker** in the dashboard
+after connection. The snapshot jobs are documented in the
+[capture service guide](../capture_service/README.md). Keep host keys, Bluetooth
+bond data and user credentials out of the repository.
 
 ## Hardware cutover
 
