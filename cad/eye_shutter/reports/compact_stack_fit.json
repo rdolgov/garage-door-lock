@@ -1,0 +1,12 @@
+{
+  "pcb_pattern_mm": [
+    37,
+    28
+  ],
+  "carrier_width_mm": 29.0,
+  "component_allowance_mm": 20.0,
+  "upper_height_above_eye_mm": 99.8,
+  "clearance_above_servo_mm": 11.89,
+  "assembly_width_mm": 37.2,
+  "assembly_depth_mm": 53.2
+}

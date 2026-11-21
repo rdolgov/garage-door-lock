@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Waveshare",
+  "part": "Bus Servo Adapter (A)",
+  "sku": "25514",
+  "resourcePage": "https://docs.waveshare.com/Bus_Servo_Adapter_A/Resources-And-Documents",
+  "archiveUrl": "https://files.waveshare.com/wiki/Bus-Servo-Adapter-%28A%29/Bus%20Servo%20Adapter%20%28A%29_3D.zip",
+  "archiveMember": "Bus Servo Adapter (A).step",
+  "file": "bus-servo-adapter-a.step",
+  "bytes": 26606280,
+  "sha256": "5b04c6802fe661c3f3f2ed02c4decdb2f557bc0d8a85376b6ad6c38db2bb667f",
+  "license": "No model-specific license stated on resource page or in downloaded ZIP.",
+  "dateRetrieved": "2026-11-19"
+}

@@ -24,6 +24,8 @@ data/
 
 # Reproducible archives, installer payloads and slicer scratch output
 *.zip
+!/cad/eye_shutter/print/shutter-29mm-60mm-down-all-parts-no-cover.zip
+/cad/eye_shutter/print/shutter-29mm-60mm-down-all-parts-no-cover/
 *.tar.gz
 *.gcode
 *.log

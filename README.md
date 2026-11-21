@@ -329,6 +329,7 @@ printing. Older CAD variants are retained as design history.
 | `desktop_review/` | Desktop image annotation review and training evidence dashboard |
 | `ops/` | Deployment, speaker setup, live checks and reboot verification scripts |
 | `cad/camera_mount/` | Parametric mount generators, STEP/STL exports and design notes |
+| [Photo-eye shutter](cad/eye_shutter/COMPACT.md) | Servo bracket, shutter linkage, Waveshare mount, removable cover, and print files |
 | `cad/tripod_fit/` | Camera screw/platform fit prototypes and attachment instructions |
 | `cad/` | Earlier sensor and enclosure prototypes |
 | `print/` | Printable projects and preparation scripts |

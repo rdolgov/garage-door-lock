@@ -1,0 +1,76 @@
+[
+  {
+    "query": "STS3215",
+    "status": 200,
+    "total": 0,
+    "candidates": []
+  },
+  {
+    "query": "ST3215",
+    "status": 200,
+    "total": 3,
+    "candidates": [
+      {
+        "id": "waveshare_feetech_st3215_servo",
+        "name": "Waveshare Feetech ST3215 Servo",
+        "stepUrl": "https://media.githubusercontent.com/media/earthtojake/step.parts/c6113328a5695b976a010a203a90fe86191769bf/catalog/step/waveshare_feetech_st3215_servo.step",
+        "sha256": "29954eb73bd22b3f9536de2c1d8f96843b5c5b32288a8f4cb09709b8b892e39b"
+      },
+      {
+        "id": "waveshare_feetech_st3235_servo",
+        "name": "Waveshare Feetech ST3235 Servo",
+        "stepUrl": "https://media.githubusercontent.com/media/earthtojake/step.parts/c6113328a5695b976a010a203a90fe86191769bf/catalog/step/waveshare_feetech_st3235_servo.step",
+        "sha256": "a306f8ca0016d63823b8e33496c944984e7e54d4453f6328feb54f14666a676b"
+      },
+      {
+        "id": "waveshare_feetech_st3215_hs_servo",
+        "name": "Waveshare Feetech ST3215-HS Servo Motor",
+        "stepUrl": "https://media.githubusercontent.com/media/earthtojake/step.parts/c6113328a5695b976a010a203a90fe86191769bf/catalog/step/waveshare_feetech_st3215_hs_servo.step",
+        "sha256": "36599c3135ab180e6932ceb58989eb351a2b4b80a7fc82e07764d4d2417bbc34"
+      }
+    ]
+  },
+  {
+    "query": "3215",
+    "status": 200,
+    "total": 4,
+    "candidates": [
+      {
+        "id": "waveshare_feetech_st3215_servo",
+        "name": "Waveshare Feetech ST3215 Servo",
+        "stepUrl": "https://media.githubusercontent.com/media/earthtojake/step.parts/c6113328a5695b976a010a203a90fe86191769bf/catalog/step/waveshare_feetech_st3215_servo.step",
+        "sha256": "29954eb73bd22b3f9536de2c1d8f96843b5c5b32288a8f4cb09709b8b892e39b"
+      },
+      {
+        "id": "waveshare_feetech_st3235_servo",
+        "name": "Waveshare Feetech ST3235 Servo",
+        "stepUrl": "https://media.githubusercontent.com/media/earthtojake/step.parts/c6113328a5695b976a010a203a90fe86191769bf/catalog/step/waveshare_feetech_st3235_servo.step",
+        "sha256": "a306f8ca0016d63823b8e33496c944984e7e54d4453f6328feb54f14666a676b"
+      },
+      {
+        "id": "waveshare_feetech_st3215_hs_servo",
+        "name": "Waveshare Feetech ST3215-HS Servo Motor",
+        "stepUrl": "https://media.githubusercontent.com/media/earthtojake/step.parts/c6113328a5695b976a010a203a90fe86191769bf/catalog/step/waveshare_feetech_st3215_hs_servo.step",
+        "sha256": "36599c3135ab180e6932ceb58989eb351a2b4b80a7fc82e07764d4d2417bbc34"
+      },
+      {
+        "id": "crystal_smd_3215_2pin_3_2x1_5mm",
+        "name": "Crystal SMD 3215-2 Pin 3.2x1.5mm",
+        "stepUrl": "https://media.githubusercontent.com/media/earthtojake/step.parts/c6113328a5695b976a010a203a90fe86191769bf/catalog/step/crystal_smd_3215_2pin_3_2x1_5mm.step",
+        "sha256": "14a0b12350c33f1b81c295405180a61008ab76c94d472f1cc7d21ef449733587"
+      }
+    ]
+  },
+  {
+    "query": "Bus Servo Adapter",
+    "status": 200,
+    "total": 0,
+    "candidates": []
+  },
+  {
+    "query": "Waveshare Adapter",
+    "status": 200,
+    "total": 0,
+    "candidates": []
+  }
+]

@@ -1,0 +1,42 @@
+{
+  "cover_size_xyz_mm": [
+    35.6,
+    54.4,
+    95.3
+  ],
+  "bottom_above_eye_top_mm": 7.7,
+  "top_above_eye_top_mm": 103.0,
+  "cover_solid_cm3": 24.831,
+  "straight_front_removal_verified_mm": 52,
+  "conservative_shutter_swept_box_clearance_to_cover_mm": 1.4,
+  "cover_to_servo_mm": 1.138,
+  "cover_to_populated_pcb_mm": 3.354,
+  "shell_clearance_from_connector_body_extruded_30mm_in_mating_direction_mm": {
+    "DC_barrel": 2.0,
+    "power_terminal": 2.2,
+    "servo_socket_1": 2.76,
+    "servo_socket_2": 2.76,
+    "USB_C": 4.69,
+    "UART_header": 2.92
+  },
+  "cover_screw_engagement_mm": 3.1,
+  "carrier_screw_engagement_mm": 5.2,
+  "meshes": {
+    "compact_stack_cover": {
+      "solids": 1,
+      "size_mm": [
+        35.6,
+        95.3,
+        54.4
+      ]
+    },
+    "compact_stack_base_and_cover": {
+      "solids": 2,
+      "size_mm": [
+        79.8,
+        95.3,
+        54.4
+      ]
+    }
+  }
+}

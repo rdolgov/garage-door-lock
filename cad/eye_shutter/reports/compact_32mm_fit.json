@@ -1,0 +1,59 @@
+{
+  "rear_pilot_pitch_mm": [
+    20.5,
+    24.45
+  ],
+  "saddle_outer_width_mm": 37.2,
+  "upper_bracket_width_mm": 30.0,
+  "shutter_travel_mm": 23.189,
+  "guide_outer_width_mm": 30.0,
+  "open_lens_clearance_mm": 3.789,
+  "shutter_in_front_of_eye_mm": [
+    9.0,
+    11.0
+  ],
+  "leading_guide_in_front_of_eye_mm": 12.8,
+  "sweep_samples": 55,
+  "additional_angle_checks_deg": [
+    -72.5,
+    -70.0,
+    70.0,
+    72.5
+  ],
+  "slot_geometric_endpoint_allowance_deg": 7.01,
+  "shutter_and_linkage_stay_inside_eye_width": true,
+  "moving_lateral_extent_mm": [
+    -13.0,
+    12.85
+  ],
+  "nominal_minimum_gaps_mm": {
+    "crank_guide": 0.7,
+    "pin_guide": 0.45,
+    "nut_guide": 0.972,
+    "nut_servo": 0.641,
+    "pin_servo": 1.2,
+    "pin_slider": 0.25,
+    "guide_slider": 0.2,
+    "crank_slider": 1.7,
+    "pin_base": 5.774,
+    "nut_base": 5.706,
+    "crank_base": 7.3,
+    "slider_base": 11.0,
+    "slider_nut": 3.7
+  },
+  "expanded_minimum_gaps_mm": {
+    "crank_guide": 0.7,
+    "pin_guide": 0.45,
+    "nut_guide": 0.528,
+    "nut_servo": 0.641,
+    "pin_servo": 1.2,
+    "pin_slider": 0.25,
+    "guide_slider": 0.2,
+    "crank_slider": 1.7,
+    "pin_base": 5.694,
+    "nut_base": 5.7,
+    "crank_base": 7.3,
+    "slider_base": 11.0,
+    "slider_nut": 3.7
+  }
+}

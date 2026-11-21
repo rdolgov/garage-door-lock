@@ -1,0 +1,28 @@
+{
+  "id": "waveshare_feetech_st3215_servo",
+  "name": "Waveshare Feetech ST3215 Servo",
+  "description": "Waveshare Feetech ST3215 Servo actuator.",
+  "category": "actuator",
+  "family": "feetech",
+  "tags": [
+    "motor",
+    "robotic-actuator",
+    "servo"
+  ],
+  "aliases": [
+    "ST3215 Servo",
+    "ST3215 ServoModule"
+  ],
+  "productPage": "https://www.waveshare.com/wiki/ST3215_Servo",
+  "attributes": {
+    "manufacturer": "Waveshare Feetech",
+    "model": "ST3215 Servo"
+  },
+  "stepUrl": "https://media.githubusercontent.com/media/earthtojake/step.parts/c6113328a5695b976a010a203a90fe86191769bf/catalog/step/waveshare_feetech_st3215_servo.step",
+  "glbUrl": "https://8ljrorjug0ps5al0.public.blob.vercel-storage.com/preview/glb/waveshare_feetech_st3215_servo-29954eb73bd22b3f9536de2c1d8f96843b5c5b32288a8f4cb09709b8b892e39b.glb",
+  "pngUrl": "https://8ljrorjug0ps5al0.public.blob.vercel-storage.com/preview/png/waveshare_feetech_st3215_servo-29954eb73bd22b3f9536de2c1d8f96843b5c5b32288a8f4cb09709b8b892e39b.png",
+  "byteSize": 3025292,
+  "sha256": "29954eb73bd22b3f9536de2c1d8f96843b5c5b32288a8f4cb09709b8b892e39b",
+  "pageUrl": "https://www.step.parts/parts/waveshare_feetech_st3215_servo",
+  "apiUrl": "https://api.step.parts/v1/parts/waveshare_feetech_st3215_servo"
+}

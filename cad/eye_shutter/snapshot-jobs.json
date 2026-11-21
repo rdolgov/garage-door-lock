@@ -1,0 +1,67 @@
+{
+  "jobs": [
+    {
+      "input": "cad\\eye_shutter\\shutter_closed.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "cad\\eye_shutter\\review\\shutter_closed-0.png",
+          "camera": "iso"
+        },
+        {
+          "path": "cad\\eye_shutter\\review\\shutter_closed-1.png",
+          "camera": {
+            "direction": [
+              -1,
+              1,
+              -0.8
+            ]
+          }
+        },
+        {
+          "path": "cad\\eye_shutter\\review\\shutter_closed-2.png",
+          "camera": "top"
+        },
+        {
+          "path": "cad\\eye_shutter\\review\\shutter_closed-3.png",
+          "camera": "front"
+        }
+      ],
+      "render": {
+        "viewLabels": true,
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    },
+    {
+      "input": "cad\\eye_shutter\\shutter_open.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "cad\\eye_shutter\\review\\shutter_open-0.png",
+          "camera": "front"
+        }
+      ],
+      "render": {
+        "viewLabels": true,
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    },
+    {
+      "input": "cad\\eye_shutter\\parts_layout.step.py",
+      "mode": "view",
+      "outputs": [
+        {
+          "path": "cad\\eye_shutter\\review\\parts_layout-0.png",
+          "camera": "iso"
+        }
+      ],
+      "render": {
+        "viewLabels": true,
+        "padding": 0.12,
+        "sizeProfile": "diagnostic"
+      }
+    }
+  ]
+}

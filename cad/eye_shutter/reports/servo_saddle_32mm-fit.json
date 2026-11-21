@@ -1,0 +1,14 @@
+{
+  "opening_mm": 32.4,
+  "side_clearance_mm": 0.2,
+  "jaw_outer_width_mm": 37.2,
+  "grip_mm": 30.0,
+  "upper_frame_overhang_each_side_mm": 18.799999999999997,
+  "flag_range_from_lens_face_mm": [
+    5.3,
+    7.3
+  ],
+  "flag_max_left_overhang_from_eye_side_mm": 19.89,
+  "eye_motor_deck_interference": false,
+  "upper_geometry_matches_previous": true
+}

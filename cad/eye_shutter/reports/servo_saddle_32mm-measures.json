@@ -1,0 +1,482 @@
+{
+  "opening": {
+    "ok": true,
+    "axis": "x",
+    "from": {
+      "cadPath": "cad/eye_shutter/print/servo_saddle_32mm",
+      "stepPath": "cad/eye_shutter/print/servo_saddle_32mm.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.1.f9",
+      "displaySelector": "f9",
+      "copyText": "#f9",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "f9",
+        "bbox": {
+          "min": [
+            -16.2,
+            -15.0,
+            2.0
+          ],
+          "max": [
+            -16.2,
+            15.0,
+            13.6
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            0.0,
+            30.0,
+            11.6
+          ],
+          "extentAxis": "y",
+          "center": [
+            -16.2,
+            0.0,
+            7.8
+          ],
+          "diag": 32.1645767887594
+        },
+        "center": [
+          -16.2,
+          0.0,
+          7.8
+        ],
+        "occurrenceId": "o1.1",
+        "shapeId": "s1",
+        "kind": "plane",
+        "area": 348.0,
+        "origin": [
+          -16.2,
+          -15.0,
+          0.0
+        ],
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "axisAlignment": {
+          "axis": "x",
+          "sign": 1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "x",
+          "sign": 1,
+          "aligned": true
+        },
+        "axis": "x",
+        "coordinate": -16.2,
+        "planeOffset": -16.2
+      },
+      "coordinate": -16.2,
+      "coordinateSource": "coordinate"
+    },
+    "to": {
+      "cadPath": "cad/eye_shutter/print/servo_saddle_32mm",
+      "stepPath": "cad/eye_shutter/print/servo_saddle_32mm.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.1.f11",
+      "displaySelector": "f11",
+      "copyText": "#f11",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "f11",
+        "bbox": {
+          "min": [
+            16.2,
+            -15.0,
+            2.0
+          ],
+          "max": [
+            16.2,
+            15.0,
+            13.6
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            0.0,
+            30.0,
+            11.6
+          ],
+          "extentAxis": "y",
+          "center": [
+            16.2,
+            0.0,
+            7.8
+          ],
+          "diag": 32.1645767887594
+        },
+        "center": [
+          16.2,
+          0.0,
+          7.8
+        ],
+        "occurrenceId": "o1.1",
+        "shapeId": "s1",
+        "kind": "plane",
+        "area": 348.0,
+        "origin": [
+          16.2,
+          -15.0,
+          0.0
+        ],
+        "normal": [
+          -1.0,
+          -0.0,
+          -0.0
+        ],
+        "axisAlignment": {
+          "axis": "x",
+          "sign": -1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "x",
+          "sign": -1,
+          "aligned": true
+        },
+        "axis": "x",
+        "coordinate": 16.2,
+        "planeOffset": -16.2
+      },
+      "coordinate": 16.2,
+      "coordinateSource": "coordinate"
+    },
+    "measurement": {
+      "signedDistance": 32.4,
+      "absoluteDistance": 32.4,
+      "euclideanDistance": 32.4,
+      "vectorRelationship": {
+        "relation": "opposed",
+        "dot": -1.0,
+        "aligned": true
+      }
+    }
+  },
+  "outside": {
+    "ok": true,
+    "axis": "x",
+    "from": {
+      "cadPath": "cad/eye_shutter/print/servo_saddle_32mm",
+      "stepPath": "cad/eye_shutter/print/servo_saddle_32mm.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.1.f6",
+      "displaySelector": "f6",
+      "copyText": "#f6",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "f6",
+        "bbox": {
+          "min": [
+            -18.6,
+            -15.0,
+            0.0
+          ],
+          "max": [
+            -18.6,
+            15.0,
+            13.6
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            0.0,
+            30.0,
+            13.6
+          ],
+          "extentAxis": "y",
+          "center": [
+            -18.6,
+            0.0,
+            6.8
+          ],
+          "diag": 32.93873100166429
+        },
+        "center": [
+          -18.6,
+          0.0,
+          6.8
+        ],
+        "occurrenceId": "o1.1",
+        "shapeId": "s1",
+        "kind": "plane",
+        "area": 408.0,
+        "origin": [
+          -18.6,
+          -15.0,
+          0.0
+        ],
+        "normal": [
+          -1.0,
+          -0.0,
+          -0.0
+        ],
+        "axisAlignment": {
+          "axis": "x",
+          "sign": -1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "x",
+          "sign": -1,
+          "aligned": true
+        },
+        "axis": "x",
+        "coordinate": -18.6,
+        "planeOffset": 18.6
+      },
+      "coordinate": -18.6,
+      "coordinateSource": "coordinate"
+    },
+    "to": {
+      "cadPath": "cad/eye_shutter/print/servo_saddle_32mm",
+      "stepPath": "cad/eye_shutter/print/servo_saddle_32mm.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.1.f14",
+      "displaySelector": "f14",
+      "copyText": "#f14",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "f14",
+        "bbox": {
+          "min": [
+            18.6,
+            -15.0,
+            0.0
+          ],
+          "max": [
+            18.6,
+            15.0,
+            13.6
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            0.0,
+            30.0,
+            13.6
+          ],
+          "extentAxis": "y",
+          "center": [
+            18.6,
+            0.0,
+            6.8
+          ],
+          "diag": 32.93873100166429
+        },
+        "center": [
+          18.6,
+          0.0,
+          6.8
+        ],
+        "occurrenceId": "o1.1",
+        "shapeId": "s1",
+        "kind": "plane",
+        "area": 408.0,
+        "origin": [
+          18.6,
+          -15.0,
+          0.0
+        ],
+        "normal": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "axisAlignment": {
+          "axis": "x",
+          "sign": 1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "x",
+          "sign": 1,
+          "aligned": true
+        },
+        "axis": "x",
+        "coordinate": 18.6,
+        "planeOffset": 18.6
+      },
+      "coordinate": 18.6,
+      "coordinateSource": "coordinate"
+    },
+    "measurement": {
+      "signedDistance": 37.2,
+      "absoluteDistance": 37.2,
+      "euclideanDistance": 37.2,
+      "vectorRelationship": {
+        "relation": "opposed",
+        "dot": -1.0,
+        "aligned": true
+      }
+    }
+  },
+  "depth": {
+    "ok": true,
+    "axis": "y",
+    "from": {
+      "cadPath": "cad/eye_shutter/print/servo_saddle_32mm",
+      "stepPath": "cad/eye_shutter/print/servo_saddle_32mm.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.1.f2",
+      "displaySelector": "f2",
+      "copyText": "#f2",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "f2",
+        "bbox": {
+          "min": [
+            -34.8,
+            -15.0,
+            0.0
+          ],
+          "max": [
+            34.8,
+            -15.0,
+            16.6
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            69.6,
+            0.0,
+            16.6
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            -15.0,
+            8.3
+          ],
+          "diag": 71.55221869376238
+        },
+        "center": [
+          -0.0,
+          -15.0,
+          13.214682
+        ],
+        "occurrenceId": "o1.1",
+        "shapeId": "s1",
+        "kind": "plane",
+        "area": 272.08,
+        "origin": [
+          -34.8,
+          -15.0,
+          13.6
+        ],
+        "normal": [
+          -0.0,
+          -1.0,
+          -0.0
+        ],
+        "axisAlignment": {
+          "axis": "y",
+          "sign": -1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "y",
+          "sign": -1,
+          "aligned": true
+        },
+        "axis": "y",
+        "coordinate": -15.0,
+        "planeOffset": 15.0
+      },
+      "coordinate": -15.0,
+      "coordinateSource": "coordinate"
+    },
+    "to": {
+      "cadPath": "cad/eye_shutter/print/servo_saddle_32mm",
+      "stepPath": "cad/eye_shutter/print/servo_saddle_32mm.step",
+      "selectorType": "face",
+      "normalizedSelector": "o1.1.f4",
+      "displaySelector": "f4",
+      "copyText": "#f4",
+      "positioning": {
+        "selectorType": "face",
+        "selector": "f4",
+        "bbox": {
+          "min": [
+            -34.8,
+            15.0,
+            0.0
+          ],
+          "max": [
+            34.8,
+            15.0,
+            16.6
+          ]
+        },
+        "bboxFacts": {
+          "size": [
+            69.6,
+            0.0,
+            16.6
+          ],
+          "extentAxis": "x",
+          "center": [
+            0.0,
+            15.0,
+            8.3
+          ],
+          "diag": 71.55221869376238
+        },
+        "center": [
+          -0.0,
+          15.0,
+          13.214682
+        ],
+        "occurrenceId": "o1.1",
+        "shapeId": "s1",
+        "kind": "plane",
+        "area": 272.08,
+        "origin": [
+          -34.8,
+          15.0,
+          13.6
+        ],
+        "normal": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "axisAlignment": {
+          "axis": "y",
+          "sign": 1,
+          "aligned": true,
+          "magnitude": 1.0
+        },
+        "normalAxis": {
+          "axis": "y",
+          "sign": 1,
+          "aligned": true
+        },
+        "axis": "y",
+        "coordinate": 15.0,
+        "planeOffset": 15.0
+      },
+      "coordinate": 15.0,
+      "coordinateSource": "coordinate"
+    },
+    "measurement": {
+      "signedDistance": 30.0,
+      "absoluteDistance": 30.0,
+      "euclideanDistance": 30.0,
+      "vectorRelationship": {
+        "relation": "opposed",
+        "dot": -1.0,
+        "aligned": true
+      }
+    }
+  }
+}

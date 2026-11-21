@@ -1,0 +1,41 @@
+{
+  "source": "C:\\Users\\roman\\Documents\\dev\\hardware\\garage-lock\\cad\\eye_shutter\\print\\compact_32mm_guide.stl",
+  "source_sha256": "4831151a79f9e5b9a94c16706e48316d50eaf54a2ae2f8f6d82e9a8de23b30bf",
+  "size": [
+    30.0,
+    34.0,
+    14.8
+  ],
+  "volume_cm3": 1.811,
+  "filament_g": 3.502,
+  "time_seconds": 1170,
+  "warning": "",
+  "sections": {
+    "Support": 58,
+    "Support interface": 25,
+    "Support transition": 5
+  },
+  "support_feature_seconds": 165.4,
+  "profile": {
+    "printer_model": "Bambu Lab X2D",
+    "print_settings_id": "0.16mm Standard @BBL X2D",
+    "nozzle_diameter": [
+      "0.4",
+      "0.4"
+    ],
+    "filament_type": [
+      "PLA",
+      "PLA",
+      "PLA",
+      "PLA",
+      "PLA"
+    ],
+    "curr_bed_type": "Textured PEI Plate",
+    "layer_height": "0.16",
+    "enable_support": "1",
+    "support_type": "normal(auto)"
+  },
+  "verified_mesh_triangles": 2672,
+  "sliced_gcode_checksum_verified": true,
+  "print_started": false
+}
