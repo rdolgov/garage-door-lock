@@ -20,16 +20,20 @@ repository. Record the commit and archive hash to identify exactly what was sent
 $revision = git rev-parse HEAD
 git archive --format=tar -o garage-shutter-source.tar $revision capture_service ops/update_shutter_release.py
 Get-FileHash -Algorithm SHA256 garage-shutter-source.tar
-scp -o StrictHostKeyChecking=yes garage-shutter-source.tar rd@pi4-8g-garage.local:~/
-ssh -o StrictHostKeyChecking=yes rd@pi4-8g-garage.local
+$pi4 = '192.168.1.61'
+scp -o StrictHostKeyChecking=yes garage-shutter-source.tar "rd@${pi4}:~/"
+ssh -o StrictHostKeyChecking=yes "rd@$pi4"
 ```
 
-On the Pi 4, check the archive hash against the desktop. Extract into a fresh
+Use the address with a verified SSH host key. `192.168.1.61` was the verified
+address at staging. Confirm the current address if DHCP changes it. On the Pi 4,
+check the archive hash against the desktop. Extract into a fresh
 directory and run the updater with the matching model hash. The expected model
 for the November 2026 staged system is the dusk-hatch FP32 bundle.
 
 ```sh
-sha256sum ~/garage-shutter-source.tar /var/lib/garage-capture/models/active.json
+sha256sum ~/garage-shutter-source.tar
+sudo sha256sum /var/lib/garage-capture/models/active.json
 staging=$(mktemp -d)
 tar -xf ~/garage-shutter-source.tar -C "$staging"
 sudo python3 "$staging/ops/update_shutter_release.py" \
