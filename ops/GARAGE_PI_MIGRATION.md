@@ -1,20 +1,26 @@
 # Garage Pi migration
 
 The Pi 4 (`pi4-8g-garage.local`) was staged from the Pi 3 with the same camera
-service, active model, shutter calibration and audio preferences. Use the update
-below to apply the current Git release to that staged installation. The Pi 3
-serves the live garage until the camera and shutter adapter are moved.
+service, active model, shutter calibration and audio preferences. The Pi 4 now
+serves the live garage at `http://192.168.1.61:8080/`. The same release updater
+supports a staged installation and the live camera.
 
 The staged Pi 4 was updated on November 21, 2026 at 11:36 AM Pacific using
 source revision `e0344a14b3dc207bc7228f3fdf144dd50312a9ef`. The model checksum,
 saved endpoints, dashboard and Unknown-to-Block policy were verified on the Pi 4.
-It is in Preview with the camera unplugged, ready for the hardware cutover.
+That staging check used Preview with the camera unplugged. The live Pi 4 now
+uses the [November 21 nighttime hatch model](../capture_service/HATCH_NIGHT_20261121.md).
 
 The current shutter policy raises the flag on fresh, confirmed, stationary Open
 and clear. Unknown, stale views, camera loss, Closed and Blocked request the
 lowered position. Detected door travel holds the previous target. A service
 restart starts in Preview. When a model produces valid Blocked logits and its
 optional Clear correction fails, the detector keeps the Blocked result.
+
+On the shutter page, the camera status requests a position and the encoder
+confirms arrival. A stationary servo that misses a requested endpoint can receive
+one correction. A persistent miss stops following and reports the target, last
+encoder reading and retry count. Check the flag and linkage after this fault.
 
 ## Update the staged Pi 4
 
@@ -46,8 +52,9 @@ sudo python3 "$staging/ops/update_shutter_release.py" \
   --model-sha256 aee0d50cd04fa585d21f8708a2be9c2c9b1ebaa9f8cdfb357d1a228b6889aed9
 ```
 
-`--staged` allows verification before the USB devices are moved. Once the camera
-is connected, omit it to require fresh camera assessments. The updater selects a
+`--staged` allows verification before the USB devices are moved. For a live
+update, omit it to require fresh camera assessments and use the SHA-256 of the
+currently approved deployment. The updater selects a
 new source release over the installed runtime and verifies the dashboard, model,
 saved preferences and shutter endpoints. The receipt records the hashes and
 previous release. If the health checks fail, it restores the previous source
@@ -57,10 +64,9 @@ that the target is current.
 ## Local artifacts and a fresh SD card
 
 Source and tests live in Git. Keep the active model bundle, calibration and
-preferences in a private backup. Take the model artifact from the desktop run
-`data/nightly-learning/20261121T010417Z-hatch-false-clear/fp32-litert-wide/model.json`
-or the verified `/var/lib/garage-capture/models/active.json` on the Pi 3, and
-confirm its SHA-256 before using it. Keep `shutter-endpoints.json`,
+preferences in a private backup. Use the model receipt referenced by the desktop
+`data/models/deployment.json` or the verified `/var/lib/garage-capture/models/active.json`
+on the live Pi. Confirm its SHA-256 against that receipt. Keep `shutter-endpoints.json`,
 `detection-settings.json` and `audio-status.json` from that same data directory.
 The saved shutter endpoints, 1044 Block and 2046 Clear, apply to the same mounted
 servo and linkage. Recheck or teach both endpoints if the mounting changes.

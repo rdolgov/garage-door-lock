@@ -233,9 +233,16 @@
   const follow = el('follow-camera');
   const saveBlock = el('save-block');
   const saveClear = el('save-clear');
-  let followBusy = false;
-  const cameraLabel = {closed: 'door closed', open_blocked: 'open, blocked', open_clear: 'open, clear', unknown: 'uncertain'};
-  const decisionLabel = {block: 'block eye', clear: 'clear eye', hold: 'hold position'};
+  let followRequest;
+  const cameraLabel = {closed: 'door closed', open_blocked: 'door open and blocked', open_clear: 'door open and clear', unknown: 'status unknown'};
+  const decisionLabel = {block: 'Request to lower shutter', clear: 'Request to raise shutter', hold: 'Hold position'};
+  const alignmentLabel = {
+    preview: 'Automatic moves are off.',
+    hold: 'Automatic moves are on hold.',
+    pending: 'Waiting for the encoder to confirm the requested position.',
+    moving: 'Encoder reports the shutter is moving.',
+    fault: 'Following stopped. Shutter position unconfirmed.'
+  };
 
   function showFollow(result) {
     follow.checked = result.armed;
@@ -246,7 +253,11 @@
     const position = (raw) => raw === undefined ? 'unsaved' : degrees(raw + angleOffset) + '°';
     el('shutter-follow-positions').textContent = 'Block eye ' + position(blocked) + ' · Clear eye ' + position(clear);
     el('shutter-follow-status').textContent = (result.armed ? 'Following camera at ' + result.speed_rpm + ' RPM' : 'Preview') + ' · ' +
-      (cameraLabel[result.detection] ?? 'camera unavailable') + ' · ' + decisionLabel[result.decision];
+      (cameraLabel[result.detection] ?? 'camera unavailable') + ' · ' + (decisionLabel[result.decision] ?? 'Awaiting request');
+    const confirmed = result.alignment === 'aligned' && (result.decision === 'clear' || result.decision === 'block');
+    el('shutter-follow-alignment').textContent = confirmed
+      ? 'Encoder confirms the shutter is at its ' + (result.decision === 'clear' ? 'raised' : 'lowered') + ' position.'
+      : (alignmentLabel[result.alignment] ?? 'Shutter position unconfirmed.');
     showFollowError(result.error);
   }
 
@@ -256,20 +267,32 @@
   }
 
   async function refreshFollow(payload) {
-    if (!token || followBusy) return;
-    followBusy = true;
+    if (!token || (followRequest && !payload)) return;
     if (payload) follow.disabled = saveBlock.disabled = saveClear.disabled = true;
+    // Keep a click that arrives while a background status read is in flight.
+    const current = (followRequest ?? Promise.resolve()).then(() => updateFollow(payload));
+    followRequest = current;
+    try {
+      await current;
+    } finally {
+      if (followRequest === current) followRequest = null;
+    }
+  }
+
+  async function updateFollow(payload) {
     try {
       const result = await request(payload, followPath);
       showFollow(result);
-      if (result.armed && !busy && !drag && alignment === null && target === null) {
-        state = await request({action: 'read'});
+      if (result.armed && Number.isInteger(result.encoder_position) && typeof result.encoder_moving === 'boolean'
+          && !busy && !drag && alignment === null && target === null) {
+        if (!state) state = await request({action: 'read'});
+        else state = {...state, position: result.encoder_position, moving: result.encoder_moving};
         render();
       }
     } catch (problem) {
+      el('shutter-follow-status').textContent = 'Camera and shutter status unavailable.';
+      el('shutter-follow-alignment').textContent = 'Shutter position unconfirmed.';
       showFollowError(problem.message);
-    } finally {
-      followBusy = false;
     }
   }
   saveBlock.addEventListener('click', () => refreshFollow({save: 'block'}));

@@ -27,7 +27,10 @@ sequence stayed Blocked throughout the raised-hatch segment and returned to
 Clear after confirmation.
 
 The Pi 4 reproduced all 53 audited decisions in isolated replay, with three
-fresh observations per case and maximum score difference 4.37e-9. The activation
-gate found the shutter in Follow mode, so production still runs the previous
-bundle. The completed replay can be reused after a local operator chooses
-Preview, following the [Pi 4 migration guide](../ops/GARAGE_PI_MIGRATION.md).
+fresh observations per case and a maximum score difference of 4.37e-9. On
+November 21, with the stationary door reporting Closed, the shutter was placed
+in Preview for the update. The installer verified the matching replay, activated
+`garage-hatch-full_view_top_right_1-20261122T022043Z-8504c9eb81e3-fp32`, and
+confirmed the live camera, settings, and model. The desktop Models page serves
+the same selection. The activation receipt is in the local run directory
+`data/nightly-learning/20261122T021641Z-pi4-hatch/activation/report.json`.

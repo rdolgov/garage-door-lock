@@ -221,7 +221,9 @@ class ShutterTest:
                         or not feedback['minimum'] <= low < high <= feedback['maximum']
                         or not low - POSITION_TOLERANCE <= feedback['position'] <= high + POSITION_TOLERANCE):
                     raise RuntimeError('The servo is outside its taught arc or single-turn configuration.')
-                if target is not None and target != feedback['position']:
+                # A requested endpoint replaces the servo's prior goal, even
+                # when the encoder is momentarily at the new goal in transit.
+                if target is not None:
                     self.move(bus, target, feedback, speed_rpm)
                 return feedback
         except OSError as exc:

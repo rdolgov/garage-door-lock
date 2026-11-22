@@ -13,6 +13,10 @@ LOG = logging.getLogger(__name__)
 MAX_TRAVEL = STEPS_PER_TURN * 135 // 360
 FOLLOW_SPEED_RPM = SPEED_RPM['maximum']
 ENDPOINTS = ('block', 'clear')
+FOLLOW_INTERVAL = .8
+MOVE_TIMEOUT = 10.0
+RETRY_DELAY = 2.4  # Normal taught travel takes less than two polls at 45 RPM.
+FEEDBACK_MAX_AGE = 3 * FOLLOW_INTERVAL
 
 
 def shutter_decision(detection):
@@ -48,8 +52,13 @@ class ShutterFollow:
         self.stop = threading.Event()
         self.thread = None
         self.armed = False
+        self.arm_session = 0
+        self.holding = False
         self.action = None
         self.deadline = None
+        self.retry_count = 0
+        self.feedback = None
+        self.feedback_at = None
         self.error = None
         self.positions = {}
         if self.path is not None:
@@ -65,16 +74,39 @@ class ShutterFollow:
 
     def read(self):
         detection = self.detector.status() if self.detector is not None else {}
+        decision = shutter_decision(detection)
         with self.lock:
+            feedback = (self.feedback if self.feedback_at is not None
+                        and time.monotonic() - self.feedback_at <= FEEDBACK_MAX_AGE else None)
+            if self.error:
+                alignment = 'fault'
+            elif not self.armed:
+                alignment = 'preview'
+            elif decision == 'hold':
+                alignment = 'hold'
+            elif feedback is None or self.action != decision:
+                alignment = 'pending'
+            elif feedback['moving']:
+                alignment = 'moving'
+            elif self.deadline is None and abs(feedback['position'] - self.positions[decision]) <= POSITION_TOLERANCE:
+                alignment = 'aligned'
+            else:
+                alignment = 'pending'
             return {'available': self.path is not None and self.detector is not None and self.shutter.configured,
                     'armed': self.armed, 'positions': dict(self.positions),
-                    'decision': shutter_decision(detection), 'detection': detection.get('state'),
+                    'decision': decision, 'detection': detection.get('state'), 'alignment': alignment,
+                    'encoder_position': feedback['position'] if feedback else None,
+                    'encoder_moving': feedback['moving'] if feedback else None, 'retry_count': self.retry_count,
                     'speed_rpm': FOLLOW_SPEED_RPM,
                     'action': self.action, 'error': self.error}
 
     def disarm(self):
         self.armed = False
+        self.arm_session += 1
+        self.holding = False
         self.action = self.deadline = None
+        self.feedback = self.feedback_at = None
+        self.retry_count = 0
 
     def manual(self, payload):
         if payload == {'action': 'read'}:
@@ -116,35 +148,78 @@ class ShutterFollow:
             self.error = None
         return self.read()
 
-    def observe_once(self, detection):
+    def observe_once(self, detection, arm_session=None):
         decision = shutter_decision(detection)
         with self.lock:
-            if not self.armed or decision == 'hold':
+            if not self.armed or (arm_session is not None and arm_session != self.arm_session):
                 return
+            if decision == 'hold':
+                self.holding = True
+                return
+            resuming = self.holding
+            self.holding = False
             feedback = self.shutter.follow_position(self.positions)
-            target = self.positions[decision]
-            if abs(feedback['position'] - target) <= POSITION_TOLERANCE and not feedback['moving']:
-                self.action, self.deadline = decision, None
-                return
             now = time.monotonic()
+            previous, previous_at = self.feedback, self.feedback_at
+            self.feedback, self.feedback_at = feedback, now
+            target = self.positions[decision]
+            # The old command may still take effect after this encoder sample.
+            # When reversing an in-flight move, replace the servo's goal even
+            # if its shaft happens to be at the newly requested endpoint.
+            reversing = self.deadline is not None and self.action != decision
+            if (not reversing and abs(feedback['position'] - target) <= POSITION_TOLERANCE
+                    and not feedback['moving']):
+                self.action, self.deadline = decision, None
+                self.retry_count = 0
+                return
             if self.action == decision and self.deadline is not None:
                 if now >= self.deadline:
-                    raise RuntimeError('Shutter did not reach its taught position. Check the flag and linkage.')
+                    # During travel/collection we cannot observe arrival or
+                    # correct drift. The driver's idle timer may already have
+                    # released torque. Allow one fresh move in that case;
+                    # an energized stall retains its original fault deadline.
+                    if resuming and not self.retry_count and feedback['torque'] == 0 and not feedback['moving']:
+                        self.retry_count = 1
+                        LOG.warning('Resuming shutter %s at encoder %d after torque released during hold',
+                                    decision, feedback['position'])
+                        self.shutter.follow_position(self.positions, target=target, speed_rpm=FOLLOW_SPEED_RPM)
+                        self.deadline = now + MOVE_TIMEOUT
+                        return
+                    message = (f'Shutter did not settle at {decision} ({target} steps) in {MOVE_TIMEOUT:g}s. '
+                               f'Encoder: {feedback["position"]}, moving: {feedback["moving"]}, '
+                               f'retries: {self.retry_count}. Check the flag and linkage.')
+                    try:
+                        self.shutter.command({'action': 'stop'})
+                    except (OSError, RuntimeError) as exc:
+                        raise RuntimeError(message + ' Torque release was unconfirmed.') from exc
+                    raise RuntimeError(message)
+                # One corrective command may recover a missed move. Require
+                # two recent, stationary readings at the same misplaced angle.
+                # The original deadline still bounds torque if the flag is jammed.
+                elapsed = now - (self.deadline - MOVE_TIMEOUT)
+                if (not self.retry_count and RETRY_DELAY <= elapsed <= MOVE_TIMEOUT - RETRY_DELAY
+                        and not feedback['moving'] and previous is not None and not previous['moving']
+                        and now - previous_at <= FEEDBACK_MAX_AGE
+                        and abs(feedback['position'] - previous['position']) <= 2):
+                    self.retry_count = 1
+                    LOG.warning('Reissuing shutter %s target %d, stationary encoder %d after %.1fs',
+                                decision, target, feedback['position'], elapsed)
+                    self.shutter.follow_position(self.positions, target=target, speed_rpm=FOLLOW_SPEED_RPM)
                 return
             self.shutter.follow_position(self.positions, target=target, speed_rpm=FOLLOW_SPEED_RPM)
-            self.action, self.deadline = decision, now + 10
+            self.action, self.deadline, self.retry_count = decision, now + MOVE_TIMEOUT, 0
 
     def run(self):
-        while not self.stop.wait(.8):
+        while not self.stop.wait(FOLLOW_INTERVAL):
             with self.lock:
-                armed = self.armed
-            if armed:
+                session = self.arm_session if self.armed else None
+            if session is not None:
                 try:
-                    self.observe_once(self.detector.status())
+                    self.observe_once(self.detector.status(), session)
                 except Exception as exc:
-                    LOG.exception('Detection-following shutter stopped')
                     with self.lock:
-                        if self.armed:
+                        if self.armed and self.arm_session == session:
+                            LOG.exception('Detection-following shutter stopped')
                             self.disarm()
                             self.error = str(exc)
 
