@@ -125,3 +125,24 @@ Keep host keys, Bluetooth bond data and user credentials out of the repository.
    operational. Check the first Clear and Block transitions while supervising.
 5. After cutover, point desktop capture sync and future reviewed model deployments
    at the verified Pi 4. Existing desktop defaults still target the Pi 3.
+
+## Reviewed model updates on Pi 4
+
+Use the existing release audit and strict replay with
+`ops/deploy_reviewed_model.py --host 192.168.1.61 --username rd
+--pi4-service-account --baseline-copy PREVIOUS.json`, plus the model, audit,
+replay manifest and report arguments. Use the address with the saved Pi 4 host
+key. The local rollback copy must match the live bundle's checksum.
+
+The Pi 4 option verifies the host and app user, stages uploads outside the
+service account's home, and uses the Pi 4's installed Python runtime as the
+app user for replay and atomic replacement. SSH and sudo prompts hide input.
+Preview is required before activation. The service hot-reloads the bundle
+after the audited replay and automatically rolls back
+if the live preservation checks fail.
+
+If activation stopped because the shutter was following, switch to Preview
+locally. A later attempt can use `--resume-replay-report` with the saved stopped
+attempt and a fresh `--report` path. The runner checks the same host key, source
+release, baseline, settings, images and replay decisions before reusing the
+completed evidence. It runs the Preview, activation and live checks again.

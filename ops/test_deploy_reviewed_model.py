@@ -4,11 +4,32 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
-from ops.deploy_reviewed_model import assessment_healthy,preservation_checks,replay_passed,settled_inventory,validate_inputs,wait_model_ready
+from ops.deploy_reviewed_model import Pi4ServiceAccess,assessment_healthy,preservation_checks,replay_passed,settled_inventory,validate_inputs,wait_model_ready
 
 
 class DeploymentGateTests(unittest.TestCase):
+    def test_pi4_service_access_requires_expected_host_and_preview(self):
+        remote = Mock()
+        remote.run.return_value = 'another-host\n'
+        with patch('ops.deploy_reviewed_model.getpass.getpass') as prompt:
+            with self.assertRaisesRegex(RuntimeError, 'verified garage Pi 4'):
+                Pi4ServiceAccess(remote, 'admin')
+            prompt.assert_not_called()
+        remote.run.side_effect = ['pi4-8g-garage\n', 'robot\n', 'payload']
+        remote.python.return_value = True
+        with patch('ops.deploy_reviewed_model.getpass.getpass', return_value='fixture'):
+            access = Pi4ServiceAccess(remote, 'admin')
+        with self.assertRaisesRegex(RuntimeError, 'Preview'):
+            access.require_preview()
+        remote.python.return_value = False
+        access.require_preview()
+        self.assertEqual(access.run([access.python, 'job.py']), 'payload')
+        remote.run.assert_called_with(
+            ['sudo', '-k', '-S', '-p', '', '-u', 'robot', '--', access.python, 'job.py'],
+            script='fixture\n', timeout=120)
+
     def test_hot_reload_preserves_collection_without_waiting_for_inference(self):
         status={'camera':{'connected':True},'detection':{'operation_mode':'collect',
             'model':{'model_id':'new','available':True,'error':None},'frame_timestamp':None,'frame_age_seconds':None}}

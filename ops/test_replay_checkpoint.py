@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from ops.deploy_reviewed_model import validated_replay_checkpoint
+from ops.deploy_reviewed_model import PREVIEW_REQUIRED, validated_replay_checkpoint
 
 
 class ReplayCheckpointTests(unittest.TestCase):
@@ -124,6 +124,24 @@ class ReplayCheckpointTests(unittest.TestCase):
             self.save()
             with self.subTest(key=key), self.assertRaises(ValueError): self.validate()
             self.checkpoint = original
+
+    def test_preview_block_can_reuse_verified_pi4_replay(self):
+        self.before.update(host='192.168.1.61', username='rd', ssh_host_key_sha256='f'*64)
+        self.checkpoint.update(error=PREVIEW_REQUIRED, rolled_back=False, installed=False,
+                               all_checks_passed=False)
+        self.checkpoint.pop('rollback_model_sha256')
+        self.save()
+        with self.assertRaises(ValueError):
+            self.validate()
+        replay, _, evidence = validated_replay_checkpoint(
+            self.path, self.digest, self.manifest, self.before, 1e-8, allow_preview=True)
+        self.assertEqual(self.replay, replay)
+        self.assertFalse(evidence['live_and_preservation_gates_reused'])
+        self.before.pop('ssh_host_key_sha256')
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'host fingerprint'):
+            validated_replay_checkpoint(
+                self.path, self.digest, self.manifest, self.before, 1e-8, allow_preview=True)
 
 
 if __name__ == '__main__':

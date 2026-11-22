@@ -19,6 +19,7 @@ import paramiko
 
 ROOT = Path(__file__).resolve().parents[1]
 ACTIVE = '/var/lib/garage-capture/models/active.json'
+PREVIEW_REQUIRED = 'Switch the shutter to Preview before installing the model.'
 
 INVENTORY = r'''
 from datetime import datetime,timezone
@@ -116,22 +117,28 @@ def assessment_healthy(status):
             and detection.get('error') == 'Door position could not be confirmed.')
 
 
-def validated_replay_checkpoint(path, digest, manifest, before, score_tolerance):
-    """Reuse a complete device replay after a camera-gated, confirmed rollback.
+def validated_replay_checkpoint(path, digest, manifest, before, score_tolerance, *, allow_preview=False):
+    """Reuse a complete device replay after an installation gate stopped the run.
 
     The source release is immutable in this deployment workflow. Its identity,
     original model, settings and every labeled input/result must still match.
     This reuses inference evidence only; installation/live gates always rerun.
     """
     checkpoint = json.loads(path.read_bytes())
+    camera_rollback = (
+        checkpoint.get('rolled_back') is True
+        and checkpoint.get('error') == 'The installed model did not produce three consecutive fresh, healthy assessments.'
+        and checkpoint.get('rollback_model_sha256') == before['active_model_sha256'])
+    preview_blocked = (
+        allow_preview and checkpoint.get('error') == PREVIEW_REQUIRED
+        and checkpoint.get('installed') is False and checkpoint.get('rolled_back') is False
+        and checkpoint.get('all_checks_passed') is False)
     if (checkpoint.get('candidate_sha256') != digest
-            or checkpoint.get('rolled_back') is not True
             or checkpoint.get('hardware_actions') is not False
             or checkpoint.get('service_restart') is not False
-            or checkpoint.get('error') != 'The installed model did not produce three consecutive fresh, healthy assessments.'
-            or checkpoint.get('rollback_model_sha256') != before['active_model_sha256']
+            or not (camera_rollback or preview_blocked)
             or checkpoint.get('previous_model_sha256', before['active_model_sha256']) != before['active_model_sha256']):
-        raise ValueError('Replay checkpoint is not a confirmed camera-gated rollback of this candidate/baseline.')
+        raise ValueError('Replay checkpoint does not show a confirmed rollback or a pre-activation Preview block.')
     folder = path.parent/('deployment-'+digest[:16])
     original_path = folder/'baseline.json'
     original = json.loads(original_path.read_bytes())
@@ -139,6 +146,8 @@ def validated_replay_checkpoint(path, digest, manifest, before, score_tolerance)
     if original_key:
         if before.get('ssh_host_key_sha256') != original_key:
             raise ValueError('Replay checkpoint belongs to a different SSH host identity.')
+    elif preview_blocked:
+        raise ValueError('A Preview-blocked replay requires a saved SSH host fingerprint.')
     elif (before.get('host') not in ('192.168.1.47', 'pi3-robot.local')
           or before.get('username') != 'robot'):
         # Older receipts predate the explicit fingerprint field and came only
@@ -326,12 +335,58 @@ class Remote:
         self.sftp.close(); self.client.close()
 
 
+class Pi4ServiceAccess:
+    """Keep uploads under the admin login and run model operations as the app."""
+
+    python = '/opt/garage-capture/runtime/bin/python'
+
+    def __init__(self, remote, username):
+        self.remote = remote
+        if remote.run(['hostname']).strip() != 'pi4-8g-garage':
+            raise RuntimeError('Pi 4 service-account mode requires the verified garage Pi 4.')
+        if remote.run(['systemctl', 'show', 'garage-capture.service', '-p', 'User', '--value']).strip() != 'robot':
+            raise RuntimeError('Unexpected capture service user.')
+        self.username = username
+        self.password = getpass.getpass(f'Pi 4 sudo password for {username} (hidden): ')
+
+    def sudo(self, arguments, *, as_service=False, timeout=120):
+        sudo_args = ['sudo', '-k', '-S', '-p', '']
+        if as_service:
+            sudo_args += ['-u', 'robot']
+        return self.remote.run([*sudo_args, '--', *arguments], script=self.password+'\n', timeout=timeout)
+
+    def run(self, arguments, timeout=120):
+        return self.sudo(arguments, as_service=True, timeout=timeout)
+
+    def inventory(self):
+        return json.loads(self.run([self.python, '-c', INVENTORY]))
+
+    def create_job(self):
+        parent = PurePosixPath(self.remote.run(['mktemp', '-d', '/var/tmp/garage-model-update.XXXXXXXX']).strip())
+        job = parent/'work'
+        self.sudo(['/usr/bin/install','-d','-o',self.username,'-g','robot','-m','2770',str(job)])
+        self.remote.run(['/usr/bin/chmod','0711',str(parent)])
+        return job
+
+    def require_preview(self):
+        armed = self.remote.python(r'''
+import json
+from urllib.request import urlopen
+with urlopen('http://127.0.0.1:8080/api/shutter/follow', timeout=5) as response:
+    print(json.dumps(json.load(response)['armed']))
+''')
+        if armed is not False:
+            raise RuntimeError(PREVIEW_REQUIRED)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('model','audit','replay-manifest','report'):
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--host', default='pi3-robot.local')
     parser.add_argument('--username', default='robot')
+    parser.add_argument('--pi4-service-account', action='store_true',
+                        help='Use the verified garage Pi 4 runtime and run model operations as the app user via sudo.')
     parser.add_argument('--baseline-copy', type=Path,
                         help='Reuse a local rollback copy only if its hash matches the live inventory.')
     parser.add_argument('--score-tolerance', type=float, default=1e-9,
@@ -341,7 +396,7 @@ def main():
     parser.add_argument('--replay-cpu', type=int, choices=range(4),
                         help='Pin only the isolated replay to one Pi CPU to reduce concurrent inference load.')
     parser.add_argument('--resume-replay-report', type=Path,
-                        help='Reuse a complete matching replay from a confirmed camera-gated rollback; rerun all installation/live gates.')
+                        help='Reuse a complete matching replay after a confirmed camera rollback or Pi 4 Preview block; rerun all installation/live gates.')
     args = parser.parse_args()
     model, digest, manifest = validate_inputs(args.model,args.audit,args.replay_manifest)
     if (not 1e-9 <= args.score_tolerance <= 1e-6
@@ -356,7 +411,11 @@ def main():
     try:
         print('Connecting with saved SSH host verification.', flush=True)
         remote = Remote(args.host,args.username)
-        before = remote.python(INVENTORY)
+        pi4 = Pi4ServiceAccess(remote, args.username) if args.pi4_service_account else None
+        inventory = pi4.inventory if pi4 else lambda: remote.python(INVENTORY)
+        service_run = pi4.run if pi4 else remote.run
+        runtime = pi4.python if pi4 else '/usr/bin/python3'
+        before = inventory()
         before.update(host=args.host, username=args.username,
                       ssh_host_key_sha256=hashlib.sha256(remote.client.get_transport().get_remote_server_key().asbytes()).hexdigest())
         if manifest.get('allow_preexisting_door_unknown') and before['active_model_sha256']!=manifest.get('baseline_model_sha256'):
@@ -373,10 +432,13 @@ def main():
                 raise RuntimeError('The supplied rollback copy does not match the live model.')
             old.write_bytes(rollback_bytes)
         else:
+            if pi4:
+                raise RuntimeError('Pi 4 deployment requires a hash-matching local rollback copy.')
             remote.sftp.get(ACTIVE,str(old),prefetch=False)
         if sha256(old) != before['active_model_sha256']:
             raise RuntimeError('Active model changed while making the rollback backup.')
-        resumed = (validated_replay_checkpoint(args.resume_replay_report,digest,manifest,before,args.score_tolerance)
+        resumed = (validated_replay_checkpoint(args.resume_replay_report,digest,manifest,before,args.score_tolerance,
+                                               allow_preview=pi4 is not None)
                    if args.resume_replay_report else None)
         if resumed:
             active_replays = remote.python(r'''
@@ -395,7 +457,7 @@ print(json.dumps(active))
 ''')
             if active_replays:
                 raise RuntimeError('An earlier isolated Pi replay is still running; inspect its owner before resuming installation.')
-        job = PurePosixPath('/home/robot/garage-model-updates')/digest[:16]
+        job = pi4.create_job() if pi4 else PurePosixPath('/home/robot/garage-model-updates')/digest[:16]
         remote.run(['mkdir','-p',str(job/'images')])
         for source,name in ((args.model,'candidate.json'),(ROOT/'ops/install_scene_model.py','install_scene_model.py'),
                             (ROOT/'ops/replay_composite_candidate.py','replay_composite_candidate.py'),
@@ -431,7 +493,7 @@ print(json.dumps(active))
             print(f'Dry-running {len(mapped)} reviewed cases on the Pi before installation.', flush=True)
             replay_error = None
             try:
-                replay_arguments=['/usr/bin/python3',str(job/'replay_composite_candidate.py'),'--source-dir','/opt/garage-capture/current',
+                replay_arguments=[runtime,str(job/'replay_composite_candidate.py'),'--source-dir','/opt/garage-capture/current',
                             '--model',str(job/'candidate.json'),'--manifest',str(job/'replay-manifest.json'),
                             '--output',str(job/'pi-replay.json')]
                 if manifest.get('allow_preexisting_door_unknown'):replay_arguments.extend(['--baseline-model',str(job/'previous-model.json')])
@@ -443,7 +505,7 @@ print(json.dumps(active))
                     command = ['taskset','--cpu-list',str(args.replay_cpu),*command]
                 if args.thermal_guard:
                     command = ['/usr/bin/python3',str(job/'thermal_replay.py'),'--report',str(job/'thermal-replay.json'),'--',*command]
-                remote.run(command,timeout=1800)
+                service_run(command,timeout=1800)
             except RuntimeError as exc:
                 replay_error = exc
             replay_file = evidence/'pi-replay.json'
@@ -460,11 +522,13 @@ print(json.dumps(active))
                 raise replay_error
             if not replay_passed(replay,digest,len(mapped),args.score_tolerance):
                 raise RuntimeError('Pi replay did not reproduce the audited desktop decisions; candidate was not installed.')
+        if pi4:
+            pi4.require_preview()
         print('Replay passed. Installing model atomically; the service remains running.', flush=True)
         # Once the installer starts, conservatively assume replacement may have
         # happened even if the SSH response is interrupted.
         installed = True
-        report['installation'] = json.loads(remote.run(['/usr/bin/python3',str(job/'install_scene_model.py'),str(job/'candidate.json'),digest]))
+        report['installation'] = json.loads(service_run([runtime,str(job/'install_scene_model.py'),str(job/'candidate.json'),digest]))
         report['installed'] = True
         observations = []
         report['ready_assessments'] = wait_model_ready(
@@ -475,12 +539,15 @@ print(json.dumps(active))
                 'assessment_healthy':assessment_healthy(status),
                 **{k:status['detection'].get(k) for k in ('state','can_close','error','pipeline_stage','clearance_evaluated','operation_mode','inference_ms')}})
             time.sleep(1)
-        after,checks,audio_settle = settled_inventory(lambda:remote.python(INVENTORY),before,digest)
+        after,checks,audio_settle = settled_inventory(inventory,before,digest)
         (evidence/'after.json').write_text(json.dumps(after,indent=2),encoding='utf-8')
         checks['status_polls'] = all(r['camera_connected'] and r['assessment_healthy']
              and r['operation_mode'] == before['status']['detection']['operation_mode'] for r in observations)
         checks['closed_polls'] = all(r['state'] != 'closed' or
             (r['can_close'] is None and r['clearance_evaluated'] is False) for r in observations)
+        checks['audio_preferences_preserved'] = all(
+            after['status'].get(section, {}).get(key) == before['status'].get(section, {}).get(key)
+            for section, key in (('detection', 'audio_enabled'), ('announcements', 'enabled')))
         report.update(checks=checks,observations=observations,audio_settle_observations=audio_settle,all_checks_passed=all(checks.values()),
                       previous_model_sha256=before['active_model_sha256'],previous_model_id=before['active_model_id'])
         if not report['all_checks_passed']:
@@ -490,8 +557,8 @@ print(json.dumps(active))
         report['error'] = str(exc)
         if installed and remote is not None and before is not None:
             try:
-                remote.run(['/usr/bin/python3',str(job/'install_scene_model.py'),str(job/'previous-model.json'),before['active_model_sha256']])
-                report['rollback_model_sha256'] = remote.python(INVENTORY)['active_model_sha256']
+                service_run([runtime,str(job/'install_scene_model.py'),str(job/'previous-model.json'),before['active_model_sha256']])
+                report['rollback_model_sha256'] = inventory()['active_model_sha256']
                 if report['rollback_model_sha256'] != before['active_model_sha256']:
                     raise RuntimeError('Rollback checksum was not confirmed.')
                 report['rolled_back'] = True
