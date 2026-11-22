@@ -1,353 +1,251 @@
 # Garage Door Lock
 
-Local garage-camera data collection and printable camera mounts. The current
-setup uses a Raspberry Pi 3, a NexiGo N60 USB webcam and a SANSUI T1 Bluetooth
-speaker to gather images and run an experimental fixed-view detection model.
+A fixed camera watches the path of a garage door. A parked car can clear the
+factory photo-eye near the floor while its raised hatch still reaches into the
+doorway. A Raspberry Pi uses the camera view to report **Closed**, **Open and
+clear**, **Open and blocked**, or **Unknown**. It serves a local dashboard,
+announces status changes, and can position a small shutter in front of the
+factory photo-eye. The opener runs its own door and reversal logic.
 
-The software collects and exports training images and can switch to local
-detection. It does not operate GPIO or control the garage door.
+**Current deployment · November 21, 2026.** The Pi 4 runs the three-state
+MobileNetV3-Large model in FP32 with Google LiteRT 2.1.2 on two CPU threads.
+Its Web UI displays model time **6:20:43 PM Pacific**. The model describes this
+particular camera view. It can miss a real obstruction, including a raised hatch.
+[Deployment report](capture_service/HATCH_NIGHT_20261121.md)
 
-The Pi is running the [November 20 dusk-hatch correction](capture_service/HATCH_DUSK_20261120.md),
-`garage-hatch-top_rows_wider-20261121T011246Z-4f5161231855-fp32`
-(November 20, 5:12:46 PM Pacific), verified installed at 7:07:50 PM Pacific.
-All six current hatch-open originals and their 84 lighting variants are Blocked.
-It retains the [outside-person Clear correction](capture_service/OUTSIDE_PERSON_CLEAR_20261115.md),
-earlier hatch vetoes, Clear/rear-light corrections and motion checks. Actual
-ONNX/FP32 comparisons cover 2,970 inputs; all earlier 2,880 tested states remain.
-The complete 47-case Pi replay was reused only after strict model, source,
-baseline, settings and input matching, avoiding extra concurrent inference after
-USB/network outages. All fresh installation/preservation checks and ten live
-follow-up observations passed. The underlying outage cause remains unresolved.
-A visibility filter skips
-low-contrast frames and displays **Assumed closed**. Readable frames go to
-one three-state **MobileNetV3-Large** with 3.04 million parameters. The
-underlying calibrated v40 matched **90/96** readable held photos; six historical
-held obstruction misses remain. Current-event fitting and lighting comparisons
-are not independent proof of future reliability. The [detector guide](capture_service/DETECTOR_GUIDE.md)
-includes the full layer diagram, filter, thresholds, training recipe,
-validation and Pi measurements. The [v40 experiment report](capture_service/CONTRAST_FILTER_V40.md)
-records the model comparisons.
+[Model and decisions](#how-a-frame-becomes-a-decision) · [System architecture](#system-architecture) · [Training](#local-model-training) · [Validation results](#reading-the-results)
 
-The earlier [MobileNet hybrid update](capture_service/MOBILENET_V26.md) adds a
-fine-tuned MobileNetV3-Small encoder to open-door clearance, alongside detailed
-edge features and an independent edge veto. The door-position head remains
-unchanged after CNN door trials performed worse. The report records rejected
-experiments, actual Pi timing, fitting overlap and remaining limitations.
+## How a frame becomes a decision
 
-The [parallel GPU experiments](capture_service/GPU_EXPERIMENTS_V27.md) use this
-desktop's RTX 5090 through a separate CUDA environment. They record every trial,
-including rejected door-position candidates, and keep deployment conditional on
-the same recorded obstacle and event checks. The selected v27 model was
-deployed: 405/405 Pi replay decisions match, Open inference is about 0.65–0.69 s,
-and consumed development lighting warnings decreased from 172/495 to 111/495.
-The report records the failed first refit, stricter veto, one additional synthetic
-Clear-bank warning and seven existing door-position Unknown cases.
+The NexiGo N60 is mounted on its side. The capture service rotates each frame
+90° clockwise, giving the detector a **720 × 1280** portrait view. A wide lens
+can see the driveway as well as the opening. Three overlapping crops let the
+network consider both the whole scene and details near the door.
 
-The [larger-model comparison](capture_service/LARGER_MODELS_V28.md) tests
-MobileNetV3-Large, higher input resolution, a dedicated closing-strip crop and
-gradient-only warning checks. It records paired obstacle/lighting outcomes and
-actual Pi memory and latency, including options that performed worse.
+```mermaid
+flowchart TB
+    accTitle: Garage image classification
+    accDescr: A visibility filter sends readable frames through a three-view neural network. The runtime checks the scores and recent frames before publishing a door status.
+    view["Fresh portrait frame"] --> check{"Visibility check"}
+    check -->|Invalid, blank or noisy| unknown["Unknown"]
+    check -->|Very low local contrast| assumed["Assumed closed"]
+    check -->|Readable| crops["Three RGB views<br/>192 × 320 pixels each"]
+    crops --> encoder["Shared MobileNetV3-Large<br/>15 inverted residual blocks"]
+    encoder --> pool["2 × 2 spatial pooling<br/>Mean and max per quadrant"]
+    pool --> head["Garage classifier and corrections<br/>23,040 features → three scores"]
+    head --> policy["Thresholds, motion check<br/>and Clear confirmation"]
+    assumed --> policy
+    policy --> result["Closed · Open and clear · Open and blocked · Unknown"]
 
-The earlier [morning Clear correction](capture_service/RETRAINING_MORNING_V29.md)
-uses four user-confirmed snapshots from 07:27 Pacific in one new fitting event.
-v29 was deployed after 411/411 actual Pi replay decisions matched. All four photos
-now read Open/Clear; the independent veto is retrained while the door head,
-MobileNet encoder, fusion weights and runtime thresholds stay fixed. On the same
-lighting grid, false warnings decreased from 146/531 to 121/531, with no added
-obstacle misses. The report includes all nine veto recipes, remaining seven
-closing-door Unknown results and the deployment check's transient-speech fix.
+    classDef frame fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    classDef learned fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef rule fill:#fef3c7,stroke:#a16207,color:#422006
+    classDef published fill:#dcfce7,stroke:#15803d,color:#052e16
+    class crops,encoder,pool,head learned
+    class view,unknown frame
+    class check,assumed,policy rule
+    class result published
+```
 
-The [evening brake-light correction](capture_service/RETRAINING_BRAKE_LIGHTS_V30.md)
-was deployed as v30. It adds the two Clear snapshots from 18:16 Pacific and
-refits both decision forests with the existing CNN, door head and boundaries.
-Both photos read Open/Clear in actual Pi replay; all 413 replay decisions match.
-On the same lighting grid, false warnings fall from 135/549 to 115/549 without
-added obstacle misses. These two photos are fitting examples in one event.
+**Visibility.** The service rejects a disconnected camera, stale frame, wrong
+orientation, or invalid geometry. The filter measures contrast in an upper-left
+patch of the door. It reduces that patch to 10 × 15 grayscale pixels and
+subtracts the 5th percentile from the 95th. A range below **0.5** on a 0–255
+scale skips the network and yields **Assumed closed**, with no confidence or
+clearance score. A completely uniform frame or one that fails the noise check
+yields Unknown. A genuinely open garage in deep darkness can also trigger the
+Closed assumption. [Filter implementation](capture_service/joint_scene.py)
 
-The [v31 capacity experiments and morning correction](capture_service/RETRAINING_CAPACITY_V31.md)
-led to the previous Pi deployment after comparing six detector variants, including
-new Small, Large, more deeply fine-tuned Large and higher-resolution Large CNNs.
-The retained CNN with refitted forests and a depth24 veto performed best: both
-07:39 Pacific snapshots read Open/Clear, lighting warnings fall from 133/567 to
-120/567, and consumed Clear-bank acceptance is unchanged. No tested obstacle
-misses were added. All 415 actual Pi replay decisions match the desktop; median
-Open/Clear inference is about 0.70 seconds. The report preserves every trial,
-fitting/held-event distinctions and the seven existing closing-door Unknowns.
+![Three crops drawn to scale on the same portrait frame: the full image, a tall left strip, and a lower doorway window.](capture_service/diagrams/camera-views.svg)
 
-The [recurring morning-warning study](capture_service/LIGHTING_GENERALIZATION_STUDY.md)
-traces the failures across historical models and completes 39 fits across 13
-feature/learner/augmentation recipes. The door-position head was correct; the
-clearance branch failed on unfamiliar appearances. No candidate improved the
-chronological morning test while preserving obstacle checks, so v31 stayed
-installed at the time. The report separates correction fitting from new-event evidence and
-records the whole-event holdout tooling and matched-data coverage gap.
+**What the network learns.** Each crop is resized with padding to preserve
+shape, then normalized using the ImageNet RGB means and standard deviations.
+One network processes all three views in a batch using the same weights.
+Starting from ImageNet-pretrained MobileNetV3-Large, each view produces 960
+feature maps of 10 × 6 cells. Pooling each quadrant separately lets the classifier
+distinguish a strong response above the car from the same response near the floor.
+The three views contribute 7,680
+features each. The base encoder and three-class head have **3,041,075 parameters**.
+The deployed FP32 graph including corrections is **12.65 MiB**. Its output
+describes the scene as a whole. A Clear score expresses confidence in a learned
+appearance. Measuring the hatch's distance to the door would require different
+information. [Layer-by-layer guide](capture_service/DETECTOR_GUIDE.md#input-layers-and-output) · [Pi runtime](capture_service/litert_scene.py)
 
-The [night-view correction study and dashboard repair](capture_service/RETRAINING_NIGHT_V33.md)
-adds a native `/simple` status-and-snapshot page and fixes a snapshot/status race.
-Twenty-five new forest fits correct the latest Clear photos but regress on
-reviewed closing-door cases, so v31 stayed active at the time. The report
-preserves the failed comparisons, pending label clarification,
-and a separately staged low-light quality repair.
+**How a hatch mistake is corrected.** Two nighttime snapshots showed a raised
+hatch with the rear lamps off. The previous model gave both a Clear score above
+0.999999. The deployed update compares 1,920 existing features from the top-right
+quadrant of the full view with two reviewed hatch examples. A close match in an
+established Open scene shifts its Open score to Blocked. Earlier corrections also
+handle specific Clear scenes, such as rear-light reflections. The corrections
+reuse the same network features and run inside the exported graph. [Nighttime hatch fit](capture_service/HATCH_NIGHT_20261121.md) · [Clear-scene correction](capture_service/CLEAR_CORRECTION_20261114.md)
 
-The [7:46–7:49 PM photo follow-up](capture_service/TRAINING_TIME_WINDOW_V34.md)
-downloads every original in that requested interval and includes its four Clear
-views in four new training fits. The resulting prototypes still regress on held
-Blocked cases, so the study retained v31. Exact coverage and exclusions are recorded.
+**How the Pi publishes a state.** The runtime converts the three network
+outputs to scores with softmax and applies these rules in order. Open score
+means `1 − Closed score`.
 
-The [reclassified-photo capacity comparison](capture_service/RECLASSIFIED_CAPACITY_V35.md)
-trains fresh Small, Large and higher resolution Large MobileNetV3 networks on
-the same corrected event split. Larger hybrids reduce false warnings but miss
-obstacles in held or relit cases. All six candidates were rejected, and
-the study retained v31. Separate door-stage experiments explain the movement gap.
+| Frame evidence | Result |
+| --- | --- |
+| Closed score ≥ 0.95 | Closed |
+| Open score < 0.85, after the Closed check | Unknown |
+| Open established and Clear score ≥ 0.9999 | Clear candidate |
+| Open established and clearance remains below threshold | Open and blocked. An optional learned Clear correction can promote the frame only if it passes the Open and Clear thresholds and improves Clear-versus-Blocked log odds by at least 3.538 (rounded). |
 
-The [95% accuracy study](capture_service/ACCURACY_TARGET_V36.md) combines
-door geometry, a relighting-tolerant clearance stack, and a motion check.
-It records the results on visible and unreadable archived frames separately
-and provides a short validation-event recorder for future recordings.
+The **motion check** compares the door region across frames. When it sees the
+door start moving, it withdraws Clear and suppresses Closed. Blocked can still
+be reported during travel. After two quiet motion comparisons, publishing Clear
+requires **three consecutive fresh Clear predictions**. A frame older than three
+seconds yields Unknown. This is why the dashboard can correctly show Unknown
+while an individual frame already looks clear. [Motion check](capture_service/door_motion.py) · [State and freshness logic](capture_service/detection.py)
 
-The historical **v31 interactive model explorer** is available from the desktop review
-**Models → Interactive model map** link, or `/model-explorer` on port 8766.
-Its default **Start here** view is an eight-chapter, plain-English guide covering
-the two questions, photo preparation, door position, convolution, channels/layers,
-pooling, tree decisions, and training limitations. A sliding-filter illustration,
-quadrant summaries and real early/middle/late feature maps connect the terms to
-examples. The technical diagram and each layer link back to expanded explanations.
-It follows five recorded scenes through the previous v31 model: door
-position, calibrated crops, all 13 MobileNet encoder stages with actual feature
-maps, spatial pooling, fusion/veto tree traces and fresh-frame confirmation.
-Its Decision lab simulates the thresholds without controlling the Pi. The
-downloadable HTML works offline. These development examples explain computation;
-they are not an independent accuracy test.
+## System architecture
 
-Regenerate the v31 snapshot with the saved historical deployment record:
+The Pi can keep detecting with the desktop asleep. The desktop stores reviewed
+images, fits models, and sends a validated bundle back to the Pi.
+
+```mermaid
+flowchart TB
+    accTitle: Garage camera system
+    accDescr: The Pi processes live video locally. Saved photos go to desktop review and training. A validated model returns to the Pi, which serves the dashboard and drives the speaker and shutter.
+    cam["NexiGo USB camera"] --> capture
+    subgraph pi["Garage · Raspberry Pi"]
+        capture["Capture service<br/>V4L2, rotation, latest JPEG"]
+        decide["Local inference and state confirmation"]
+        photos["Saved snapshots and collection sessions"]
+        capture --> decide
+        capture --> photos
+    end
+    capture -->|Live preview| ui["LAN dashboard<br/>Preview, status and controls"]
+    decide -->|Door status| ui
+    decide --> sound["Sansui Bluetooth speaker<br/>Voice and warning cues"]
+    decide --> flag["USB servo controller<br/>Encoder-checked photo-eye shutter"]
+    subgraph desktop["Desktop · review and training"]
+        review["Image archive and review UI"]
+        train["GPU training and calibration"]
+        validate["Compare with active model<br/>Replay on target Pi"]
+        review --> train --> validate
+    end
+    photos -->|Hash-verified originals| review
+    validate -. Verified model bundle .-> decide
+
+    classDef edge fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef lab fill:#ede9fe,stroke:#7c3aed,color:#2e1065
+    classDef device fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    style pi fill:#eff6ff,stroke:#93c5fd,color:#172554
+    style desktop fill:#f5f3ff,stroke:#c4b5fd,color:#2e1065
+    class capture,decide,photos edge
+    class review,train,validate lab
+    class cam,ui,sound,flag device
+```
+
+| Interface | What happens |
+| --- | --- |
+| **Pi dashboard** · port 8080 | Shows the camera, model, frame age and published state. Use `/simple` for lightweight status and snapshots, or `/shutter` for the requested endpoint and encoder feedback. [Pi dashboard on the home LAN](http://pi4-8g-garage.local:8080/) |
+| **Audio** | A state change is spoken once. Confirmed Clear adds a chime. Blocked repeats warning beeps. Closed and Unknown stay quiet after the announcement. [Audio controls](capture_service/README.md#audio-and-spoken-status) |
+| **Photo-eye shutter** | In Follow mode, fresh stationary Clear raises the flag out of the beam. Stationary Blocked, Closed, or Unknown requests the lowered position. Door travel holds the position. The controller checks the encoder, retries a missed endpoint once under bounded conditions, and stops following on a persistent fault. A restart begins in Preview. [Follower](capture_service/shutter_follow.py) · [Mechanical design](cad/eye_shutter/COMPACT.md) |
+| **Desktop review** · port 8766 | The Images page saves one-click label corrections. Models shows evaluation evidence. Training queues a requested run. The desktop runs training only on demand. [Desktop review on the home LAN](http://192.168.1.54:8766/) · [Queue policy](ops/TRAINING_QUEUE.md) |
+
+## Local model training
+
+1. **Collect and review.** The Pi can save manual snapshots or collect by motion
+   or interval. An hourly timer and a sampler for confirmed Open views add
+   coverage during normal use. The latter saves at most once per minute. Manual,
+   hourly and automatic Open snapshots expire from the Pi after seven days;
+   desktop copies have independent retention. The desktop verifies original
+   file hashes and keeps reviewer corrections and event IDs. Visual review
+   supplies the labels. The original prediction stays available for comparison. [Capture and retention](capture_service/README.md#automatic-open-door-examples) · [Desktop review](desktop_review/README.md)
+2. **Fit and calibrate.** Keep an opening event and all its nearby frames and
+   lighting variants in one partition. The base model used 315 readable fitting
+   photos across 19 events, with 24 separate calibration photos. Training on the
+   desktop GPU first tuned the new head, then the last four encoder stages.
+   Weighting by event and class limited the influence of long bursts. Exposure,
+   gamma, color, and directional lighting varied during fitting. Later hatch
+   fixes used the frozen encoder and compared narrow corrections against the
+   active model. [Training recipe](capture_service/DETECTOR_GUIDE.md#training-and-calibration) · [Joint-model trainer](tools/train_joint_scene.py)
+3. **Compare and deploy.** Compare candidate and active decisions on the same
+   inputs, including held events, difficult lighting, and ordered clear and
+   closing sequences. Count obstructed views called Clear **and** obstructed
+   views called Closed. Replay the selected export on the target Pi. The installer
+   verifies hashes, activates the model atomically, checks live frames and saved
+   settings, and can restore the prior bundle on failure. Photos, review labels,
+   model weights, and private replay records stay local. [Deployment helper](ops/deploy_reviewed_model.py) · [Pi migration guide](ops/GARAGE_PI_MIGRATION.md)
+
+### Reading the results
+
+| Test | Result | What it measures |
+| --- | --- | --- |
+| Historical readable holdout | **90/96** correct | The base model identified 51/51 Closed, 28/28 Clear, and **11/17 Blocked**. Three obstructions were called Clear and three Closed. Those six misses remain. Another 12 dark photos took the Closed shortcut and are excluded from the 96. |
+| November 21 hatch correction | **2/2** originals and **28/28** lighting variants called Blocked | Both photos came from one event used to fit the correction. Future hatch events still need separate evaluation. |
+| Regression comparison | **2,970/2,970** earlier decisions preserved | Includes previously correct decisions and previously known errors. |
+| Pi 4 replay | **53/53** agreed with desktop policy | Checks the exported model and final state on the device using three fresh observations per case. |
+
+The model ID for these deployment results is
+`garage-hatch-full_view_top_right_1-20261122T022043Z-8504c9eb81e3-fp32`.
+Use the dashboard Model field to identify later deployments. [Held-photo breakdown](capture_service/CONTRAST_FILTER_V40.md) · [Latest deployment evidence](capture_service/HATCH_NIGHT_20261121.md)
+
+## Current camera mount
+
+The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
+tilting carrier. The camera socket sits nominally **100 mm past the end of the
+110 mm back plate**. The camera points perpendicular to that plate and tilts
+down toward the opening. Use the printed B14 screw to check fit and a suitable
+metal tripod screw for final attachment. [Portrait fitting guide](cad/camera_mount/PORTRAIT.md) · [Mount dimensions](cad/camera_mount/NEXIGO.md) · [Tripod screw and spacers](cad/tripod_fit/ATTACH_CAMERA.md)
+
+- [Rail clip and side arm print project](print/camera-mount-remaining/camera-mount-remaining-X2D-PLA.3mf) and [PLA print settings and assembly](print/camera-mount-remaining/README.md)
+- [Portrait carrier v2 print project](print/camera-mount-portrait/portrait-platform-v2-X2D-PLA.3mf) with the through-hole for the M5 tilt hardware
+
+## Repository layout
+
+| Directory | Contents |
+| --- | --- |
+| [capture_service/](capture_service/) | Pi capture service, classifier, motion policy, dashboards, audio, and shutter control |
+| [desktop_review/](desktop_review/) | Image labeling, model evidence, and training queue UI |
+| [tools/](tools/) and [ops/](ops/) | Desktop training, capture sync, device replay, installation and rollback |
+| [cad/](cad/) and [print/](print/) | Parametric hardware models, assembly instructions, and printable parts |
+
+<details>
+<summary>Earlier models and experiments</summary>
+
+The earlier door-first model used a separate door-position stage and open-door
+clearance model. The desktop **Models → Interactive model map** at `/model-explorer`
+illustrates **historical v31**. Its saved feature maps and standalone HTML stay
+in the local `review/model-explorer/` directory.
+
+| Topic | Reports |
+| --- | --- |
+| Early models and reviewed data | [First obstacle audit](capture_service/OBSTACLE_AUDIT.md) · [Replacement classifier](capture_service/RETRAINING_V5.md) · [Two-model design](capture_service/DOOR_FIRST.md) · [Saved reviews](capture_service/RETRAINING_V7.md) · [Night captures](capture_service/RETRAINING_NIGHT.md) · [Completed review](capture_service/RETRAINING_REVIEWED_V12.md) |
+| Lighting and stability | [Clear/Blocked flicker](capture_service/STABILITY_V14.md) · [Morning lighting](capture_service/RETRAINING_MORNING_V19.md) · [Exposure experiments](capture_service/LIGHTING_EXPERIMENTS_V20_V21.md) · [Night Clear](capture_service/RETRAINING_NIGHT_CLEAR_V22.md) |
+| CNNs and capacity | [Small encoder](capture_service/MOBILENET_V26.md) · [Parallel GPU trials](capture_service/GPU_EXPERIMENTS_V27.md) · [Higher resolution](capture_service/LARGER_MODELS_V28.md) · [Morning correction](capture_service/RETRAINING_MORNING_V29.md) · [Brake lights](capture_service/RETRAINING_BRAKE_LIGHTS_V30.md) · [v31 comparisons](capture_service/RETRAINING_CAPACITY_V31.md) |
+| Generalization and failure analysis | [Morning warnings](capture_service/LIGHTING_GENERALIZATION_STUDY.md) · [Night views](capture_service/RETRAINING_NIGHT_V33.md) · [Evening captures](capture_service/TRAINING_TIME_WINDOW_V34.md) · [Reclassified data](capture_service/RECLASSIFIED_CAPACITY_V35.md) · [Accuracy study](capture_service/ACCURACY_TARGET_V36.md) |
+| Joint model and targeted corrections | [Three-state model](capture_service/CONTRAST_FILTER_V40.md) · [Closing motion](capture_service/SCOPED_MOTION_V43.md) · [Clear correction](capture_service/CLEAR_CORRECTION_20261114.md) · [Outside person](capture_service/OUTSIDE_PERSON_CLEAR_20261115.md) · [Dusk hatch](capture_service/HATCH_DUSK_20261120.md) · [Night hatch](capture_service/HATCH_NIGHT_20261121.md) |
+
+To regenerate the v31 explorer from its saved historical deployment:
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path data/pi-preprocessing).Path
 & data/ml-cuda-env/Scripts/python.exe tools/build_model_explorer.py --deployment review/contrast-v40/deployment-before.json
 ```
 
-The builder verifies deployment/checkpoint hashes, Torch/ONNX feature parity and
-exact forest evidence. Private recorded images and feature maps stay in ignored
-`review/model-explorer/`, alongside the offline HTML and `garage-model-layers.svg`.
-Only the builder and UI source are versioned. No training or deployment runs.
+</details>
 
-The original clearance model failed verification. Its replacement uses
-higher-resolution local features and newly trained weights for the hatch,
-doorway and floor. It passed replay of the historical 100-obstacle bank, while still
-warning unnecessarily on some shadows and degraded images. It remains an
-experimental fixed-view advisory model, with no physical opener connection.
-The former pipeline checked door position first and ran a separate clear-path
-model only for a confirmed open door. See [the two-model design and clear-only
-experiments](capture_service/DOOR_FIRST.md). A model score is not a probability
-of safety. See [retraining results](capture_service/RETRAINING_V5.md) and the
-[original failed-model audit](capture_service/OBSTACLE_AUDIT.md).
+<details>
+<summary>Local launch and test commands</summary>
 
-The [saved-review update](capture_service/RETRAINING_V7.md) retrains both heads
-from the latest reviewed labels and dusk captures. It documents recorded replay
-improvements alongside the held-event generalization limits, and repairs a
-browser preview-rendering hang while retaining camera operation.
+Launch the desktop review UI from Windows:
 
-The [nighttime model update](capture_service/RETRAINING_NIGHT.md) records the
-earlier dark-capture experiments and the remaining false warnings on unfamiliar
-events. The pipeline produces closed / open-clear / open-blocked for supported
-views; unreadable or unrelated views remain unknown. Recorded replay includes
-training data.
+```powershell
+.\ops\start_desktop_review.ps1 -Open
+```
 
-The [completed-review update](capture_service/RETRAINING_REVIEWED_V12.md)
-incorporates the two final user-confirmed dark closed images. All 349 images are
-reviewed, and all 20 recorded nighttime views now match. It retrains door
-position, retains the unchanged open-door clearance component, and explicitly
-checks blank/noise rejection before deployment.
-
-The [clear-scene stability update](capture_service/STABILITY_V14.md)
-fixes the observed blocked/clear flicker by calibrating the retained forest's
-cutoff to 0.10. The recorded clear sequence has zero state changes after normal
-confirmation, versus six before. It also checks the closing-door sequence and
-records the remaining generalization limits.
-
-The earlier [morning lighting and clear-path update](capture_service/RETRAINING_MORNING_V19.md)
-uses five recent manual snapshots and four diagnostic closed-door views. It
-handles bright closed-door lighting, morning reflections in a clear doorway,
-and lit/dark empty-garage views. The report records the earlier candidates,
-the quality guard, and the remaining generalization limits.
-
-The subsequent [lighting experiments](capture_service/LIGHTING_EXPERIMENTS_V20_V21.md)
-add exposure, gamma and directional-shadow training. Their best candidate reduced
-lighting-grid warnings but regressed held-event obstacle rejection, so v19 remains
-deployed. No snapshots newer than 07:29 PST were found during that investigation.
-
-The latest [night snapshot correction](capture_service/RETRAINING_NIGHT_CLEAR_V22.md)
-adds the three user-confirmed Clear night snapshots from 17:55 Pacific and deploys
-a 128-tree clearance refit. All three originals and their 24 mild lighting/quality
-variants now return Clear. Paired event checks add no original obstacle misses,
-and the recorded clear sequence stays stable. The report also records the wider
-lighting stress limits. Broader lighting coverage remains limited.
-
-**Training is on demand only, as requested November 3, 2026.** Nightly training
-and periodic queue processing have been removed. Ask for a training run when needed;
-the [learning procedure](ops/NIGHTLY_LEARNING.md) retains its comparison and
-deployment gates. The Pi gathers hourly snapshots and now also samples a freshly
-detected Open door about once a minute, whether Clear or Blocked. This separate
-[automatic collection](capture_service/README.md#automatic-open-door-examples)
-resumes after reboot, respects the existing storage limits and needs no desktop
-or browser. New captures remain unreviewed until visually labeled; model
-predictions are never ground truth.
-
-## Camera collector
-
-For reviewing copied images and training results on this desktop, open
-**http://127.0.0.1:8766/**. The separate [desktop review guide](desktop_review/README.md)
-explains label corrections, provenance, exports and model evidence. Restart or
-open it with `.\ops\start_desktop_review.ps1 -Open`. Its private data stays local.
-Home-network review uses **http://192.168.1.54:8766/** from a phone on home Wi-Fi,
-with the desktop awake. The launcher remembers `-Lan` mode; the review guide
-describes its scoped firewall exception and how to return to desktop-only access.
-
-The global **Images / Models / Training** menu includes category piles with live
-counts and one-click label corrections. Corrections save immediately and move
-out of a mismatching pile; **Undo last label** restores a mistaken change.
-**Training** can queue a run using the latest saved reviews, or a schedule change.
-There is no periodic request processing; ask Codex to process a request when ready.
-Queued work is distinct from running/completed work;
-only a verified qualifying candidate is deployed. See the [queue guide](ops/TRAINING_QUEUE.md).
-
-The LAN WebUI provides a live preview, motion-triggered or interval collection,
-manual snapshots, a gallery, ZIP exports, storage limits and Start/Stop controls.
-English status announcements and the speaker test run locally, without cloud
-speech services.
-
-On the configured Pi, open **http://pi3-robot.local:8080/**. The dashboard is for
-the trusted home network and currently has no login. Detailed operation,
-dependencies and service diagnostics are in the
-[collector guide](capture_service/README.md).
-
-The WebUI and collector start automatically at boot. Collection resumes when it
-was running before shutdown; pressing Stop keeps it paused across restarts.
-With spoken status enabled, startup waits for a live camera and says **“Ready
-to start collection.”** when paused, or **“Image collection resumed.”** when
-running. Bluetooth reconnects automatically, and delayed startup speech retries
-in the background. Existing images and saved settings remain on the Pi.
-
-The installed application was tested with Python 3.12, Pillow and NumPy on
-Linux. Live USB capture uses V4L2. Optional spoken audio uses `espeak-ng` and
-ALSA; the configured Bluetooth route also uses BlueZ and BlueALSA.
-
-Run the software tests from the repository root in an environment with Pillow
-and NumPy installed:
+From the repository root, run the capture-service, dashboard and print-mesh
+checks with their respective dependencies installed:
 
 ```sh
 python -m unittest discover -s capture_service -p 'test*.py' -v
-```
-
-Tests use fake cameras, temporary data and
-mocked audio playback. A separate normal Pi reboot verified automatic startup,
-camera recovery, startup speech and preservation of existing captures.
-
-The WebUI listens on both IPv4 and IPv6 by default and reconnects after
-temporary network failures. On this Pi, a scoped networkd setting retains its
-addresses during brief mesh Wi-Fi handoffs. Use the explicit HTTP dashboard
-link above; port 8080 does not serve HTTPS. See the collector guide for details.
-Browser sleep, tab restoration and connection changes cancel obsolete reads and
-request fresh status. Stale assessments are hidden after six seconds. Dashboard
-previews use a smaller cached image; full captures retain their original size.
-Local, bounded browser diagnostics distinguish a failed status request from an
-offline Pi without recording image contents or control tokens.
-Status sampling now also has a one-second budget and at most one underlying
-sampler. A slow storage lock returns a retryable delayed-status response while
-the independent health endpoint remains responsive. This does not diagnose
-every possible client Wi-Fi or browser failure.
-
-Dashboard polling recovery tests run with Node.js:
-
-```sh
 node --test ops/test_status_polling.js ops/test_detection_ui.js
-```
-
-Image orientation is configurable in the WebUI and persists across reboots.
-The current setup uses a 90° clockwise rotation for a 720 x 1280 portrait
-preview and new captures. Mount the physical webcam on its side for more
-vertical coverage; existing images keep their original orientation.
-
-## Local model training
-
-`tools/train_scene_model.py` trains a regularized linear classifier on reviewed
-CSV labels and exports JSON weights, reference features, metadata and evaluation
-reports. Desktop-only dependencies are in `requirements-training.txt`. Pi
-inference reuses NumPy and Pillow; no GPU or cloud service is required.
-
-Raw captures, reviewed labels, model weights and detailed reports stay in the
-ignored `data/` directory. Do not commit images or reference features: they
-contain private scene information. The latest night-correction catalog snapshot
-contains 399 images, including 46 saved user reviews. Its report distinguishes
-fitted images, calibration snapshots, ordered motion checks and reused
-evaluation evidence, with their remaining coverage limits.
-
-The WebUI's **Detection** button pauses automatic saving and starts inference.
-**Collection** restores the prior running/paused collection state. The selected
-mode and detection-sound preference survive restarts. State changes announce
-“Door closed,” “Door open and blocked,” “Door open and clear,” or
-“Door status unknown. Do not close the door” once. Danger beeps repeat for
-blocked states; a happy chime plays once confirmed clear.
-Closed and unknown stay quiet after their announcements.
-Snapshots remain available in either mode.
-See the [collector guide](capture_service/README.md) for training,
-installation and interpretation details.
-
-## Current camera mount
-
-The portrait NexiGo mount reuses the **50 mm rail clip** and removable side arm,
-and replaces the landscape platform with a carrier that holds the camera on
-its side. The portrait camera socket sits nominally **100 mm past the end of
-the 110 mm back plate**, aimed perpendicular to that plate's long axis and
-downward. The earlier landscape carrier's socket position is 75 mm past the end.
-
-- [Portrait-carrier v2 print project](print/camera-mount-portrait/portrait-platform-v2-X2D-PLA.3mf):
-  one replacement carrier, using the same M5 tilt hardware. Print this instead
-  of the landscape camera platform when mounting the camera sideways. Revision 2
-  opens the full M5 passage and fixes the native mesh export so slicing retains
-  the bolt hole.
-- [Clip-and-arm print project](print/camera-mount-remaining/camera-mount-remaining-X2D-PLA.3mf):
-  the full rail clip and side arm together, with their receiver, adapter and tilt
-  fork integrated. These parts work with either camera carrier.
-- [Portrait fitting and assembly guide](cad/camera_mount/PORTRAIT.md).
-- [Print settings, hardware and assembly guide](print/camera-mount-remaining/README.md):
-  X2D 0.4 mm nozzle, PLA, 0.20 mm layers, five walls, 40% gyroid, supports and brim.
-- [Mount dimensions and CAD details](cad/camera_mount/NEXIGO.md).
-- [Tripod-screw fitting guide](cad/tripod_fit/ATTACH_CAMERA.md).
-
-The printed B14 screw is a fit prototype. Its extra length does not establish
-the camera socket's usable depth; check engagement with the platform and
-spacer stack. Use a suitable metal tripod screw for the final attachment.
-The full mount's physical retention and stiffness still need checking after
-printing. Older CAD variants are retained as design history.
-
-## Repository layout
-
-| Path | Contents |
-| --- | --- |
-| `capture_service/` | Collector, WebUI, camera/audio support and software tests |
-| `desktop_review/` | Desktop image annotation review and training evidence dashboard |
-| `ops/` | Deployment, speaker setup, live checks and reboot verification scripts |
-| `cad/camera_mount/` | Parametric mount generators, STEP/STL exports and design notes |
-| [Photo-eye shutter](cad/eye_shutter/COMPACT.md) | Servo bracket, shutter linkage, Waveshare mount, removable cover, and print files |
-| `cad/tripod_fit/` | Camera screw/platform fit prototypes and attachment instructions |
-| `cad/` | Earlier sensor and enclosure prototypes |
-| `print/` | Printable projects and preparation scripts |
-
-Primary CAD geometry is STEP; STL and Bambu 3MF files support printing. The
-Python generators use build123d and the installed CAD skill's `cadgen` runtime.
-[requirements-cad.txt](requirements-cad.txt) records package versions, but does
-not by itself provision the CAD skill's command-line tools or viewer.
-
-Runtime captures, credentials, caches and machine-specific review/export
-archives stay local. Authored software, setup scripts, design sources and
-printable STEP/STL/3MF artifacts are retained in the repository.
-
-Check native print-mesh exports with the CAD dependencies installed:
-
-```sh
 python -m unittest discover -s print -p 'test_native_mesh.py' -v
 ```
 
-These regression checks verify shared 3MF vertex indices, a closed indexed
-mesh and an open bolt bore without silently repairing the exported mesh.
+The CAD generators use build123d and the CAD skill's `cadgen` runtime.
+[CAD requirements](requirements-cad.txt)
+
+</details>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330"
+     role="img" aria-labelledby="title description">
+  <title id="title">Three fixed crops of the same garage camera frame</title>
+  <desc id="description">All outlines represent the same 720 by 1280 pixel portrait image.
+    The full view uses every pixel. The left context extends from (0, 0) to (400, 1200).
+    The lower opening extends from (190, 350) to (590, 1280). Each crop is resized
+    proportionally and padded to 192 by 320 pixels.</desc>
+  <defs>
+    <g id="grid" fill="none" stroke="#657f86" stroke-width="4" opacity=".36">
+      <path d="M180 0V1280 M360 0V1280 M540 0V1280 M0 320H720 M0 640H720 M0 960H720"/>
+    </g>
+    <style>
+      text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #162f38; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .coords { font-size: 13.5px; fill: #3b535c; font-variant-numeric: tabular-nums; }
+      .source { fill: #edf2f4; stroke: #647e87; stroke-width: 9; }
+      .crop { fill: #aae1da; }
+      .edge { fill: none; stroke: #006e68; stroke-width: 12; }
+    </style>
+  </defs>
+  <rect width="720" height="330" rx="12" fill="#fafcfc"/>
+  <g text-anchor="middle" class="heading">
+    <text x="120" y="32">Full frame</text>
+    <text x="360" y="32">Left context</text>
+    <text x="600" y="32">Lower opening</text>
+  </g>
+  <!-- Each viewport uses the camera's native pixel coordinates at the same scale. -->
+  <svg x="66" y="51" width="108" height="192" viewBox="0 0 720 1280" overflow="visible">
+    <rect class="source" width="720" height="1280"/>
+    <rect class="crop" width="720" height="1280"/>
+    <use href="#grid"/>
+    <rect class="edge" width="720" height="1280"/>
+  </svg>
+  <svg x="306" y="51" width="108" height="192" viewBox="0 0 720 1280" overflow="visible">
+    <rect class="source" width="720" height="1280"/>
+    <rect class="crop" x="0" y="0" width="400" height="1200"/>
+    <use href="#grid"/>
+    <rect class="edge" x="0" y="0" width="400" height="1200"/>
+  </svg>
+  <svg x="546" y="51" width="108" height="192" viewBox="0 0 720 1280" overflow="visible">
+    <rect class="source" width="720" height="1280"/>
+    <rect class="crop" x="190" y="350" width="400" height="930"/>
+    <use href="#grid"/>
+    <rect class="edge" x="190" y="350" width="400" height="930"/>
+  </svg>
+  <g text-anchor="middle" class="coords">
+    <text x="120" y="267">(0, 0) → (720, 1280)</text>
+    <text x="360" y="267">(0, 0) → (400, 1200)</text>
+    <text x="600" y="267">(190, 350) → (590, 1280)</text>
+  </g>
+  <path d="M24 285H696" stroke="#d2dfe1"/>
+  <rect x="36" y="302" width="16" height="12" fill="#aae1da" stroke="#006e68" stroke-width="1.5"/>
+  <text x="61" y="314" font-size="14">Selected pixels</text>
+  <text x="685" y="314" font-size="14" text-anchor="end">Each crop is resized and padded to <tspan font-weight="650">192 × 320 px</tspan>.</text>
+</svg>
