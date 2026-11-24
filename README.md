@@ -197,6 +197,9 @@ and preserved the recorded closing and raised-hatch sequences. The two
 new photos were fitting examples. Only 6/28 synthetic lighting variants
 from that event were classified Clear.
 
+Pi 5 loaded the exterior-person update at 8:25 a.m. Pacific on November 24.
+The dashboard reports `garage-clear-exterior-20261124T161354Z-4715dbc7844c-fp16-b14`.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
