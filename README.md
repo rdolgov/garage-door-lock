@@ -187,6 +187,16 @@ The keypad training results were established with
 The selective FP16 runtime preserved all decisions on the 60-case Pi replay
 and on the 131-image evaluation. [Held-photo breakdown](capture_service/CONTRAST_FILTER_V40.md) · [Keypad deployment evidence](capture_service/KEYPAD_CLEAR_20261123.md) · [FP16 verification](capture_service/SELECTIVE_FP16_PI5.md)
 
+The November 24 exterior-person trial corrected two false Blocked warnings
+from one event. Each of three full MobileNetV3-Large retrains corrected both
+frames and added obstacle misses in the 131-photo held set. The selected
+correction kept the encoder and all eight obstacle vetoes. It preserved the
+124/131 held result and all 3,045 historical decisions. The split
+LiteRT export matched all 70 Pi 5 replay cases, including 29 known obstacles,
+and preserved the recorded closing and raised-hatch sequences. The two
+new photos were fitting examples. Only 6/28 synthetic lighting variants
+from that event were classified Clear.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
