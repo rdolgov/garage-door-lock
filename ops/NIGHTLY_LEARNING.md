@@ -258,6 +258,19 @@ Commit/push relevant source and concise experiment notes to the existing private
 repository; keep photos, labels, model weights, credentials and detailed artifacts
 local under ignored paths. Record failures and unchanged runs locally as well.
 
+### Pi 5 startup Follow rollout
+
+Include the startup-Follow service change with the next qualifying Pi 5 model
+release. Use the strict model installer first while the shutter is in Preview.
+With the door still stationary Closed and the shutter at Block, retain Preview
+for the service update. Archive the committed `capture_service` folder and
+`ops/update_shutter_release.py` using the existing Git archive and verified SSH
+workflow. Run the source updater on the Pi as root with `--host pi5-4g-garage
+--boot-follow-only --model-sha256 REVIEWED_BUNDLE_SHA256`, using the checksum
+from that model installation. The updater checks the parked shutter, retains
+the newly verified model, restarts the service, and verifies that Follow became
+armed and aligned on its own. Record both receipts as part of the same release.
+
 ## Limits of the schedule
 
 Hourly photos give lighting coverage but can miss brief open-door or obstacle

@@ -238,6 +238,7 @@
   const decisionLabel = {block: 'Request to lower shutter', clear: 'Request to raise shutter', hold: 'Hold position'};
   const alignmentLabel = {
     preview: 'Automatic moves are off.',
+    starting: 'Waiting for a fresh stationary camera assessment and shutter feedback.',
     hold: 'Automatic moves are on hold.',
     pending: 'Waiting for the encoder to confirm the requested position.',
     moving: 'Encoder reports the shutter is moving.',

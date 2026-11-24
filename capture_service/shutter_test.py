@@ -13,6 +13,10 @@ POSITION_TOLERANCE = 18  # Approximately 1.6 degrees.
 LOG = logging.getLogger(__name__)
 
 
+class ShutterAdapterUnavailable(RuntimeError):
+    """The configured USB serial device could not be opened."""
+
+
 class ServoBus:
     def __init__(self, port, servo_id=1):
         self.port = port
@@ -66,8 +70,11 @@ class ShutterTest:
         try:
             import serial
             return serial.Serial(self.device, 1000000, timeout=.14, write_timeout=.14, exclusive=True)
-        except (ImportError, OSError) as exc:
+        except ImportError as exc:
             raise RuntimeError('Cannot open the configured servo adapter. Check the USB connection and service access.') from exc
+        except OSError as exc:
+            raise ShutterAdapterUnavailable(
+                'Cannot open the configured servo adapter. Check the USB connection and service access.') from exc
 
     def release(self, bus):
         bus.write(40, b'\0')

@@ -352,14 +352,18 @@ The Pi uses system PySerial and the adapter's persistent USB serial path from
 checks. Opening the page reads the current angle.
 
 **Follow camera detection** commands 45 RPM between the two saved encoder
-positions with reduced torque for the attached shutter. A fresh, stationary
+positions with reduced torque for the attached shutter. In the startup-Follow
+release, saving both positions and configuring the adapter is sufficient for
+Follow to start on each service boot. It waits for a fresh stationary camera
+assessment and encoder feedback before the first move. A fresh, stationary
 **Open · clear** assessment requests Clear eye.
 **Open · blocked**, **Closed**, and **Unknown** request Block eye, including an
-unavailable, stale or invalid assessment. Detected door motion holds the previous
-target so the flag does not interrupt travel while the motion guard reports
-Unknown. Collection mode also holds. Manual movement and **Stop** turn following off. After a service
-restart, the panel starts in preview. The installed photo-eyes provide the
-opener's obstruction sensing, and the shutter servo only moves the flag.
+unavailable, stale or invalid assessment once following has started.
+Detected door motion holds the previous target so the flag does not interrupt
+travel while the motion guard reports Unknown. Collection mode also holds.
+Manual movement, **Stop**, and unchecking Follow switch to Preview for the
+current session. The installed photo-eyes provide the opener's obstruction
+sensing, and the shutter servo only moves the flag.
 
 See the [Pi migration guide](../ops/GARAGE_PI_MIGRATION.md) to apply the
 versioned shutter sources to a replacement board and verify the hardware cutover.

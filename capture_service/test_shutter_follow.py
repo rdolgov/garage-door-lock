@@ -1,9 +1,11 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import MagicMock, Mock, patch
 
 from detection import MAX_FRAME_AGE
-from shutter_follow import FOLLOW_SPEED_RPM, ShutterFollow, shutter_decision
-from shutter_test import ShutterTest
+from shutter_follow import FOLLOW_SPEED_RPM, STARTUP_ADAPTER_GRACE, ShutterFollow, shutter_decision
+from shutter_test import ShutterAdapterUnavailable, ShutterTest
 
 
 CLEAR = {
@@ -11,6 +13,7 @@ CLEAR = {
     'view_match': True, 'door_motion': {'active': False},
     'frame_age_seconds': 1.0, 'error': None,
 }
+STATIONARY = CLEAR | {'door_motion': {'active': False, 'score': .03}}
 
 
 class ShutterFollowPolicyTests(unittest.TestCase):
@@ -156,6 +159,90 @@ class ShutterFeedbackTests(unittest.TestCase):
         driver.follow_position(self.follow.positions, target=1044, speed_rpm=FOLLOW_SPEED_RPM)
         self.assertEqual(driver.move.call_count, 1)
         self.assertEqual(driver.move.call_args.args[1:], (1044, driver.dial.return_value, FOLLOW_SPEED_RPM))
+
+
+class ShutterStartupTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = self.enterContext(TemporaryDirectory())
+        self.path = Path(self.directory)/'shutter-endpoints.json'
+        self.path.write_text('{"block": 1044, "clear": 2046}', encoding='utf-8')
+        self.servo = Mock(configured=True)
+        self.servo.follow_position.return_value = {'position': 1044, 'moving': False, 'torque': 0}
+        self.detector = Mock()
+        self.detector.status.return_value = {}
+        self.thread = self.enterContext(patch('shutter_follow.threading.Thread'))
+        self.follow = ShutterFollow(self.servo, self.detector, self.directory)
+
+    def test_restart_reuses_calibration_and_waits_for_genuine_stationary_view(self):
+        self.follow.start()
+        self.thread.return_value.start.assert_called_once()
+        self.assertTrue(self.follow.read()['armed'])
+        self.assertEqual(self.follow.read()['alignment'], 'starting')
+        for state in ({}, CLEAR, STATIONARY | {'operation_mode': 'collect'},
+                      STATIONARY | {'frame_age_seconds': MAX_FRAME_AGE + .1},
+                      STATIONARY | {'door_motion': {'active': True, 'score': .2}}):
+            self.follow.observe_once(state)
+        self.servo.follow_position.assert_not_called()
+
+        self.detector.status.return_value = STATIONARY
+        self.follow.observe_once(STATIONARY)
+        self.servo.follow_position.assert_called_with(self.follow.positions, target=2046, speed_rpm=FOLLOW_SPEED_RPM)
+        self.servo.follow_position.return_value = {'position': 2046, 'moving': False, 'torque': 1}
+        self.follow.observe_once(STATIONARY)
+        self.assertEqual(self.follow.read()['alignment'], 'aligned')
+
+        self.follow.configure({'armed': False})
+        self.assertEqual(self.follow.read()['alignment'], 'preview')
+        self.servo.reset_mock()
+        self.follow.observe_once(STATIONARY)
+        self.servo.follow_position.assert_not_called()
+        restarted = ShutterFollow(self.servo, self.detector, self.directory)
+        restarted.start()
+        self.assertTrue(restarted.read()['armed'])
+        self.assertEqual(restarted.read()['alignment'], 'starting')
+
+    def test_boot_stationary_blocked_closed_and_unknown_lower_the_shutter(self):
+        self.servo.follow_position.return_value = {'position': 2046, 'moving': False, 'torque': 0}
+        for state in ('open_blocked', 'closed', 'unknown'):
+            with self.subTest(state=state):
+                follow = ShutterFollow(self.servo, self.detector, self.directory)
+                follow.start()
+                follow.observe_once(STATIONARY | {'state': state, 'can_close': None})
+                self.servo.follow_position.assert_called_with(follow.positions, target=1044, speed_rpm=FOLLOW_SPEED_RPM)
+                self.servo.reset_mock()
+
+    def test_incomplete_or_invalid_calibration_still_requires_setup(self):
+        for endpoints in ('{"block": 1044}', '{"block": 1044, "clear": 1046}'):
+            with self.subTest(endpoints=endpoints), patch('shutter_follow.LOG'):
+                self.path.write_text(endpoints, encoding='utf-8')
+                follow = ShutterFollow(self.servo, self.detector, self.directory)
+                follow.start()
+                self.assertFalse(follow.read()['armed'])
+        self.thread.assert_not_called()
+        self.servo.follow_position.assert_not_called()
+
+    def test_boot_adapter_can_arrive_late_but_expired_retry_disarms(self):
+        self.follow.start()
+        self.servo.follow_position.side_effect = ShutterAdapterUnavailable('Configured USB adapter unavailable.')
+        self.detector.status.return_value = STATIONARY
+        with patch('shutter_follow.time.monotonic', return_value=10) as clock:
+            self.follow.observe_once(STATIONARY)
+            self.assertEqual(self.follow.read()['alignment'], 'starting')
+            clock.return_value = 11
+            self.servo.follow_position.side_effect = None
+            self.follow.observe_once(STATIONARY)
+            self.assertEqual(self.follow.read()['alignment'], 'pending')
+
+            follow = ShutterFollow(self.servo, self.detector, self.directory)
+            follow.start()
+            self.servo.follow_position.side_effect = ShutterAdapterUnavailable('Configured USB adapter unavailable.')
+            follow.observe_once(STATIONARY)
+            clock.return_value = 11 + STARTUP_ADAPTER_GRACE
+            follow.stop.wait = Mock(side_effect=[False, True])
+            with patch('shutter_follow.LOG'):
+                follow.run()
+            self.assertFalse(follow.read()['armed'])
+            self.assertEqual(follow.read()['alignment'], 'fault')
 
 
 if __name__ == '__main__':

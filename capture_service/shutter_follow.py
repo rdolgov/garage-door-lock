@@ -7,7 +7,7 @@ import threading
 import time
 
 from detection import MAX_FRAME_AGE
-from shutter_test import POSITION_TOLERANCE, SPEED_RPM, STEPS_PER_TURN
+from shutter_test import POSITION_TOLERANCE, SPEED_RPM, STEPS_PER_TURN, ShutterAdapterUnavailable
 
 LOG = logging.getLogger(__name__)
 MAX_TRAVEL = STEPS_PER_TURN * 135 // 360
@@ -17,16 +17,29 @@ FOLLOW_INTERVAL = .8
 MOVE_TIMEOUT = 10.0
 RETRY_DELAY = 2.4  # Normal taught travel takes less than two polls at 45 RPM.
 FEEDBACK_MAX_AGE = 3 * FOLLOW_INTERVAL
+STARTUP_ADAPTER_GRACE = 15.0
+
+
+def fresh_frame(detection):
+    age = detection.get('frame_age_seconds')
+    return type(age) in (int, float) and math.isfinite(age) and 0 <= age <= MAX_FRAME_AGE
+
+
+def startup_ready(detection):
+    motion = detection.get('door_motion') or {}
+    score = motion.get('score')
+    return (detection.get('operation_mode') == 'detect' and fresh_frame(detection)
+            and motion.get('active') is False
+            and type(score) in (int, float) and math.isfinite(score))
 
 
 def shutter_decision(detection):
     """Raise on fresh confirmed Clear, and block uncertain stationary views."""
-    age = detection.get('frame_age_seconds')
     motion = detection.get('door_motion') or {}
     if detection.get('operation_mode') != 'detect' or motion.get('active') is True:
         return 'hold'
     if (motion.get('active') is False and not detection.get('error')
-            and type(age) in (int, float) and math.isfinite(age) and 0 <= age <= MAX_FRAME_AGE
+            and fresh_frame(detection)
             and detection.get('state') == 'open_clear'
             and detection.get('can_close') is True and detection.get('view_match') is True):
         return 'clear'
@@ -53,6 +66,8 @@ class ShutterFollow:
         self.thread = None
         self.armed = False
         self.arm_session = 0
+        self.startup_pending = False
+        self.adapter_deadline = None
         self.holding = False
         self.action = None
         self.deadline = None
@@ -72,6 +87,24 @@ class ShutterFollow:
                 LOG.exception('Invalid shutter endpoint file')
                 self.error = 'Saved shutter positions could not be loaded.'
 
+    @property
+    def available(self):
+        return self.path is not None and self.detector is not None and self.shutter.configured
+
+    def start(self):
+        """Start Follow with saved calibration, deferring all movement until a live assessment."""
+        with self.lock:
+            if (not self.armed and self.available and self.error is None
+                    and set(self.positions) == set(ENDPOINTS)):
+                self.startup_pending = True
+                self._arm()
+
+    def _arm(self):
+        self.armed = True
+        if self.thread is None:
+            self.thread = threading.Thread(target=self.run, name='shutter-follow', daemon=True)
+            self.thread.start()
+
     def read(self):
         detection = self.detector.status() if self.detector is not None else {}
         decision = shutter_decision(detection)
@@ -82,6 +115,9 @@ class ShutterFollow:
                 alignment = 'fault'
             elif not self.armed:
                 alignment = 'preview'
+            elif self.startup_pending:
+                alignment = 'starting'
+                decision = 'hold'
             elif decision == 'hold':
                 alignment = 'hold'
             elif feedback is None or self.action != decision:
@@ -92,7 +128,7 @@ class ShutterFollow:
                 alignment = 'aligned'
             else:
                 alignment = 'pending'
-            return {'available': self.path is not None and self.detector is not None and self.shutter.configured,
+            return {'available': self.available,
                     'armed': self.armed, 'positions': dict(self.positions),
                     'decision': decision, 'detection': detection.get('state'), 'alignment': alignment,
                     'encoder_position': feedback['position'] if feedback else None,
@@ -103,6 +139,8 @@ class ShutterFollow:
     def disarm(self):
         self.armed = False
         self.arm_session += 1
+        self.startup_pending = False
+        self.adapter_deadline = None
         self.holding = False
         self.action = self.deadline = None
         self.feedback = self.feedback_at = None
@@ -116,7 +154,7 @@ class ShutterFollow:
             return self.shutter.command(payload)
 
     def configure(self, payload):
-        if self.path is None or self.detector is None or not self.shutter.configured:
+        if not self.available:
             raise RuntimeError('Detection-following shutter is unavailable.')
         with self.lock:
             if payload in ({'save': 'block'}, {'save': 'clear'}):
@@ -137,10 +175,7 @@ class ShutterFollow:
                     # Only read the servo when enabling. The worker uses the
                     # next live camera assessment before it can request a move.
                     self.shutter.follow_position(self.positions)
-                    self.armed = True
-                    if self.thread is None:
-                        self.thread = threading.Thread(target=self.run, name='shutter-follow', daemon=True)
-                        self.thread.start()
+                    self._arm()
                 elif not payload['armed']:
                     self.disarm()
             else:
@@ -153,12 +188,26 @@ class ShutterFollow:
         with self.lock:
             if not self.armed or (arm_session is not None and arm_session != self.arm_session):
                 return
+            if self.startup_pending and not startup_ready(detection):
+                return
             if decision == 'hold':
                 self.holding = True
                 return
             resuming = self.holding
             self.holding = False
-            feedback = self.shutter.follow_position(self.positions)
+            try:
+                feedback = self.shutter.follow_position(self.positions)
+            except ShutterAdapterUnavailable:
+                if not self.startup_pending:
+                    raise
+                now = time.monotonic()
+                if self.adapter_deadline is None:
+                    self.adapter_deadline = now + STARTUP_ADAPTER_GRACE
+                if now >= self.adapter_deadline:
+                    raise
+                return
+            self.startup_pending = False
+            self.adapter_deadline = None
             now = time.monotonic()
             previous, previous_at = self.feedback, self.feedback_at
             self.feedback, self.feedback_at = feedback, now

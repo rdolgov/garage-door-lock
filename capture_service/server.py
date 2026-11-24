@@ -607,6 +607,7 @@ def main():
     try:
         camera.start()
         detector.start()
+        server.shutter_follow.start()
         announcements.start()
         LOG.info('Capture dashboard listening on port %s; images at %s', args.port, args.data_dir)
         server.serve_forever(poll_interval=.25)
