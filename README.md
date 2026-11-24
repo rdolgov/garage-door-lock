@@ -197,8 +197,19 @@ and preserved the recorded closing and raised-hatch sequences. The two
 new photos were fitting examples. Only 6/28 synthetic lighting variants
 from that event were classified Clear.
 
-Pi 5 loaded the exterior-person update at 8:25 a.m. Pacific on November 24.
-The dashboard reports `garage-clear-exterior-20261124T161354Z-4715dbc7844c-fp16-b14`.
+Pi 5 loaded `garage-clear-exterior-20261124T161354Z-4715dbc7844c-fp16-b14`
+at 8:25 a.m. Pacific on November 24.
+
+The later November 24 keypad fit covered three new views of a person outside
+the jamb. It gives more weight to the lower and left parts of the existing
+network views and retains every obstacle veto. The new export called the
+three fitting photos and two earlier exterior photos Clear. It still called
+the doorway-crossing control Blocked, preserved 3,077 previous decisions,
+and matched the extended 88-case Pi 5 replay. It cleared 26 of 42 synthetic
+lighting variants of the new event.
+
+Pi 5 loaded `garage-clear-keypad-20261124T165208Z-0ff0a4c92100-fp16-b14`
+at 8:57 a.m. Pacific after the strict replay and live checks passed.
 
 ## Current camera mount
 
