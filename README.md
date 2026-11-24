@@ -8,10 +8,9 @@ announces status changes, and can position a small shutter in front of the
 factory photo-eye. The opener runs its own door and reversal logic.
 
 **Current deployment · November 23, 2026.** The Pi 5 runs the three-state
-MobileNetV3-Large model in FP32 with Google LiteRT 2.1.2 on two CPU threads.
-Its Web UI displays model time **7:24:47 PM Pacific**. The model describes this
-particular camera view. It can miss a real obstruction, including a raised hatch.
-[Deployment report](capture_service/KEYPAD_CLEAR_20261123.md)
+MobileNetV3-Large model with selective FP16 arithmetic in Google LiteRT 2.1.2.
+The model describes this particular camera view. It can miss a real obstruction,
+including a raised hatch. [CPU runtime and deployment](capture_service/SELECTIVE_FP16_PI5.md)
 
 [Model and decisions](#how-a-frame-becomes-a-decision) · [System architecture](#system-architecture) · [Training](#local-model-training) · [Validation results](#reading-the-results)
 
@@ -60,16 +59,18 @@ Closed assumption. [Filter implementation](capture_service/joint_scene.py)
 
 **What the network learns.** Each crop is resized with padding to preserve
 shape, then normalized using the ImageNet RGB means and standard deviations.
-One network processes all three views in a batch using the same weights.
+Three concurrent encoder instances process the crops using the same weights.
+The runtime combines their features before the final two encoder blocks and
+decision heads, which run together in FP32.
 Starting from ImageNet-pretrained MobileNetV3-Large, each view produces 960
 feature maps of 10 × 6 cells. Pooling each quadrant separately lets the classifier
 distinguish a strong response above the car from the same response near the floor.
 The three views contribute 7,680
 features each. The base encoder and three-class head have **3,041,075 parameters**.
-The deployed FP32 graph including corrections is **12.75 MiB**. Its output
+The two deployed graph files total **12.75 MiB**, including corrections. Their output
 describes the scene as a whole. A Clear score expresses confidence in a learned
 appearance. Measuring the hatch's distance to the door would require different
-information. [Layer-by-layer guide](capture_service/DETECTOR_GUIDE.md#input-layers-and-output) · [Pi runtime](capture_service/litert_scene.py)
+information. [Layer-by-layer guide](capture_service/DETECTOR_GUIDE.md#input-layers-and-output) · [Pi runtime](capture_service/split_litert_scene.py)
 
 **How a hatch mistake is corrected.** Two nighttime snapshots showed a raised
 hatch with the rear lamps off. The previous model gave both a Clear score above
@@ -181,9 +182,10 @@ flowchart TB
 | Regression comparison | **3,000/3,000** earlier decisions preserved | Includes previously correct decisions and previously known errors. |
 | Pi 5 replay | **60/60** agreed with desktop policy | Checks the exported model and final state on the device using three fresh observations per case. |
 
-The model ID for these deployment results is
+The keypad training results were established with
 `garage-clear-keypad-20261124T032447Z-a0e23be6b783-fp32`.
-Use the dashboard Model field to identify later deployments. [Held-photo breakdown](capture_service/CONTRAST_FILTER_V40.md) · [Keypad deployment evidence](capture_service/KEYPAD_CLEAR_20261123.md)
+The selective FP16 runtime preserved all decisions on the 60-case Pi replay
+and on the 131-image evaluation. [Held-photo breakdown](capture_service/CONTRAST_FILTER_V40.md) · [Keypad deployment evidence](capture_service/KEYPAD_CLEAR_20261123.md) · [FP16 verification](capture_service/SELECTIVE_FP16_PI5.md)
 
 ## Current camera mount
 

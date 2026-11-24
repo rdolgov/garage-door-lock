@@ -18,6 +18,35 @@ ROIS = ((0, 0, 720, 1280), (0, 0, 400, 1200), (190, 350, 590, 1280))
 SIZE = (192, 320)
 ASSUMED_CLOSED = 'low_contrast_assumed_closed'
 MOTION_THRESHOLD = 0.19152832108539555
+SPLIT_RUNTIME = 'litert-selective-fp16'
+
+
+def graph_bytes(encoded, expected):
+    if not isinstance(encoded, str):
+        raise ValueError('Missing three-state MobileNet graph.')
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise ValueError('Invalid three-state MobileNet encoding.') from exc
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError('Three-state MobileNet checksum mismatch.')
+    return data
+
+
+def split_graphs(payload):
+    graphs = payload.get('tflite_split')
+    if (not isinstance(graphs, dict) or set(graphs) != {'encoder', 'head'}
+            or {'onnx_base64', 'tflite_base64', 'tflite_sha256'} & payload.keys()):
+        raise ValueError('Expected exactly two selective FP16 graphs.')
+    raw = []
+    digests = []
+    for name in ('encoder', 'head'):
+        graph = graphs[name]
+        if not isinstance(graph, dict) or set(graph) != {'base64', 'sha256'}:
+            raise ValueError('Missing selective FP16 graph details.')
+        raw.append(graph_bytes(graph['base64'], graph['sha256']))
+        digests.append(graph['sha256'])
+    return raw, hashlib.sha256(''.join(digests).encode('ascii')).hexdigest()
 
 
 def scene_probabilities(logits):
@@ -62,7 +91,7 @@ class JointSceneClassifier:
                 or gates['closed'] + gates['open'] <= 1):
             raise ValueError('Invalid three-state MobileNet thresholds.')
         runtime = payload.get('runtime', 'onnxruntime-cpu')
-        if runtime not in ('onnxruntime-cpu', 'litert-fp32'):
+        if runtime not in ('onnxruntime-cpu', 'litert-fp32', SPLIT_RUNTIME):
             raise ValueError('Unsupported three-state MobileNet runtime.')
         lite = runtime == 'litert-fp32'
         if lite and 'onnx_base64' in payload:
@@ -71,21 +100,19 @@ class JointSceneClassifier:
         if (not isinstance(reference_digest, str) or len(reference_digest) != 64
                 or any(c not in '0123456789abcdef' for c in reference_digest)):
             raise ValueError('Invalid reference ONNX checksum.')
-        encoded = payload.get('tflite_base64' if lite else 'onnx_base64')
-        if not isinstance(encoded, str):
-            raise ValueError('Missing three-state MobileNet graph.')
-        try:
-            raw = base64.b64decode(encoded, validate=True)
-        except (ValueError, binascii.Error) as exc:
-            raise ValueError('Invalid three-state MobileNet encoding.') from exc
-        digest = hashlib.sha256(raw).hexdigest()
-        if digest != payload.get('tflite_sha256' if lite else 'onnx_sha256'):
-            raise ValueError('Three-state MobileNet checksum mismatch.')
+        if runtime == SPLIT_RUNTIME:
+            raw, digest = split_graphs(payload)
+        else:
+            digest = payload.get('tflite_sha256' if lite else 'onnx_sha256')
+            raw = graph_bytes(payload.get('tflite_base64' if lite else 'onnx_base64'), digest)
         vendor = Path(__file__).resolve().parent / 'vendor'
         if vendor.is_dir() and str(vendor) not in sys.path:
             sys.path.insert(0, str(vendor))
         try:
-            if lite:
+            if runtime == SPLIT_RUNTIME:
+                from split_litert_scene import SplitLiteSession
+                session = SplitLiteSession(*raw)
+            elif lite:
                 from litert_scene import Float32LiteSession
                 session = Float32LiteSession(raw)
             else:
