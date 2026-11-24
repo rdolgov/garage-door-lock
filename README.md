@@ -7,11 +7,11 @@ clear**, **Open and blocked**, or **Unknown**. It serves a local dashboard,
 announces status changes, and can position a small shutter in front of the
 factory photo-eye. The opener runs its own door and reversal logic.
 
-**Current deployment · November 21, 2026.** The Pi 4 runs the three-state
+**Current deployment · November 23, 2026.** The Pi 5 runs the three-state
 MobileNetV3-Large model in FP32 with Google LiteRT 2.1.2 on two CPU threads.
-Its Web UI displays model time **6:20:43 PM Pacific**. The model describes this
+Its Web UI displays model time **7:24:47 PM Pacific**. The model describes this
 particular camera view. It can miss a real obstruction, including a raised hatch.
-[Deployment report](capture_service/HATCH_NIGHT_20261121.md)
+[Deployment report](capture_service/KEYPAD_CLEAR_20261123.md)
 
 [Model and decisions](#how-a-frame-becomes-a-decision) · [System architecture](#system-architecture) · [Training](#local-model-training) · [Validation results](#reading-the-results)
 
@@ -66,7 +66,7 @@ feature maps of 10 × 6 cells. Pooling each quadrant separately lets the classif
 distinguish a strong response above the car from the same response near the floor.
 The three views contribute 7,680
 features each. The base encoder and three-class head have **3,041,075 parameters**.
-The deployed FP32 graph including corrections is **12.65 MiB**. Its output
+The deployed FP32 graph including corrections is **12.75 MiB**. Its output
 describes the scene as a whole. A Clear score expresses confidence in a learned
 appearance. Measuring the hatch's distance to the door would require different
 information. [Layer-by-layer guide](capture_service/DETECTOR_GUIDE.md#input-layers-and-output) · [Pi runtime](capture_service/litert_scene.py)
@@ -76,7 +76,9 @@ hatch with the rear lamps off. The previous model gave both a Clear score above
 0.999999. The deployed update compares 1,920 existing features from the top-right
 quadrant of the full view with two reviewed hatch examples. A close match in an
 established Open scene shifts its Open score to Blocked. Earlier corrections also
-handle specific Clear scenes, such as rear-light reflections. The corrections
+handle specific Clear scenes, such as rear-light reflections. A separate
+correction recognizes the reviewed view of a person at the exterior keypad.
+The corrections
 reuse the same network features and run inside the exported graph. [Nighttime hatch fit](capture_service/HATCH_NIGHT_20261121.md) · [Clear-scene correction](capture_service/CLEAR_CORRECTION_20261114.md)
 
 **How the Pi publishes a state.** The runtime converts the three network
@@ -139,7 +141,7 @@ flowchart TB
 
 | Interface | What happens |
 | --- | --- |
-| **Pi dashboard** · port 8080 | Shows the camera, model, frame age and published state. Use `/simple` for lightweight status and snapshots, or `/shutter` for the requested endpoint and encoder feedback. [Pi dashboard on the home LAN](http://pi4-8g-garage.local:8080/) |
+| **Pi dashboard** · port 8080 | Shows the camera, model, frame age and published state. Use `/simple` for lightweight status and snapshots, or `/shutter` for the requested endpoint and encoder feedback. [Pi dashboard on the home LAN](http://pi5-4g-garage.local:8080/) |
 | **Audio** | A state change is spoken once. Confirmed Clear adds a chime. Blocked repeats warning beeps. Closed and Unknown stay quiet after the announcement. [Audio controls](capture_service/README.md#audio-and-spoken-status) |
 | **Photo-eye shutter** | In Follow mode, fresh stationary Clear raises the flag out of the beam. Stationary Blocked, Closed, or Unknown requests the lowered position. Door travel holds the position. The controller checks the encoder, retries a missed endpoint once under bounded conditions, and stops following on a persistent fault. A restart begins in Preview. [Follower](capture_service/shutter_follow.py) · [Mechanical design](cad/eye_shutter/COMPACT.md) |
 | **Desktop review** · port 8766 | The Images page saves one-click label corrections. Models shows evaluation evidence. Training queues a requested run. The desktop runs training only on demand. [Desktop review on the home LAN](http://192.168.1.54:8766/) · [Queue policy](ops/TRAINING_QUEUE.md) |
@@ -175,12 +177,13 @@ flowchart TB
 | --- | --- | --- |
 | Historical readable holdout | **90/96** correct | The base model identified 51/51 Closed, 28/28 Clear, and **11/17 Blocked**. Three obstructions were called Clear and three Closed. Those six misses remain. Another 12 dark photos took the Closed shortcut and are excluded from the 96. |
 | November 21 hatch correction | **2/2** originals and **28/28** lighting variants called Blocked | Both photos came from one event used to fit the correction. Future hatch events still need separate evaluation. |
-| Regression comparison | **2,970/2,970** earlier decisions preserved | Includes previously correct decisions and previously known errors. |
-| Pi 4 replay | **53/53** agreed with desktop policy | Checks the exported model and final state on the device using three fresh observations per case. |
+| November 23 exterior keypad correction | **3/3** originals and **42/42** lighting variants called Clear | The snapshots show a person outside the closing plane. All examples came from one event used to fit the correction. |
+| Regression comparison | **3,000/3,000** earlier decisions preserved | Includes previously correct decisions and previously known errors. |
+| Pi 5 replay | **60/60** agreed with desktop policy | Checks the exported model and final state on the device using three fresh observations per case. |
 
 The model ID for these deployment results is
-`garage-hatch-full_view_top_right_1-20261122T022043Z-8504c9eb81e3-fp32`.
-Use the dashboard Model field to identify later deployments. [Held-photo breakdown](capture_service/CONTRAST_FILTER_V40.md) · [Latest deployment evidence](capture_service/HATCH_NIGHT_20261121.md)
+`garage-clear-keypad-20261124T032447Z-a0e23be6b783-fp32`.
+Use the dashboard Model field to identify later deployments. [Held-photo breakdown](capture_service/CONTRAST_FILTER_V40.md) · [Keypad deployment evidence](capture_service/KEYPAD_CLEAR_20261123.md)
 
 ## Current camera mount
 
