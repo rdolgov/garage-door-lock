@@ -260,8 +260,9 @@ local under ignored paths. Record failures and unchanged runs locally as well.
 
 ### Pi 5 startup Follow rollout
 
-Include the startup-Follow service change with the next qualifying Pi 5 model
-release. Use the strict model installer first while the shutter is in Preview.
+Pi 5 adopted startup Follow with its November 24 evening keypad release.
+Use this sequence to ship startup Follow with a qualifying model on a Pi
+that still starts in Preview. Use the strict model installer first while the shutter is in Preview.
 With the door still stationary Closed and the shutter at Block, retain Preview
 for the service update. Archive the committed `capture_service` folder and
 `ops/update_shutter_release.py` using the existing Git archive and verified SSH

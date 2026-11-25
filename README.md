@@ -211,6 +211,14 @@ lighting variants of the new event.
 Pi 5 loaded `garage-clear-keypad-20261124T165208Z-0ff0a4c92100-fp16-b14`
 at 8:57 a.m. Pacific after the strict replay and live checks passed.
 
+The November 24 evening keypad update cleared four photos of a person
+outside the lit jamb. Two photos fit the update and the two adjacent views
+stayed out of fitting. The exported model preserved all 3,130 earlier
+decisions and passed the extended 110-case Pi 5 replay, including the
+new vehicle-crossing control. Pi 5 loaded
+`garage-clear-keypad-20261125T021821Z-78a1a193c7d6-fp16-b14` and verified
+automatic shutter Follow on the same service restart.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
