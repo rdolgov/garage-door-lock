@@ -9,6 +9,7 @@ import threading
 import time
 
 from classifier import LinearSceneClassifier, INPUT
+from decoded_frame import DecodedFrame
 from door_motion import DoorMotion
 
 LOG = logging.getLogger(__name__)
@@ -48,6 +49,7 @@ class DetectionManager:
         self._generation = 0
         self._model = None
         self._motion = None
+        self._decoded = None
         self._model_signature = None
         self._model_error = 'No trained model is installed.'
         self._next_model_check = 0
@@ -134,11 +136,25 @@ class DetectionManager:
         self._door_view_match = False
         self._decision_basis = 'door_motion'
 
-    def _update_motion(self, motion, generation, jpeg, timestamp):
+    def _decoded_frame(self, generation, timestamp, jpeg):
+        key = generation, timestamp
+        with self._lock:
+            entry = self._decoded
+            if entry is not None and entry[0] == key and entry[1].jpeg == jpeg:
+                return entry[1]
+            frame = DecodedFrame(jpeg)
+            if generation == self._generation and (entry is None or entry[0] <= key):
+                self._decoded = key, frame
+            return frame
+
+    def _update_motion(self, motion, generation, jpeg, timestamp, *, frame=None):
         with self._lock:
             if motion.last_observed is not None and timestamp <= motion.last_observed:
                 return
-        features = motion.features(jpeg)
+            shared = callable(getattr(self._model, 'predict_frame', None))
+        if shared and frame is None:
+            frame = self._decoded_frame(generation, timestamp, jpeg)
+        features = motion.frame_features(frame) if frame is not None else motion.features(jpeg)
         with self._lock:
             if generation != self._generation or self._mode != 'detect':
                 return
@@ -313,9 +329,12 @@ class DetectionManager:
             if timestamp == self._last_processed:
                 return
         started = time.monotonic()
+        predict_frame = getattr(model, 'predict_frame', None)
+        frame = self._decoded_frame(generation, timestamp, jpeg) if motion is not None and callable(predict_frame) else None
         if motion is not None:
-            self._update_motion(motion, generation, jpeg, timestamp)
-        prediction = model.predict(jpeg, rotation_degrees=after)
+            self._update_motion(motion, generation, jpeg, timestamp, frame=frame)
+        prediction = (predict_frame(frame, rotation_degrees=after) if frame is not None
+                      else model.predict(jpeg, rotation_degrees=after))
         elapsed = (time.monotonic() - started) * 1000
         with self._lock:
             if generation != self._generation or self._mode != 'detect':

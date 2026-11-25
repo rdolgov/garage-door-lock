@@ -199,6 +199,36 @@ class DetectionTests(unittest.TestCase):
             self.assertIsNone(status['can_close'])
             self.assertEqual(status['decision_basis'], 'door_motion')
 
+    def test_watcher_and_classifier_share_only_the_matching_frame(self):
+        self.model.motion_guard = {'threshold': .19}
+        self.model.predict_frame = Mock(side_effect=lambda frame, rotation_degrees: self.model.predict(
+            frame.jpeg, rotation_degrees=rotation_degrees))
+        self.detector._reload_model(force=True)
+        self.detector.set_mode('detect')
+
+        def watch(jpeg, timestamp):
+            self.detector._update_motion(self.detector._motion, self.detector._generation, jpeg, timestamp)
+
+        with patch('detection.DoorMotion.frame_features', return_value=np.zeros(425)) as features:
+            for _ in range(3):
+                self.now += .5
+                self.manager.camera.timestamp = self.now
+                watch(self.manager.camera.data, self.now)
+                self.detector._observe_once()
+                self.assertIs(features.call_args.args[0], self.model.predict_frame.call_args.args[0])
+            self.assertIs(self.detector.status()['can_close'], True)
+
+            def newer_motion():
+                features.return_value = np.ones(425)
+                self.now += .25
+                watch(b'motion on next frame', self.now)
+
+            self.model.callback = newer_motion
+            status = self.fresh()
+            self.assertIsNot(features.call_args.args[0], self.model.predict_frame.call_args.args[0])
+            self.assertIsNone(status['can_close'])
+            self.assertEqual(status['decision_basis'], 'door_motion')
+
     def test_three_distinct_clear_frames_required_and_repeat_does_not_count(self):
         self.detector.set_mode('detect')
         self.assertIsNone(self.fresh()['can_close'])

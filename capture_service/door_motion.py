@@ -4,7 +4,7 @@ from collections import deque
 import numpy as np
 from PIL import Image
 
-from door_state_v2 import extract_door_features
+from door_state_v2 import extract_door_features, extract_door_features_image
 
 
 class DoorMotion:
@@ -21,6 +21,14 @@ class DoorMotion:
     def features(jpeg):
         try:
             return extract_door_features(jpeg)
+        except (ValueError, OSError, Image.DecompressionBombError):
+            return None
+
+    @staticmethod
+    def frame_features(frame):
+        try:
+            with frame.image() as image:
+                return extract_door_features_image(image)
         except (ValueError, OSError, Image.DecompressionBombError):
             return None
 

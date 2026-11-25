@@ -2,7 +2,6 @@
 import base64
 import binascii
 import hashlib
-from io import BytesIO
 import math
 from pathlib import Path
 import sys
@@ -10,6 +9,7 @@ import sys
 import numpy as np
 from PIL import Image
 
+from decoded_frame import DecodedFrame
 from mobilenet_head import INPUT, MEAN, STD, letterboxed_regions, normalized_letterboxed_regions
 
 CLASSES = ('closed', 'open_clear', 'open_blocked')
@@ -160,6 +160,9 @@ class JointSceneClassifier:
                 'clearance_minimum_log_odds_shift': self.minimum_shift, 'motion_guard': self.motion_guard}
 
     def predict(self, jpeg, *, rotation_degrees):
+        return self.predict_frame(DecodedFrame(jpeg), rotation_degrees=rotation_degrees)
+
+    def predict_frame(self, frame, *, rotation_degrees):
         result = dict(state='unknown', confidence=None, probabilities={}, reference_rms=None,
                       door_state='unknown', door_view_match=False, view_match=False,
                       pipeline_stage='visibility_filter',
@@ -167,7 +170,7 @@ class JointSceneClassifier:
         try:
             if type(rotation_degrees) is not int or rotation_degrees != INPUT['rotation_degrees']:
                 raise ValueError('Camera rotation differs from model calibration.')
-            with Image.open(BytesIO(jpeg)) as image:
+            with frame.image() as image:
                 reason = frame_reason(image)
                 if reason == 'low_contrast':
                     return {**result, 'state': 'closed', 'door_state': 'closed',

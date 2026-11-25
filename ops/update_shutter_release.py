@@ -1,4 +1,4 @@
-"""Install the shutter and classifier updates from a Git checkout on a staged Pi."""
+"""Install a versioned capture-service source update on a managed Pi."""
 
 import argparse
 from hashlib import sha256
@@ -22,7 +22,8 @@ from shutter_test import POSITION_TOLERANCE
 BOOT_FOLLOW_FILES = (
     'server.py', 'shutter_follow.py', 'shutter_test.py', 'static/shutter.html', 'static/shutter.js',
 )
-SOURCE_FILES = (*BOOT_FOLLOW_FILES, 'joint_scene.py', 'static/index.html', 'static/style.css')
+SHARED_DECODE_FILES = ('decoded_frame.py', 'detection.py', 'door_motion.py', 'door_state_v2.py', 'joint_scene.py')
+SOURCE_FILES = (*BOOT_FOLLOW_FILES, *SHARED_DECODE_FILES, 'static/index.html', 'static/style.css')
 DATA_FILES = ('models/active.json', 'detection-settings.json', 'shutter-endpoints.json', 'audio-status.json')
 ROOT = Path('/opt/garage-capture')
 DATA = Path('/var/lib/garage-capture')
@@ -49,7 +50,7 @@ def verify_parked_shutter(status, follow):
     if (not status['camera']['connected'] or detection['operation_mode'] != 'detect'
             or detection['state'] != 'closed' or detection['error'] or age is None or not 0 <= age <= 3
             or (detection['door_motion'] or {}).get('active') is not False):
-        raise RuntimeError('Update startup following with the door stationary Closed and a current camera assessment.')
+        raise RuntimeError('Update the capture service with the door stationary Closed and a current camera assessment.')
     origin = 'http://127.0.0.1:8080'
     request = Request(origin+'/api/shutter', data=b'{"action":"read"}', headers={
         'Origin': origin, 'Content-Type': 'application/json', 'X-CSRF-Token': status['csrf_token'],
@@ -101,7 +102,11 @@ def main():
     parser.add_argument('--host', required=True, help='Expected local hostname of the target Pi')
     parser.add_argument('--model-sha256', required=True, help='Expected SHA-256 of the installed model JSON')
     parser.add_argument('--staged', action='store_true', help='Allow an unplugged camera during a migration rehearsal')
-    parser.add_argument('--boot-follow-only', action='store_true', help='Apply the startup behavior with the reviewed model already installed')
+    update = parser.add_mutually_exclusive_group()
+    update.add_argument('--boot-follow-only', action='store_true',
+                        help='Apply the startup behavior with the reviewed model already installed')
+    update.add_argument('--shared-decode-only', action='store_true',
+                        help='Install the shared JPEG decoder and its detection callers')
     args = parser.parse_args()
     hostname = socket.gethostname()
     if os.geteuid() != 0 or hostname != args.host:
@@ -124,7 +129,11 @@ def main():
     if set(follow['positions']) != {'block', 'clear'} or not follow['available'] or follow['error']:
         raise RuntimeError('Check the staged servo configuration and both saved shutter endpoints first.')
 
-    files = BOOT_FOLLOW_FILES if args.boot_follow_only else SOURCE_FILES
+    if args.shared_decode_only:
+        files, prefix, receipt_name = SHARED_DECODE_FILES, 'shared-decode', 'shared-decode-update.json'
+    else:
+        files = BOOT_FOLLOW_FILES if args.boot_follow_only else SOURCE_FILES
+        prefix, receipt_name = 'shutter', 'shutter-update.json'
     hashes = {name: digest(SOURCE/name) for name in files}
     bundle_hash = sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
     if all((previous/name).is_file() and digest(previous/name) == checksum for name, checksum in hashes.items()):
@@ -135,11 +144,12 @@ def main():
 
     if follow['armed'] or status['capture']['running']:
         raise RuntimeError('Put shutter following in Preview and stop recording before restarting the service.')
-    if args.boot_follow_only and not args.staged:
+    parked_required = (args.boot_follow_only or args.shared_decode_only) and not args.staged
+    if parked_required:
         verify_parked_shutter(status, follow)
 
     stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
-    new = releases/('shutter-'+bundle_hash[:12]+'-'+stamp.lower())
+    new = releases/(prefix+'-'+bundle_hash[:12]+'-'+stamp.lower())
     shutil.copytree(previous, new, symlinks=True, ignore=shutil.ignore_patterns('__pycache__'))
     for name, checksum in hashes.items():
         target = new/name
@@ -156,7 +166,7 @@ def main():
     if (current.resolve() != previous or data_hashes() != preserved
             or latest_follow['armed'] or latest_status['capture']['running']):
         raise RuntimeError('The live release, settings or controls changed during preparation. Rerun after checking the dashboard.')
-    if args.boot_follow_only and not args.staged:
+    if parked_required:
         verify_parked_shutter(latest_status, latest_follow)
     service('stop')
     try:
@@ -174,7 +184,7 @@ def main():
 
     receipt = {'host': hostname, 'previous_release': str(previous), 'release': str(new),
                'sources': hashes, 'model_sha256': preserved['models/active.json'], 'live': live}
-    (new/'shutter-update.json').write_text(json.dumps(receipt, indent=2)+'\n', encoding='utf-8')
+    (new/receipt_name).write_text(json.dumps(receipt, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(receipt, indent=2))
 
 

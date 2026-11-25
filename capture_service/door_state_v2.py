@@ -19,12 +19,16 @@ CLASSES = ('closed', 'open')
 
 def extract_door_features(jpeg, *, reject_uniform=False, min_roi_quantile_range=0.):
     with Image.open(BytesIO(jpeg)) as image:
-        if image.size != (INPUT['width'], INPUT['height']):
-            raise ValueError('Door-position input dimensions differ from calibration.')
-        box = tuple(round(v * (image.width if i % 2 == 0 else image.height))
-                    for i, v in enumerate(ROI))
-        gray = np.asarray(image.convert('L').crop(box).resize((10, 15), Image.Resampling.BILINEAR),
-                          dtype=np.float64) / 255.0
+        return extract_door_features_image(image, reject_uniform=reject_uniform,
+                                           min_roi_quantile_range=min_roi_quantile_range)
+
+
+def extract_door_features_image(image, *, reject_uniform=False, min_roi_quantile_range=0.):
+    if image.size != (INPUT['width'], INPUT['height']):
+        raise ValueError('Door-position input dimensions differ from calibration.')
+    box = tuple(round(v * (image.width if i % 2 == 0 else image.height)) for i, v in enumerate(ROI))
+    gray = np.asarray(image.convert('L').crop(box).resize((10, 15), Image.Resampling.BILINEAR),
+                      dtype=np.float64) / 255.0
     if reject_uniform and np.ptp(gray) == 0:
         raise ValueError('Door-position ROI has no visible contrast.')
     # Remove global affine illumination before any training normalization.

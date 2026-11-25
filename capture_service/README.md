@@ -228,6 +228,11 @@ rewritten. Frame/export metadata includes `rotation_degrees`; older images are
 marked 0°. Motion analysis resets its baseline when orientation changes and
 uses a 90 x 160 analysis frame for portrait images.
 
+In Detection mode, the motion guard and the joint-scene classifier share one
+lazy JPEG decode when they receive the same oriented frame. Each still uses
+its calibrated crop and resize. The camera stream and saved JPEGs use the
+same encoding as before.
+
 ## Audio and spoken status
 
 The dashboard includes **Test speaker**, independent of image collection and
