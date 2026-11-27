@@ -226,6 +226,21 @@ matched the previous model's decisions on all 131 held images. The
 Pi 5 loaded `garage-clear-keypad-20261127T005014Z-b4df05d5d4a1-fp16-b14`
 at 4:55 p.m. Pacific and verified fresh live detection and shutter Follow.
 
+On November 27, four morning keypad photos reproduced a false Blocked warning.
+Replacing the exterior-person region with empty driveway pixels cleared the
+warning in all eight paired tests. Replacing pixels on the car side changed
+none. The new clearance layer learns which image features distinguish keypad
+poses from obstructions. Its fitting and ONNX export can be reproduced with
+[`fit_weighted_clear_scene.py`](tools/fit_weighted_clear_scene.py).
+
+Pi 5 loaded `garage-clear-keypad-20261127T173045Z-cd59a70e9c4b-fp16-b14`
+at 9:37 a.m. Pacific. All four snapshots and 56 lighting variants now replay
+as Clear. A person crossing the threshold stayed Blocked in the original and
+all 14 lighting variants. The device matched all 202 release cases and kept
+identical scores on all 131 held photos (124 correct). The four new photos
+come from one event. Live detection, camera preview and shutter Follow passed
+after installation.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
