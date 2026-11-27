@@ -219,6 +219,13 @@ new vehicle-crossing control. Pi 5 loaded
 `garage-clear-keypad-20261125T021821Z-78a1a193c7d6-fp16-b14` and verified
 automatic shutter Follow on the same service restart.
 
+The November 26 daytime keypad update learned from five snapshots of a
+person standing outside the jamb. Pi 5 replay called all five Clear and
+matched the previous model's decisions on all 131 held images. The
+137-case activation replay kept all 31 labeled obstructions Blocked.
+Pi 5 loaded `garage-clear-keypad-20261127T005014Z-b4df05d5d4a1-fp16-b14`
+at 4:55 p.m. Pacific and verified fresh live detection and shutter Follow.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
