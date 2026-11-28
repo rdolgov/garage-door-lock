@@ -241,6 +241,23 @@ identical scores on all 131 held photos (124 correct). The four new photos
 come from one event. Live detection, camera preview and shutter Follow passed
 after installation.
 
+The November 27 afternoon driveway trial covered eight manual photos, from
+beside the keypad to the near left edge of the camera view. The morning
+model warned on seven. Four photos fitted the new clearance layer and four
+other poses helped select it. The layer uses a reference for each fitting
+pose and gives more weight to features in the doorway. The trainer's
+`--recipe doorway-exemplars` option reproduces the exported ONNX graph.
+The earlier `mean-pose` recipe remains reproducible.
+
+Pi 5 installed `garage-clear-keypad-20261128T003547Z-aa83f7b43c61-fp16-b14`
+at 4:50 p.m. Pacific. All eight manual photos replayed as Clear. The Pi
+matched the desktop on 279 release cases, kept all 32 labeled obstruction
+warnings, and returned identical probabilities on all 131 held photos
+(124 correct). One of two outside-person photos from a separate morning
+event still warned. After an initial memory-related rollback, the verified
+swap used temporary service headroom and restored the original 384 MiB
+limit. Live camera, detection and shutter Follow passed.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a

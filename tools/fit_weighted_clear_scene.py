@@ -31,8 +31,8 @@ def weighted_distances(vectors, centers, weights):
     return np.sqrt(nearest)
 
 
-def fit_weighted_scope(originals, clear_views, blocked_views, original_margins):
-    """Learn per-feature weights and one pose center from the fit partition."""
+def fit_weighted_scope(originals, clear_views, blocked_views, original_margins, *, recipe='mean-pose'):
+    """Fit either a mean pose or individual exemplars weighted toward the doorway."""
     originals, clear_views, blocked_views = (
         np.asarray(data, dtype=np.float32) for data in (originals, clear_views, blocked_views)
     )
@@ -48,7 +48,16 @@ def fit_weighted_scope(originals, clear_views, blocked_views, original_margins):
     within = np.mean((clear_views - clear_mean)**2, axis=0)
     separation = np.clip(np.sqrt((between + .75) / (within + .75)), .5, 3.)
     weights = separation / separation.mean()
-    centers = originals.mean(axis=0, keepdims=True)
+    if recipe == 'mean-pose':
+        centers = originals.mean(axis=0, keepdims=True)
+    elif recipe == 'doorway-exemplars':
+        # Four spatial cells per camera crop, in the frozen encoder's output order.
+        cells = np.array([.20, .35, 1.25, 1.65, .20, .20, 1.20, 1.35, .45, .55, 1.45, 1.55],
+                         dtype=np.float32)
+        weights = weights * np.repeat(cells / cells.mean(), DIMENSIONS // len(cells))
+        centers = originals
+    else:
+        raise ValueError(f'Unknown appearance fitting recipe {recipe!r}')
     # Match the float32 fit sweep's upper endpoint before serializing radius².
     largest_view = weighted_distances(clear_views, centers, weights).max()
     largest_original = float(weighted_distances(originals, centers, weights).max())
@@ -156,6 +165,8 @@ def main():
     parser.add_argument('--reference-sha256', required=True, help='Checksum of the reference bundle file')
     parser.add_argument('--features', type=Path, required=True, help='Frozen fitting-only NPZ, as described above')
     parser.add_argument('--namespace', required=True)
+    parser.add_argument('--recipe', choices=('mean-pose', 'doorway-exemplars'), default='mean-pose',
+                        help='Use the spatial exemplar option for a scene with distinct exterior poses')
     parser.add_argument('--expected-veto-count', type=int, required=True)
     parser.add_argument('--output', type=Path, required=True, help='Path for the candidate ONNX graph')
     args = parser.parse_args()
@@ -163,7 +174,8 @@ def main():
     if sha256(reference).hexdigest() != args.reference_sha256:
         parser.error('Reference bundle does not match the frozen checksum')
     with np.load(args.features, allow_pickle=False) as fit:
-        arm = fit_weighted_scope(fit['originals'], fit['clear_views'], fit['blocked_views'], fit['original_margins'])
+        arm = fit_weighted_scope(fit['originals'], fit['clear_views'], fit['blocked_views'], fit['original_margins'],
+                                 recipe=args.recipe)
     result = export_guarded_graph(json.loads(reference), arm, namespace=args.namespace,
                                   expected_veto_count=args.expected_veto_count)
     with args.output.open('xb') as dest:

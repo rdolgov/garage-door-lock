@@ -272,6 +272,26 @@ from that model installation. The updater checks the parked shutter, retains
 the newly verified model, restarts the service, and verifies that Follow became
 armed and aligned on its own. Record both receipts as part of the same release.
 
+### Pi 5 model reload memory
+
+The capture process can briefly hold both LiteRT interpreters during a hot
+reload. On November 27 a swap hit the capture service's 384 MiB memory cap
+while the host had over 3 GiB free. The normal PID-preservation check detected
+the restart and rolled the installation back. The kernel journal identified a
+service-cgroup OOM kill. Monitor the service's `MainPID`, `memory.current`,
+`memory.max` and the `oom_kill` counter in `memory.events` when investigating
+a similar failure.
+
+For a verified overlap shortage on this Pi, the bounded retry procedure uses
+the normal strict replay and parked-shutter gate. Record the original limit
+and confirm host headroom first. Arm an independent restoration action before
+temporarily raising the running capture cgroup limit for the swap. The
+November 27 retry budgeted 640 MiB with at least 1 GiB available on the host.
+Verify steady memory is comfortably below the original limit before restoring
+it, then check the same process is delivering fresh assessments, the OOM
+counter is unchanged, and shutter Follow is aligned. Check those conditions
+again after any rollback. The systemd unit and its boot-time limit stay intact.
+
 ## Limits of the schedule
 
 Hourly photos give lighting coverage but can miss brief open-door or obstacle
