@@ -6,7 +6,7 @@ This separate application runs on the Windows desktop at
 reports. Its Training page queues requests for Codex; the web server itself does
 not run training or deployment commands and does not control the garage door.
 
-Use the global **Images / Models / Training** menu. In Images, choose **Open ·
+Use the global **Images / Spot checks / Models / Training** menu. In Images, choose **Open ·
 clear**, **Open · blocked**, **Closed**, **Unsure** or **Needs review** to browse
 that pile. The four **Move to** buttons under each thumbnail save with one click.
 The image leaves its old pile immediately after server confirmation, and counts
@@ -16,10 +16,37 @@ review is an overlapping workflow pile; Unsure includes unknown/transition views
 In Training, **Queue training** requests a verified run with the latest saved
 labels at pickup. The daily time and enable switch queue schedule changes; the
 applied schedule stays visible separately until Codex applies them. Requests can
-be cancelled while queued. Codex checks about every 15 minutes while the desktop
-and app are running. Completed results state whether a model qualified for
-deployment; completion does not itself imply deployment. The page refreshes job
+be cancelled while queued. Ask Codex to process a queued request. Automatic
+nightly training and the periodic queue worker are disabled. Completed results
+state whether a model qualified for deployment. The page refreshes job
 status automatically. See [worker and queue details](../ops/TRAINING_QUEUE.md).
+
+## Spot checks
+
+Open **Spot checks** to compare a recorded Pi decision with two independent
+visual opinions. The desktop groups recent Open captures by recorded event
+and state. You can also choose a photo directly from Images. Older manual
+photos may lack a recorded Pi decision. The page marks that comparison as
+unavailable and shows the reviewers’ opinions separately.
+
+Choose a photo and send it for review. Each reviewer sees the photo and the
+criteria for a clear doorway. Neither sees the Pi prediction, saved labels or
+the other reviewer's answer. Check the original when a reviewer disagrees,
+cannot tell whether something crosses the threshold, or you dispute the result.
+Correcting a label and queuing retraining are separate choices you make.
+
+The optional sampler runs when the desktop reindexes imported captures. It
+starts with subsequent imports, takes at most one photo per import and two
+per Pacific calendar day, and is off by default. Disagreements appear in the
+desktop review inbox, which you can also open on a phone on home Wi-Fi.
+
+The two reviewers use the OpenAI Responses API and require a desktop
+`OPENAI_API_KEY` with access to the models shown on the page. Set it in the
+desktop user environment and start the review server from a process that has
+inherited it. Sending a photo uses the API account's quota. If you use this
+chat instead, open a photo, copy its review request, and paste it into the
+garage project chat. All spot-check records are stored in the local data
+directory. Labels and training requests remain under the existing review controls.
 
 Start it from the project directory:
 
@@ -31,7 +58,8 @@ The launcher reuses this project's running server. After source updates, use
 `-Restart -Open` to close it normally and load the new version. It runs in the
 background; closing the browser does not stop it. This desktop app is not
 registered to start at Windows boot. The existing project Python environment
-is used; a fresh environment needs Pillow (`python -m pip install Pillow`).
+is used. On Windows, install `Pillow` and `tzdata` in a fresh environment
+with `python -m pip install Pillow tzdata`. The sampler uses Pacific calendar days.
 
 ## Review from your phone
 

@@ -13,6 +13,7 @@ import threading
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from .catalog import Catalog, RevisionConflict, utc
+from .spot_checks import SpotChecks
 from .training_queue import TrainingQueue
 
 LOG = logging.getLogger(__name__)
@@ -50,9 +51,12 @@ class ReviewServer(ThreadingHTTPServer):
         self.csrf_token = secrets.token_urlsafe(32)
         super().__init__(address, Handler)
         self.training_queue = TrainingQueue(catalog.data_dir)
+        self.spot_checks = SpotChecks(catalog)
 
     def server_close(self):
         super().server_close()
+        if hasattr(self, 'spot_checks'):
+            self.spot_checks.close()
         if hasattr(self,'training_queue'):self.training_queue.close()
 
     def client_allowed(self, address):
@@ -163,6 +167,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(self.server.summary())
             elif path == '/api/training':
                 self._json(self.server.training_queue.status())
+            elif path == '/api/spot-checks':
+                if query:
+                    raise ValueError('Spot checks take no query parameters.')
+                self._json(self.server.spot_checks.status())
             elif path == '/api/images':
                 self._json(self.server.catalog.list_images(**self._image_filters(query)))
             elif path.startswith('/api/images/'):
@@ -237,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
                     name, kind = static[path]; self._bytes((STATIC/name).read_bytes(),kind)
         except (ValueError,TypeError) as exc:
             self._error(str(exc))
-        except (BrokenPipeError,ConnectionResetError,TimeoutError):
+        except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError,TimeoutError):
             pass
         except Exception:
             LOG.exception('Desktop review GET failed')
@@ -268,6 +276,24 @@ class Handler(BaseHTTPRequestHandler):
             match = re.fullmatch(r'/api/images/([a-f0-9]{64})/review',path)
             if match:
                 self._json({'item':self.server.catalog.review(match[1],payload)})
+            elif path.startswith('/api/spot-checks'):
+                if query:
+                    raise ValueError('Spot checks take no query parameters.')
+                if path == '/api/spot-checks':
+                    if set(payload) != {'image_id'} or not isinstance(payload['image_id'], str) or not re.fullmatch(r'[a-f0-9]{64}', payload['image_id']):
+                        raise ValueError('Select one catalog photo to send.')
+                    self._json({'check': self.server.spot_checks.request(payload['image_id'])}, 202)
+                elif path == '/api/spot-checks/settings':
+                    if set(payload) != {'sample_on_import'} or type(payload['sample_on_import']) is not bool:
+                        raise ValueError('Choose whether to sample new imports.')
+                    settings = self.server.spot_checks.set_sample_on_import(payload['sample_on_import'])
+                    self._json({'sample_on_import': settings['sample_on_import']})
+                elif re.fullmatch(r'/api/spot-checks/[a-f0-9]{64}/dismiss', path):
+                    if payload:
+                        raise ValueError('Dismiss takes an empty object.')
+                    self._json({'check': self.server.spot_checks.dismiss(path.split('/')[-2])})
+                else:
+                    self._error('Spot check not found.', 404, 'not_found')
             elif path == '/api/training/requests':
                 self._json({'job':self.server.training_queue.enqueue(payload)},202)
             elif re.fullmatch(r'/api/training/requests/[a-f0-9]{32}/cancel',path):
@@ -276,7 +302,13 @@ class Handler(BaseHTTPRequestHandler):
             elif path == '/api/reindex':
                 if payload:
                     raise ValueError('Reindex takes an empty object.')
-                self._json(self.server.catalog.reindex())
+                indexed = self.server.catalog.reindex()
+                try:
+                    self.server.spot_checks.after_import()
+                except Exception:
+                    LOG.exception('Spot-check sampling failed after successful archive import')
+                    indexed = {**indexed, 'spot_check_warning': 'Photos were indexed. Spot-check sampling failed.'}
+                self._json(indexed)
             elif path == '/api/shutdown':
                 if not ipaddress.ip_address(self.client_address[0]).is_loopback:
                     self._error('Stop the review server from the desktop.',403,'local_control_only'); return
@@ -294,7 +326,7 @@ class Handler(BaseHTTPRequestHandler):
             self._error(str(exc))
         except RuntimeError as exc:
             self._error(str(exc),409,'operation_busy')
-        except (BrokenPipeError,ConnectionResetError,TimeoutError):
+        except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError,TimeoutError):
             pass
         except Exception:
             LOG.exception('Desktop review control failed')

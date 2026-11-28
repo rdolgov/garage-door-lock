@@ -70,6 +70,68 @@ test("a failed queue write is clearly unsaved and can be retried",async()=>{
   await page.element("images-tab").fire("click");await flush();
 });
 
+const descendants=node=>[node,...node.children.flatMap(descendants)];
+const findText=(node,text)=>descendants(node).find(child=>child.textContent===text);
+test("spot checking an image requires a click; opinions, labels, queue and dismissal are independent",async()=>{
+  const checks=[],page=browser({spotChecks:checks});await flush();
+  const writes=()=>page.calls.filter(call=>call.options.method==="POST").map(call=>call.url);
+  assert.deepEqual(writes(),[]);
+  await page.card(0).children[0].fire("click");await flush();
+  assert.equal(page.element("detail-spot").textContent,"Send photo to 2 OpenAI models");
+  await Promise.all([page.element("detail-spot").fire("click"),page.element("detail-spot").fire("click")]);await flush();
+  assert.deepEqual(writes(),["/api/spot-checks"]);
+  assert.equal(page.element("detail-spot").textContent,"View this spot check");
+  await page.element("detail-spot").fire("click");await flush();
+  assert.equal(page.element("image-dialog").open,false);assert.equal(page.element("spot-checks-view").hidden,false);
+  Object.assign(checks[0],{status:"complete",verdict:"review",opinions:[
+    {model:"reviewer-a",state:"open_clear",reason:"Person stands outside the door track."},
+    {model:"reviewer-b",state:"uncertain",reason:"The hatch edge is hard to distinguish."}]});
+  await page.element("spot-refresh").fire("click");await flush();
+  const inbox=page.element("spot-inbox");
+  assert.equal(page.element("spot-count").textContent,"1");assert.match(page.element("spot-notice-text").textContent,/1 spot check finished/);
+  for(const text of ["Pi at capture · Open · blocked","reviewer-a","Open · clear","Unsure","The hatch edge is hard to distinguish."])assert.ok(findText(inbox,text),text);
+  assert.deepEqual(writes(),["/api/spot-checks"]);
+  await findText(inbox,"Review / correct label").fire("click");await flush();
+  await page.element("detail-quick-actions").children[0].fire("click");await flush();
+  assert.equal(page.posts[0].data.clearance,"clear");assert.equal(page.element("detail-title").textContent,"frame.jpg");
+  await page.element("close-detail").fire("click");await flush();assert.equal(page.element("spot-count").textContent,"1");
+  await findText(inbox,"Queue retraining").fire("click");await flush();
+  assert.match(page.element("spot-message").textContent,/Retraining request queued/);
+  await findText(inbox,"Dismiss check").fire("click");await flush();
+  assert.equal(page.element("spot-count").hidden,true);assert.ok(findText(page.element("spot-other"),"Dismissed · Needs your review"));
+  assert.deepEqual(writes(),["/api/spot-checks","/api/images/"+ID+"/review","/api/training/requests","/api/spot-checks/"+ID+"/dismiss"]);
+});
+
+test("spot checks deep link shows capture provenance; sampling requires an explicit opt-in",async()=>{
+  const checks=[{id:SECOND,reported_state:null,status:"complete",verdict:"review",opinions:[],source:"import"}];
+  const page=browser({spotChecks:checks,hash:"#spot-checks"});await flush();
+  assert.equal(page.element("spot-checks-view").hidden,false);
+  assert.ok(findText(page.element("spot-inbox"),"Pi at capture · Unavailable"));
+  assert.ok(findText(page.element("spot-inbox"),"Sampled on import"));
+  assert.equal(page.element("spot-sampling").checked,false);assert.equal(page.element("spot-sampling").disabled,false);
+  const send=findText(page.element("spot-candidates"),"Send photo to 2 OpenAI models");
+  assert.equal(send.attributes["aria-describedby"],"spot-disclosure");
+  assert.equal(page.calls.some(call=>call.options.method==="POST"),false);
+  page.element("spot-sampling").checked=true;await page.element("spot-sampling").fire("change");await flush();
+  assert.deepEqual(page.calls.filter(call=>call.options.method==="POST").map(call=>[call.url,JSON.parse(call.options.body)]),
+    [["/api/spot-checks/settings",{sample_on_import:true}]]);
+  assert.match(page.element("spot-message").textContent,/future imports/);
+});
+
+test("missing API key preserves review and an HTTP-compatible chat handoff without uploading",async()=>{
+  const page=browser({spotAvailable:false,hash:"#spot-checks"});await flush();
+  assert.match(page.element("spot-provider").textContent,/OPENAI_API_KEY/);
+  assert.equal(page.element("spot-sampling").disabled,true);
+  assert.equal(findText(page.element("spot-candidates"),"Send photo to 2 OpenAI models").disabled,true);
+  await findText(page.element("spot-candidates"),"Review photo").fire("click");await flush();
+  assert.equal(page.element("detail-spot").disabled,true);assert.equal(page.element("detail-copy-spot").disabled,false);
+  await page.element("detail-copy-spot").fire("click");await flush();
+  const request=page.element("spot-copy-text");
+  assert.equal(request.hidden,false);assert.equal(request.selectedText,true);
+  assert.ok(request.value.includes(ID));assert.ok(request.value.includes("ask me before changing a label or training"));
+  assert.equal(page.calls.some(call=>call.options.method==="POST"),false);
+});
+
 test("component navigation resolves exact model identities without guessing stage names",()=>{
   const cards=[{id:"other",model_id:"different"},{id:"door-v2",model_id:"door-exact",status:"selected_component"}];
   assert.equal(helpers.componentTarget({name:"Door Model",model_id:"door-exact"},cards).id,"door-v2");
@@ -99,14 +161,18 @@ class Element {
   showModal(){this.open=true;}
   close(){this.open=false;}
   scrollIntoView(){}
+  focus(){}
+  select(){this.selectedText=true;}
   click(){return this.fire("click");}
   remove(){}
 }
 
-function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDetail=false,saveGate=null,detailGate=null,failSecond=false,recordCount=2,hideReviewed=false,failQueue=false}={}){
+function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDetail=false,saveGate=null,detailGate=null,failSecond=false,recordCount=2,hideReviewed=false,failQueue=false,spotChecks=[],spotAvailable=true,hash=""}={}){
   const html=fs.readFileSync(path.join(ROOT,"static/index.html"),"utf8"),source=fs.readFileSync(path.join(ROOT,"static/app.js"),"utf8");
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
   const elements=new Map(ids.map(id=>[id,new Element()])),calls=[],posts=[],jobs=[];
+  const spotData={available:spotAvailable,sample_on_import:false,models:["reviewer-a","reviewer-b"],checks:spotChecks,
+    candidates:[{id:ID,captured_at:"2026-11-28T17:20:00Z",reported_state:"open_blocked",event_id:"keypad"}]};
   elements.get("advance-after-label").checked=true;
   for(const [id,labels] of [["review-door",helpers.DOOR],["review-clearance",helpers.CLEARANCE],["review-status",helpers.REVIEW]])elements.get(id).options=Object.keys(labels).map(value=>({value,disabled:false}));
   const image={id:ID,filename:"frame.jpg",width:720,height:1280,door_state:"open",clearance:"uncertain",review_status:"unreviewed",notes:"",event_id:"hatch test",revision:1,provenance:[{source:"assistant",reason:"Check the raised hatch",confidence:"moderate"}]};
@@ -116,12 +182,25 @@ function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDet
   const recordMap=new Map(records.map(record=>[record.id,record]));
   const json=(data,status=200)=>({ok:status<400,status,json:async()=>JSON.parse(JSON.stringify(data))});
   const documentListeners=new Map();
-  const document={getElementById:id=>{assert.ok(elements.has(id),"Unknown HTML id "+id);return elements.get(id);},createElement:tag=>new Element(tag),body:new Element("body"),addEventListener(name,fn){documentListeners.set(name,fn);}};
+  const document={getElementById:id=>{
+    if(id.startsWith("spot-result-"))return [elements.get("spot-inbox"),elements.get("spot-other")].flatMap(list=>list.children).find(node=>node.id===id) || null;
+    assert.ok(elements.has(id),"Unknown HTML id "+id);return elements.get(id);
+  },createElement:tag=>new Element(tag),body:new Element("body"),addEventListener(name,fn){documentListeners.set(name,fn);}};
   const fetch=async(url,options={})=>{
     calls.push({url,options});
     const inPile=(record,key)=>!key||key==="all"?true:key==="uncertain"?record.clearance==="uncertain":key==="closed"?record.door_state==="closed":key==="needs_review"?record.review_status!=="reviewed":record.door_state==="open"&&record.clearance===(key==="open_clear"?"clear":"blocked");
     if(url==="/api/summary")return json({csrf_token:"local-token",total_images:records.length,categories:Object.fromEntries(["all","open_clear","open_blocked","closed","uncertain","needs_review"].map(key=>[key,records.filter(r=>inPile(r,key)).length])),counts:{review_status:{unreviewed:2}},events:[{event_id:"hatch test",count:2}]});
     if(url==="/api/training")return json({jobs,schedule:{available:true,enabled:true,time:"02:00",cadence:"Daily"},last_checked:null});
+    if(url==="/api/spot-checks" && !options.method)return json(spotData);
+    if(url==="/api/spot-checks" && options.method==="POST"){
+      const {image_id}=JSON.parse(options.body);
+      assert.equal(options.headers["X-CSRF-Token"],"local-token");
+      let check=spotChecks.find(item=>item.id===image_id);
+      if(!check){check={id:image_id,reported_state:"open_blocked",captured_at:"2026-11-28T17:20:00Z",opinions:[]};spotChecks.unshift(check);}
+      check.status="queued";return json({check},202);
+    }
+    if(url==="/api/spot-checks/settings"){spotData.sample_on_import=JSON.parse(options.body).sample_on_import;return json(spotData);}
+    if(url.startsWith("/api/spot-checks/") && url.endsWith("/dismiss")){spotChecks.find(item=>url.includes(item.id)).dismissed=true;return json({ok:true});}
     if(url==="/api/training/requests"){
       if(failQueue)return json({error:"Queue unavailable"},503);
       const data=JSON.parse(options.body);assert.equal(options.headers["X-CSRF-Token"],"local-token");
@@ -165,7 +244,7 @@ function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDet
     if(url==="/api/models/door-component")return json({id:"door-component",title:"Door-position component",role:"Door position",training:{fit_count:141},limitations:[]});
     throw new Error("Unexpected URL "+url);
   };
-  const windowListeners=new Map(),window={addEventListener(name,fn){windowListeners.set(name,fn);}};
+  const windowListeners=new Map(),window={location:{hash,pathname:"/",search:""},addEventListener(name,fn){windowListeners.set(name,fn);}};
   vm.runInNewContext(source,{document,window,fetch,console,Intl,URLSearchParams,Date,AbortController,setTimeout,clearTimeout,TypeError,module:{exports:{}}},{filename:"desktop-review-app.js"});
   return{element:id=>elements.get(id),calls,posts,card:index=>elements.get("image-grid").children[index],key:event=>documentListeners.get("keydown")(event),unload:event=>windowListeners.get("beforeunload")(event)};
 }

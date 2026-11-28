@@ -105,6 +105,36 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(self.request('/api/training/requests/'+job['id']+'/cancel',{})[0],200)
         self.assertEqual(self.request('/api/training/requests/'+job['id']+'/cancel',{})[0],409)
 
+    def test_spot_check_requests_require_one_catalog_id_and_explicit_consent(self):
+        route = '/api/spot-checks'
+        before = self.request(route)[1]
+        self.assertFalse(before['sample_on_import'])
+        self.assertEqual(before['checks'], [])
+        self.assertEqual(self.request(route+'?url=https://example.com')[0], 400)
+        with patch.object(self.server.spot_checks, 'request', return_value={'id': self.image_id}) as submit:
+            self.assertEqual(self.request(route, {'image_id': self.image_id}, token=False)[0], 403)
+            self.assertEqual(self.request(route, {'image_id': '../private.jpg'})[0], 400)
+            self.assertEqual(self.request(route, {'image_id': self.image_id, 'prompt': 'custom'})[0], 400)
+            submit.assert_not_called()
+            code, response, _ = self.request(route, {'image_id': self.image_id})
+            self.assertEqual(code, 202)
+            self.assertEqual(response['check']['id'], self.image_id)
+            submit.assert_called_once_with(self.image_id)
+        self.assertEqual(self.catalog.get_image(self.image_id)['revision'], 0)
+        self.assertEqual(self.request('/api/training')[1]['jobs'], [])
+
+    def test_reindex_sampling_requires_import_and_valid_settings(self):
+        settings = '/api/spot-checks/settings'
+        self.assertEqual(self.request(settings, {'sample_on_import': 'true'})[0], 400)
+        self.assertEqual(self.request(settings, {'sample_on_import': True}, token=False)[0], 403)
+        with patch.object(self.server.spot_checks, 'after_import') as sample:
+            self.assertEqual(self.request(settings, {'sample_on_import': False})[1], {'sample_on_import': False})
+            self.assertEqual(self.request('/api/spot-checks')[0], 200)
+            self.assertEqual(self.request('/api/reindex', {}, token=False)[0], 403)
+            sample.assert_not_called()
+            self.assertEqual(self.request('/api/reindex', {})[0], 200)
+            sample.assert_called_once_with()
+
     def test_model_case_adapter_cannot_serve_outside_workspace(self):
         with tempfile.TemporaryDirectory() as outside:
             image=Path(outside)/'private.jpg';image.write_bytes(jpeg('yellow'))

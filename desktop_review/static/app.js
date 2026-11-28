@@ -71,6 +71,7 @@
                selected:null,dirty:false,saving:false,detailLoading:false,modelsLoaded:false,modelSeq:0,modelCards:[],
                savePromise:null,autosaveTimer:null,quickButtons:[],undo:null,closeRequested:false,
                category:"all",view:"images",trainingBusy:false,trainingLoading:false,trainingTimer:null};
+  const spot={data:null,sequence:0,timer:null,pending:new Set(),sending:new Set(),writingSetting:false};
   const CATEGORIES={all:"All images",open_clear:"Open · clear",open_blocked:"Open · blocked",closed:"Closed",uncertain:"Unsure",needs_review:"Needs review"};
   function inCategory(image,category){
     if(category==="all")return true;
@@ -195,6 +196,7 @@
     for(const button of $("detail-quick-actions").children)button.disabled=editorBusy;
     $("undo-quick-review").disabled=busy;
     $("detail-undo-review").disabled=busy;
+    updateDetailSpot(busy);
   }
   function showUndo(before,saved){state.undo={before,revision:saved.revision};$("undo-quick-review").hidden=false;$("detail-undo-review").hidden=false;}
   function assertSaved(image,id){if(!image || image.id!==id || !Number.isInteger(image.revision))throw new Error("The server did not confirm this review. Reload the image before trying again.");}
@@ -273,7 +275,7 @@
     if(state.saving){if(!state.savePromise || !(await state.savePromise))return;}
     if(state.dirty && !(await saveReview()))return;
     const sequence=++state.detailSeq;state.detailLoading=true;setEditorBusy(true);message("detail-error","");
-    state.selected=null;state.dirty=false;$("detail-image").removeAttribute("src");$("detail-image").alt="Loading selected image…";
+    state.selected=null;state.dirty=false;message("spot-detail-message","");$("spot-copy-text").hidden=true;$("spot-copy-text").value="";$("detail-image").removeAttribute("src");$("detail-image").alt="Loading selected image…";
     if(!$("image-dialog").open)$("image-dialog").showModal();
     $("detail-title").textContent="Loading image…";
     try{
@@ -324,7 +326,7 @@
     enforceClearanceOptions();checkDirty();
     if(await saveReview()){
       showUndo(before,state.selected);$("quick-save-status").textContent="Saved: "+action.label+" · "+before.filename;
-      if($("advance-after-label").checked && !state.closeRequested && $("image-dialog").open){
+      if(state.view!=="spot-checks" && $("advance-after-label").checked && !state.closeRequested && $("image-dialog").open){
         let target=next || (!state.items.some(item=>item.id===before.id)?state.items[0]:null);
         if(!target && state.offset+state.items.length<state.total){if(!(await loadImages(state.offset+state.limit)))return;target=state.items[0];}
         if(!$("image-dialog").open || state.closeRequested)return;
@@ -437,12 +439,157 @@
     try{const detail=await request("/api/models/"+encodeURIComponent(id));if(sequence===state.modelSeq)renderModel(detail);}
     catch(error){if(sequence===state.modelSeq)message("global-error",error.message);}finally{if(sequence===state.modelSeq)$("model-loading").hidden=true;}
   }
+  const sendSpotLabel="Send photo to 2 OpenAI models";
+  const spotStates={open_clear:"Open · clear",open_blocked:"Open · blocked",closed:"Closed",unknown:"Unsure",unsure:"Unsure",uncertain:"Unsure"};
+  const activeCheck=check=>check.status==="queued" || check.status==="running";
+  const photoId=id=>typeof id==="string" && /^[a-f0-9]{64}$/.test(id);
+  const lookupCheck=id=>spot.data?.checks.find(item=>item.id===id);
+  const spotTime=at=>modelBuildName(at) || date(at);
+  const providerHelp="OpenAI photo review is offline. Set OPENAI_API_KEY for the desktop review server and restart it, or copy a request from an image to your garage project chat.";
+  function updateDetailSpot(busy=false){
+    const id=state.selected?.id,check=lookupCheck(id),button=$("detail-spot");
+    const inspect=check && check.status!=="failed",unavailable=spot.data && !spot.data.available;
+    $("detail-copy-spot").disabled=busy || state.detailLoading || !photoId(id);
+    button.disabled=$("detail-copy-spot").disabled || state.saving || !spot.data || (unavailable && !inspect) || spot.sending.has(id);
+    button.textContent=inspect?"View this spot check":sendSpotLabel;
+    $("spot-detail-provider").textContent=unavailable?providerHelp:"";$("spot-detail-provider").hidden=!unavailable;
+  }
+  async function copySpotRequest(){
+    const id=state.selected?.id;if(!photoId(id))return;
+    const text="In the garage-door-lock project, independently review photo "+id+" with two vision models. Compare their answers to the recorded Pi state and ask me before changing a label or training.";
+    if(window.navigator?.clipboard?.writeText){
+      try{
+        await window.navigator.clipboard.writeText(text);
+        if(state.selected?.id===id)message("spot-detail-message","Review request copied. Paste it into your garage project chat.","success");
+        return;
+      }catch{/* The local HTTP page or browser may require manual copying. */}
+    }
+    if(state.selected?.id!==id)return;
+    const box=$("spot-copy-text");box.value=text;box.hidden=false;box.focus();box.select();
+    message("spot-detail-message","Select and copy the request below the buttons, then paste it into your garage project chat.");
+  }
+  function spotButton(label,onclick,classes="button secondary"){
+    const button=element("button",label,classes);button.type="button";
+    button.addEventListener("click",()=>{if(!button.disabled)return onclick(button);});
+    return button;
+  }
+  function spotCard(item){
+    const card=element("article",undefined,"spot-card"),body=element("div",undefined,"spot-body");
+    const preview=spotButton("",()=>loadDetail(item.id),"spot-preview");
+    preview.setAttribute("aria-label","Review photo from "+spotTime(item.captured_at));
+    const image=element("img");image.alt="";image.loading="lazy";image.src="/thumbs/"+item.id;preview.append(image);
+    body.append(element("h4",spotTime(item.captured_at)),element("p","Pi at capture · "+(spotStates[item.reported_state] || "Unavailable")));
+    if(item.event_id)body.append(element("p",item.event_id,"field-help"));
+    if(item.source==="import")body.append(element("p","Sampled on import","field-help"));
+    card.append(preview,body);
+    return {card,body};
+  }
+  function spotResult(check){
+    const {card,body}=spotCard(check),actions=element("div",undefined,"spot-actions");
+    card.id="spot-result-"+check.id;card.tabIndex=-1;
+    const labels={queued:"Queued",running:"Reviewing photo…",failed:"Check failed"};
+    const verdict=labels[check.status] || (check.verdict==="review"?"Needs your review":"Both reviewers agree with the Pi");
+    body.append(element("strong",check.dismissed?"Dismissed · "+verdict:verdict,"spot-verdict"));
+    for(const opinion of check.opinions || []){
+      const line=element("div",undefined,"spot-opinion");
+      line.append(element("strong",opinion.model),element("span",spotStates[opinion.state] || humanize(opinion.state)),element("p",opinion.reason));
+      body.append(line);
+    }
+    if(check.error)body.append(element("p",check.error,"spot-error"));
+    actions.append(spotButton("Review / correct label",()=>loadDetail(check.id)));
+    if(check.status==="failed"){
+      const retry=spotButton(sendSpotLabel,button=>sendSpot(check.id,button));
+      retry.setAttribute("aria-describedby","spot-disclosure");retry.disabled=!spot.data.available;actions.append(retry);
+    }
+    if(check.status==="complete" && check.verdict==="review" && !check.dismissed){
+      body.append(element("p","Finished reviewing? Queue retraining with your saved labels, or dismiss this check.","field-help"));
+      actions.append(spotButton("Queue retraining",button=>spotAction(button,"/api/training/requests",{kind:"retrain"},"Retraining request queued with your saved labels.")));
+      actions.append(spotButton("Dismiss check",button=>spotAction(button,"/api/spot-checks/"+check.id+"/dismiss",{},"Check dismissed."),"text-button"));
+    }
+    body.append(actions);return card;
+  }
+  function fillSpotList(id,items,render,emptyText){
+    $(id).replaceChildren(...(items.length?items.map(render):[element("p",emptyText,"spot-empty")]));
+  }
+  function renderSpots(data){
+    const inbox=data.checks.filter(check=>check.status==="complete" && check.verdict==="review" && !check.dismissed);
+    $("spot-count").textContent=String(inbox.length);$("spot-count").hidden=!inbox.length;
+    $("spot-checks-tab").setAttribute("aria-label","Spot checks, "+inbox.length+" needing review");
+    $("spot-models").textContent=data.models.length?"Reviewers · "+data.models.join(" and "):"";
+    message("spot-provider",data.available?"":providerHelp);
+    if(!spot.writingSetting)$("spot-sampling").checked=data.sample_on_import===true;
+    $("spot-sampling").disabled=spot.writingSetting || (!data.available && !data.sample_on_import);
+    fillSpotList("spot-inbox",inbox,spotResult,"No spot checks need your review.");
+    fillSpotList("spot-other",data.checks.filter(check=>!inbox.includes(check)),spotResult,"No other spot checks.");
+    fillSpotList("spot-candidates",data.candidates.filter(item=>!lookupCheck(item.id)),item=>{
+      const {card,body}=spotCard(item),button=spotButton(sendSpotLabel,control=>sendSpot(item.id,control));
+      button.setAttribute("aria-describedby","spot-disclosure");button.disabled=!data.available || spot.sending.has(item.id);
+      const actions=element("div",undefined,"spot-actions");actions.append(button,spotButton("Review photo",()=>loadDetail(item.id),"text-button"));body.append(actions);return card;
+    },"No unchecked open-door captures are available. You can also choose a photo from Images.");
+    updateDetailSpot();
+  }
+  function scheduleSpotRefresh(){
+    clearTimeout(spot.timer);
+    if(document.hidden || !spot.pending.size)return;
+    spot.timer=setTimeout(loadSpotChecks,3500);spot.timer.unref?.();
+  }
+  async function loadSpotChecks(){
+    const sequence=++spot.sequence;clearTimeout(spot.timer);
+    try{
+      const response=await request("/api/spot-checks");if(sequence!==spot.sequence)return;
+      const data={...response,models:response.models || [],checks:(response.checks || []).filter(item=>photoId(item.id)),
+        candidates:(response.candidates || []).filter(item=>photoId(item.id))};
+      const finished=data.checks.filter(check=>spot.pending.has(check.id) && !activeCheck(check));
+      spot.pending=new Set(data.checks.filter(activeCheck).map(check=>check.id));
+      const changed=JSON.stringify(data)!==JSON.stringify(spot.data);
+      spot.data=data;if(changed)renderSpots(data);
+      message("spot-load-error","");
+      if(finished.length){
+        const review=finished.filter(check=>check.verdict==="review").length,failed=finished.filter(check=>check.status==="failed").length;
+        const text=finished.length+" spot check"+(finished.length===1?"":"s")+" finished. "+(review?review+(review===1?" needs":" need")+" your review. ":"")+(failed?failed+" failed.":"");
+        $("spot-notice-text").textContent=text.trim();$("spot-notice").hidden=false;
+        if($("image-dialog").open && finished.some(check=>check.id===state.selected?.id))message("spot-detail-message","Spot check finished. View this spot check to read the results.");
+      }
+    }catch(error){if(sequence===spot.sequence)message("spot-load-error","Could not refresh spot checks. "+error.message,"error");}
+    finally{if(sequence===spot.sequence)scheduleSpotRefresh();}
+  }
+  async function sendSpot(id,button){
+    if(!spot.data?.available || !photoId(id) || spot.sending.has(id))return;
+    spot.sending.add(id);button.disabled=true;
+    const inDialog=$("image-dialog").open && state.selected?.id===id;
+    const status=inDialog?"spot-detail-message":"spot-message";
+    try{
+      await post("/api/spot-checks",{image_id:id});spot.pending.add(id);
+      message(status,"Spot check requested. Results will appear in Spot checks.","success");await loadSpotChecks();
+    }catch(error){message(status,"Could not request the spot check. "+error.message,"error");}
+    finally{spot.sending.delete(id);button.disabled=false;updateDetailSpot();}
+  }
+  async function spotAction(button,path,payload,success){
+    button.disabled=true;
+    try{await post(path,payload);message("spot-message",success,"success");await loadSpotChecks();}
+    catch(error){message("spot-message","Request was not saved. "+error.message,"error");}
+    finally{button.disabled=false;}
+  }
+  async function setSpotSampling(){
+    const input=$("spot-sampling");if(spot.writingSetting || !spot.data)return;
+    spot.writingSetting=true;input.disabled=true;
+    try{
+      const response=await post("/api/spot-checks/settings",{sample_on_import:input.checked});
+      input.checked=response.sample_on_import===true;spot.data.sample_on_import=input.checked;
+      message("spot-message",input.checked?"Sampling enabled for future imports.":"Sampling turned off.","success");
+    }catch(error){input.checked=spot.data.sample_on_import===true;message("spot-message","Sampling setting was not saved. "+error.message,"error");}
+    finally{spot.writingSetting=false;input.disabled=!spot.data.available && !spot.data.sample_on_import;}
+  }
   function selectTab(name){
     state.view=name;
-    for(const view of ["images","models","training"]){const active=name===view;$(view+"-view").hidden=!active;$(view+"-tab").classList.toggle("active",active);if(active)$(view+"-tab").setAttribute("aria-current","page");else $(view+"-tab").removeAttribute("aria-current");}
+    for(const view of ["images","spot-checks","models","training"]){const active=name===view;$(view+"-view").hidden=!active;$(view+"-tab").classList.toggle("active",active);if(active)$(view+"-tab").setAttribute("aria-current","page");else $(view+"-tab").removeAttribute("aria-current");}
+    if(window.history && window.location && (name==="spot-checks" || window.location.hash==="#spot-checks")){
+      window.history.replaceState(null,"",window.location.pathname+window.location.search+(name==="spot-checks"?"#spot-checks":""));
+    }
     clearTimeout(state.trainingTimer);
     if(name==="models" && !state.modelsLoaded)loadModels();
     if(name==="training")loadTraining();
+    if(name==="spot-checks")return loadSpotChecks();
   }
 
   async function loadTraining(){
@@ -451,7 +598,7 @@
       const data=await request("/api/training"),schedule=data.schedule || {};
       $("schedule-current").textContent=schedule.available?(schedule.enabled?`${schedule.cadence} at ${schedule.time || "the configured time"} · Pacific · applied`:"Nightly training is paused · applied"):"Applied schedule is unavailable. Refresh after Codex reconnects.";
       if(!state.scheduleDraft){$("schedule-time").value=schedule.time || "02:00";$("schedule-enabled").checked=!!schedule.enabled;}
-      $("training-worker").textContent="Codex checks about every 15 minutes while the desktop and app are running. Last check: "+(data.last_checked?date(data.last_checked):"not yet")+".";
+      $("training-worker").textContent="After queuing a run, ask Codex in the garage project chat to process it."+(data.last_checked?" Last checked "+date(data.last_checked)+".":"");
       $("training-jobs").replaceChildren();
       if(!data.jobs?.length)$("training-jobs").append(element("p","No requests yet. Your saved corrections are ready for the next training run.","empty-state"));
       for(const job of data.jobs || []){
@@ -478,6 +625,24 @@
 
   $("images-tab").addEventListener("click",()=>selectTab("images"));$("models-tab").addEventListener("click",()=>selectTab("models"));
   $("training-tab").addEventListener("click",()=>selectTab("training"));
+  $("spot-checks-tab").addEventListener("click",()=>selectTab("spot-checks"));
+  $("spot-refresh").addEventListener("click",loadSpotChecks);
+  $("detail-copy-spot").addEventListener("click",copySpotRequest);
+  $("spot-sampling").addEventListener("change",setSpotSampling);
+  $("spot-notice-open").addEventListener("click",()=>{selectTab("spot-checks");$("spot-title").scrollIntoView({block:"center"});});
+  $("spot-notice-close").addEventListener("click",()=>{$("spot-notice").hidden=true;});
+  $("detail-spot").addEventListener("click",async()=>{
+    const id=state.selected?.id;if(!photoId(id) || $("detail-spot").disabled)return;
+    const check=lookupCheck(id);
+    if(!check || check.status==="failed"){await sendSpot(id,$("detail-spot"));return;}
+    await closeDetail();if($("image-dialog").open)return;
+    await selectTab("spot-checks");
+    const card=document.getElementById("spot-result-"+id);card?.focus();card?.scrollIntoView({block:"center"});
+  });
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden)clearTimeout(spot.timer);
+    else if(spot.pending.size || state.view==="spot-checks")loadSpotChecks();
+  });
   $("refresh-training").addEventListener("click",loadTraining);
   $("queue-training").addEventListener("click",()=>trainingAction("/api/training/requests",{kind:"retrain"},"Training queued for Codex. It has not started yet."));
   for(const id of ["schedule-time","schedule-enabled"])for(const event of ["input","change"])$(id).addEventListener(event,()=>{state.scheduleDraft=true;});
@@ -504,7 +669,7 @@
   $("refresh-models").addEventListener("click",()=>loadModels());
   $("reindex-button").addEventListener("click",async()=>{
     const button=$("reindex-button");button.disabled=true;button.textContent="Scanning local files…";message("global-error","");
-    try{const result=await post("/api/reindex");message("global-message",`Local scan complete. ${number(result.added ?? 0)} new images; ${number(result.total_images ?? 0)} indexed in total. Existing reviews preserved.`);await Promise.all([loadSummary(),loadImages()]);state.modelsLoaded=false;}
+    try{const result=await post("/api/reindex");message("global-message",`Local scan complete. ${number(result.added ?? 0)} new images; ${number(result.total_images ?? 0)} indexed in total. Existing reviews preserved.`);if(result.spot_check_warning)message("global-error",result.spot_check_warning,"error");await Promise.all([loadSummary(),loadImages(),loadSpotChecks()]);state.modelsLoaded=false;}
     catch(error){message("global-error",error.message);}finally{button.disabled=false;button.textContent="Scan local files";}
   });
   $("export-button").addEventListener("click",()=>{const link=element("a");link.href="/api/export?format=jsonl&reviewed_only=true";link.download="garage-reviewed-labels.jsonl";document.body.append(link);link.click();link.remove();message("global-message","Export requested: labels marked Reviewed, including imported assistant reviews, in JSONL format. Original images stay on this computer.");});
@@ -519,5 +684,5 @@
   if(typeof window!=="undefined")window.addEventListener("beforeunload",event=>{
     if(state.dirty || state.saving){event.preventDefault();event.returnValue="";}
   });
-  loadSummary().then(()=>loadImages()).catch(error=>{message("global-error",error.message+" Refresh this page to reconnect.");$("image-loading").hidden=true;});
+  loadSummary().then(()=>Promise.all([loadImages(),window.location?.hash==="#spot-checks"?selectTab("spot-checks"):loadSpotChecks()])).catch(error=>{message("global-error",error.message+" Refresh this page to reconnect.");$("image-loading").hidden=true;});
 })();
