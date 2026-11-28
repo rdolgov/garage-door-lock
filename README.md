@@ -258,6 +258,20 @@ event still warned. After an initial memory-related rollback, the verified
 swap used temporary service headroom and restored the original 384 MiB
 limit. Live camera, detection and shutter Follow passed.
 
+The November 28 morning run reproduced false Blocked warnings on five
+manual photos of a person outside. The first fit missed the nearest pose
+after a driveway car left. A revised layer used four reference poses,
+weighted MobileNet features and lighting-calibrated clearance margins.
+The `lighting-exemplars` trainer recipe reproduces its ONNX graph.
+On Pi 5 the five originals went from 0/5 to 5/5 Clear, and fourteen
+lighting variants of the pose excluded from fitting went from 0/14 to
+14/14 Clear. All 32 labeled obstructions in the release replay still
+warned. All 131 held probabilities were identical, with 124 correct.
+One older false warning remained on a separate outside-person event.
+At 10:56 a.m. Pacific the Pi 5 loaded
+`garage-clear-keypad-20261128T184651Z-e551cb555c3c-fp16-b14`. The live
+camera supplied a fresh frame and shutter Follow matched the Closed state.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a

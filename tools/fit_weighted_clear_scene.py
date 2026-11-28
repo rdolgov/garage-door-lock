@@ -6,6 +6,7 @@ blocked_views include originals and fitting-only lighting derivatives. Margins
 are uncorrected Clear minus Blocked logits for the originals. Keep the frozen
 source order for bit-reproducible reductions. Run the separate regression,
 serialized runtime and device audits before promoting an exported graph.
+The lighting-exemplars recipe also takes light_margins[P] in clear_views order.
 """
 import argparse
 import base64
@@ -31,8 +32,9 @@ def weighted_distances(vectors, centers, weights):
     return np.sqrt(nearest)
 
 
-def fit_weighted_scope(originals, clear_views, blocked_views, original_margins, *, recipe='mean-pose'):
-    """Fit either a mean pose or individual exemplars weighted toward the doorway."""
+def fit_weighted_scope(originals, clear_views, blocked_views, original_margins, *, recipe='mean-pose',
+                       light_margins=None):
+    """Fit a local correction from the frozen poses, lighting views and obstruction examples."""
     originals, clear_views, blocked_views = (
         np.asarray(data, dtype=np.float32) for data in (originals, clear_views, blocked_views)
     )
@@ -48,6 +50,7 @@ def fit_weighted_scope(originals, clear_views, blocked_views, original_margins, 
     within = np.mean((clear_views - clear_mean)**2, axis=0)
     separation = np.clip(np.sqrt((between + .75) / (within + .75)), .5, 3.)
     weights = separation / separation.mean()
+    weakest_margin = float(margins.min())
     if recipe == 'mean-pose':
         centers = originals.mean(axis=0, keepdims=True)
     elif recipe == 'doorway-exemplars':
@@ -55,6 +58,12 @@ def fit_weighted_scope(originals, clear_views, blocked_views, original_margins, 
         cells = np.array([.20, .35, 1.25, 1.65, .20, .20, 1.20, 1.35, .45, .55, 1.45, 1.55],
                          dtype=np.float32)
         weights = weights * np.repeat(cells / cells.mean(), DIMENSIONS // len(cells))
+        centers = originals
+    elif recipe == 'lighting-exemplars':
+        lighting = np.asarray(light_margins, dtype=np.float32)
+        if lighting.shape != (len(clear_views),) or not np.isfinite(lighting).all():
+            raise ValueError('Supply one finite light_margins logit difference per Clear fitting view')
+        weakest_margin = float(np.clip(np.percentile(lighting, 5), weakest_margin - 12, weakest_margin))
         centers = originals
     else:
         raise ValueError(f'Unknown appearance fitting recipe {recipe!r}')
@@ -65,7 +74,7 @@ def fit_weighted_scope(originals, clear_views, blocked_views, original_margins, 
     radius = float(min(max(largest_view * np.float32(1.045), largest_original + .032), nearest_obstacle * .92))
     if radius <= largest_original + 1e-4:
         raise ValueError('The fit originals cannot be separated at the requested obstacle clearance')
-    floor = float(margins.min()) - 8.
+    floor = weakest_margin - 8.
     return {'centers': centers, 'weights': weights, 'radius': radius, 'floor': floor,
             'shift': float(np.ceil(10.5 - floor)), 'negative_clearance': nearest_obstacle}
 
@@ -165,8 +174,8 @@ def main():
     parser.add_argument('--reference-sha256', required=True, help='Checksum of the reference bundle file')
     parser.add_argument('--features', type=Path, required=True, help='Frozen fitting-only NPZ, as described above')
     parser.add_argument('--namespace', required=True)
-    parser.add_argument('--recipe', choices=('mean-pose', 'doorway-exemplars'), default='mean-pose',
-                        help='Use the spatial exemplar option for a scene with distinct exterior poses')
+    parser.add_argument('--recipe', choices=('mean-pose', 'doorway-exemplars', 'lighting-exemplars'),
+                        default='mean-pose', help='Select the verified fitting recipe for this release')
     parser.add_argument('--expected-veto-count', type=int, required=True)
     parser.add_argument('--output', type=Path, required=True, help='Path for the candidate ONNX graph')
     args = parser.parse_args()
@@ -175,7 +184,7 @@ def main():
         parser.error('Reference bundle does not match the frozen checksum')
     with np.load(args.features, allow_pickle=False) as fit:
         arm = fit_weighted_scope(fit['originals'], fit['clear_views'], fit['blocked_views'], fit['original_margins'],
-                                 recipe=args.recipe)
+                                 recipe=args.recipe, light_margins=fit.get('light_margins'))
     result = export_guarded_graph(json.loads(reference), arm, namespace=args.namespace,
                                   expected_veto_count=args.expected_veto_count)
     with args.output.open('xb') as dest:
