@@ -280,6 +280,13 @@ real threshold obstruction. The narrow mask also cleared an ambiguous
 equipment scene and hid part of the near-side door path. Neither qualified
 for installation. [Comparison, geometry and reproduction](capture_service/DOORWAY_MASK_GEOMETRY.md)
 
+On November 29 a desktop prototype estimated the person's position relative
+to the floor threshold and checked the doorway independently for obstructions.
+It located the outside person on all four reported photos. The combined
+classifier still warned on all four, and a more permissive version missed
+simulated boxes and carried rods. The Pi kept its existing model.
+[Spatial detector design and evaluation](tools/spatial_clearance/README.md)
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
