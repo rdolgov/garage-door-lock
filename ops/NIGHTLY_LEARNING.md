@@ -298,3 +298,39 @@ Hourly photos give lighting coverage but can miss brief open-door or obstacle
 events. They supplement manual Clear/Blocked examples; they do not establish
 physical clearance or guarantee a reliable obstruction detector by themselves.
 The current installation remains an advisory camera system with no opener control.
+
+## Testing changes to the exterior-person correction
+
+The November 29, 2026 probe found that the active three-state head could give a
+single person standing outside essentially its entire Blocked score. The two
+overlapping close-up views contributed 75–85% of the raw head's margin change
+relative to matched empty views. The same person at the same pixel coordinates
+sometimes scored Clear when composited on a different day's background.
+
+An appearance radius fixed before this event corrected all four manual photos
+and introduced zero obstacle misses on the existing 3,661-image desktop
+comparison. In a new check combining each exterior pose with a box at the
+threshold it newly cleared 33 of 48 synthetic JPEGs. Both sizes of gray box
+were also newly cleared on all eight checked pairs on the actual Pi 5. The
+candidate was rejected. The private November 29 incident report is under
+`data/diagnostics/20261129-single-exterior/REPORT.md`.
+
+When testing a correction for people outside, compare matched clear and
+obstructed versions of the same scene. Include real crossings and raised
+hatches alongside the synthetic cases. The following offline generator uses
+the twelve existing development boxes on a floor seam registered to the
+source camera view. Supply a local JSON list containing the `path` and
+`sha256` of each reviewed Open/Clear original, and use a new output directory.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path data/pi-preprocessing).Path
+data/ml-env/Scripts/python.exe ops/make_exterior_box_pairs.py SOURCES.json NEW-DIRECTORY --seam-x 365
+```
+
+The example x coordinate is for the November 29 view at row 1090 of the
+720 × 1280 portrait. Recheck it against the visible seam after a camera move.
+The manifest records hashes, the original image for each derivative, and its
+box location. The generated depth is hypothetical. Keep every derivative
+with its original event, compare both models on identical bytes, and record
+new false Clears individually. Testing the background alone misses interactions
+between the outside person and an obstruction at the threshold.
