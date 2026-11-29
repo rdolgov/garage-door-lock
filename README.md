@@ -272,6 +272,14 @@ At 10:56 a.m. Pacific the Pi 5 loaded
 `garage-clear-keypad-20261128T184651Z-e551cb555c3c-fp16-b14`. The live
 camera supplied a fresh frame and shutter Follow matched the Closed state.
 
+That evening, six matched MobileNetV3-Small trials compared the full photo
+with two doorway masks. All three selected clearance heads corrected the
+three afternoon driveway warnings and kept the furniture crossing Blocked.
+The conservative mask added two false Clear results on lighting variants of a
+real threshold obstruction. The narrow mask also cleared an ambiguous
+equipment scene and hid part of the near-side door path. Neither qualified
+for installation. [Comparison, geometry and reproduction](capture_service/DOORWAY_MASK_GEOMETRY.md)
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
