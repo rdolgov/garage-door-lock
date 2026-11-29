@@ -117,6 +117,15 @@ To return to desktop-only access:
 
 ## Reviewing labels
 
+The **Audit flags** pile shows photos singled out for a second look. Open a
+photo to see the reason alongside its saved labels. The flag places the photo
+in Needs review and excludes it from the Reviewed-only export until resolved.
+A flag preserves the original door position, clearance, reviewer and notes.
+Choose a quick label or save the reviewed decision in the photo editor.
+
+Use `/?category=audit_flags` to open the pile or append
+`&image=<photo SHA-256>` to open an individual photo in the editor.
+
 The image library deduplicates full JPEGs by their SHA-256 content. Source
 aliases remain visible. Images appear newest first. Filter by door position,
 clearance, review status, recording event, or filename/notes.

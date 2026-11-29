@@ -74,6 +74,24 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(self.catalog.summary()['categories']['open_clear'],0)
         with self.assertRaises(ValueError):self.catalog.list_images(category='anything')
 
+    def test_audit_flag_preserves_human_label_and_can_be_resolved_or_restored(self):
+        saved = self.catalog.review(self.image_id, review_payload())
+        flag = {**saved, 'reason':'Confirm that the leading panel is fully raised.'}
+        self.assertEqual(self.catalog.flag_audit([flag]), {'flagged':[self.image_id], 'stale':[]})
+        current = self.catalog.get_image(self.image_id)
+        for field in ('door_state','clearance','notes','revision','reviewed_by'):
+            self.assertEqual(current[field],saved[field])
+        self.assertEqual(current['review_status'],'needs_review')
+        self.assertEqual(current['audit_reason'],flag['reason'])
+        self.assertEqual(self.catalog.summary()['categories']['audit_flags'],1)
+        self.assertNotIn(self.image_id.encode(),self.catalog.export(reviewed_only=True))
+        checked = self.catalog.review(self.image_id,review_payload(1))
+        self.assertIsNone(checked['audit_reason'])
+        self.assertEqual(self.catalog.list_images(category='audit_flags')['total'],0)
+        self.assertEqual(self.catalog.flag_audit([flag]),{'flagged':[],'stale':[self.image_id]})
+        restored = self.catalog.review(self.image_id,{**review_payload(2),'review_status':'needs_review'})
+        self.assertEqual(restored['audit_reason'],flag['reason'])
+
     def test_newest_captured_images_first_with_added_time_fallback_and_pagination(self):
         self.assertEqual([r['id'] for r in self.catalog.list_images()['items']],
                          [self.second_id,self.image_id])

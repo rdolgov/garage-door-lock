@@ -167,7 +167,7 @@ class Element {
   remove(){}
 }
 
-function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDetail=false,saveGate=null,detailGate=null,failSecond=false,recordCount=2,hideReviewed=false,failQueue=false,spotChecks=[],spotAvailable=true,hash=""}={}){
+function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDetail=false,saveGate=null,detailGate=null,failSecond=false,recordCount=2,hideReviewed=false,failQueue=false,spotChecks=[],spotAvailable=true,hash="",search="",auditReason=null}={}){
   const html=fs.readFileSync(path.join(ROOT,"static/index.html"),"utf8"),source=fs.readFileSync(path.join(ROOT,"static/app.js"),"utf8");
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
   const elements=new Map(ids.map(id=>[id,new Element()])),calls=[],posts=[],jobs=[];
@@ -178,6 +178,7 @@ function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDet
   const image={id:ID,filename:"frame.jpg",width:720,height:1280,door_state:"open",clearance:"uncertain",review_status:"unreviewed",notes:"",event_id:"hatch test",revision:1,provenance:[{source:"assistant",reason:"Check the raised hatch",confidence:"moderate"}]};
   if(assistantReviewed){image.review_status="reviewed";image.reviewed_by="assistant";}
   const second={...image,id:SECOND,filename:"second.jpg"};
+  if(auditReason){image.audit_reason=auditReason;image.review_status="needs_review";}
   const records=[image,second];for(let n=2;n<recordCount;n++)records.push({...image,id:String(n+1).padStart(64,"0"),filename:"frame-"+n+".jpg"});
   const recordMap=new Map(records.map(record=>[record.id,record]));
   const json=(data,status=200)=>({ok:status<400,status,json:async()=>JSON.parse(JSON.stringify(data))});
@@ -188,8 +189,8 @@ function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDet
   },createElement:tag=>new Element(tag),body:new Element("body"),addEventListener(name,fn){documentListeners.set(name,fn);}};
   const fetch=async(url,options={})=>{
     calls.push({url,options});
-    const inPile=(record,key)=>!key||key==="all"?true:key==="uncertain"?record.clearance==="uncertain":key==="closed"?record.door_state==="closed":key==="needs_review"?record.review_status!=="reviewed":record.door_state==="open"&&record.clearance===(key==="open_clear"?"clear":"blocked");
-    if(url==="/api/summary")return json({csrf_token:"local-token",total_images:records.length,categories:Object.fromEntries(["all","open_clear","open_blocked","closed","uncertain","needs_review"].map(key=>[key,records.filter(r=>inPile(r,key)).length])),counts:{review_status:{unreviewed:2}},events:[{event_id:"hatch test",count:2}]});
+    const inPile=(record,key)=>!key||key==="all"?true:key==="uncertain"?record.clearance==="uncertain":key==="closed"?record.door_state==="closed":key==="needs_review"?record.review_status!=="reviewed":key==="audit_flags"?Boolean(record.audit_reason):record.door_state==="open"&&record.clearance===(key==="open_clear"?"clear":"blocked");
+    if(url==="/api/summary")return json({csrf_token:"local-token",total_images:records.length,categories:Object.fromEntries(["all","open_clear","open_blocked","closed","uncertain","needs_review","audit_flags"].map(key=>[key,records.filter(r=>inPile(r,key)).length])),counts:{review_status:{unreviewed:2}},events:[{event_id:"hatch test",count:2}]});
     if(url==="/api/training")return json({jobs,schedule:{available:true,enabled:true,time:"02:00",cadence:"Daily"},last_checked:null});
     if(url==="/api/spot-checks" && !options.method)return json(spotData);
     if(url==="/api/spot-checks" && options.method==="POST"){
@@ -244,10 +245,18 @@ function browser({conflict=false,assistantReviewed=false,reportCases=[],staleDet
     if(url==="/api/models/door-component")return json({id:"door-component",title:"Door-position component",role:"Door position",training:{fit_count:141},limitations:[]});
     throw new Error("Unexpected URL "+url);
   };
-  const windowListeners=new Map(),window={location:{hash,pathname:"/",search:""},addEventListener(name,fn){windowListeners.set(name,fn);}};
+  const windowListeners=new Map(),window={location:{hash,pathname:"/",search},addEventListener(name,fn){windowListeners.set(name,fn);}};
   vm.runInNewContext(source,{document,window,fetch,console,Intl,URLSearchParams,Date,AbortController,setTimeout,clearTimeout,TypeError,module:{exports:{}}},{filename:"desktop-review-app.js"});
   return{element:id=>elements.get(id),calls,posts,card:index=>elements.get("image-grid").children[index],key:event=>documentListeners.get("keydown")(event),unload:event=>windowListeners.get("beforeunload")(event)};
 }
+
+test("an audit link opens the filtered pile and the requested photo with its reason",async()=>{
+  const page=browser({search:"?category=audit_flags&image="+ID,auditReason:"Panel looks partly down."});
+  await flush();
+  assert.equal(page.element("image-grid").children.length,1);
+  assert.equal(page.element("image-dialog").open,true);
+  assert.equal(page.element("detail-audit-reason").textContent,"Panel looks partly down.");
+});
 
 test("actual dashboard boot uses local APIs and renders library and model evidence",async()=>{
   const page=browser();await flush();

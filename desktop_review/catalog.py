@@ -16,7 +16,7 @@ DOOR_STATES = ('open', 'closed', 'transition', 'unknown')
 CLEARANCES = ('clear', 'blocked', 'uncertain', 'not_applicable')
 REVIEW_STATUSES = ('unreviewed', 'needs_review', 'reviewed')
 CONFIDENCES = ('high', 'moderate', 'low', 'unknown')
-CATEGORIES = ('all','open_clear','open_blocked','closed','uncertain','needs_review')
+CATEGORIES = ('all','open_clear','open_blocked','closed','uncertain','needs_review','audit_flags')
 ID_PATTERN = re.compile(r'^[a-f0-9]{64}$')
 CAPTURE_NAME = re.compile(r'^(\d{8})T(\d{6})(?:_?(\d{6}))?Z')
 FIELDS = ('door_state', 'clearance', 'review_status', 'confidence', 'notes', 'event_id', 'reviewed_by')
@@ -105,6 +105,9 @@ class Catalog:
                 id INTEGER PRIMARY KEY AUTOINCREMENT, image_id TEXT NOT NULL REFERENCES images(id),
                 revision INTEGER NOT NULL, previous_json TEXT NOT NULL, new_json TEXT NOT NULL,
                 actor TEXT NOT NULL, at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS audit_flags (
+                image_id TEXT PRIMARY KEY REFERENCES images(id), revision INTEGER NOT NULL,
+                door_state TEXT NOT NULL, clearance TEXT NOT NULL, reason TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
         ''')
         self._db.commit()
@@ -299,14 +302,26 @@ class Catalog:
 
     @staticmethod
     def _expression(field):
-        return 'COALESCE(o.'+field+',i.base_'+field+')'
+        value = 'COALESCE(o.'+field+',i.base_'+field+')'
+        if field == 'review_status':
+            return "CASE WHEN f.image_id IS NOT NULL THEN 'needs_review' ELSE " + value + ' END'
+        return value
+
+    @staticmethod
+    def _image_tables():
+        # A saved review resolves a flag. Undo can restore the flagged labels and pending status.
+        return (' FROM images i LEFT JOIN overlays o ON o.image_id=i.id '
+                'LEFT JOIN audit_flags f ON f.image_id=i.id '
+                'AND f.door_state=COALESCE(o.door_state,i.base_door_state) '
+                'AND f.clearance=COALESCE(o.clearance,i.base_clearance) '
+                "AND (f.revision=COALESCE(o.revision,0) OR o.review_status='needs_review') ")
 
     def _select(self):
         return ('SELECT i.id,i.filename,i.width,i.height,i.captured_at,i.has_conflicts,'
                 + ','.join(self._expression(field)+' AS '+field for field in FIELDS)
                 + ',COALESCE(o.revision,0) AS revision,COALESCE(o.updated_at,i.base_updated_at) AS updated_at,'
-                '(SELECT COUNT(*) FROM sources s WHERE s.image_id=i.id) AS source_count '
-                'FROM images i LEFT JOIN overlays o ON o.image_id=i.id ')
+                '(SELECT COUNT(*) FROM sources s WHERE s.image_id=i.id) AS source_count,f.reason AS audit_reason'
+                + self._image_tables())
 
     @staticmethod
     def _public(row):
@@ -321,7 +336,8 @@ class Catalog:
         return {'all':'1=1','open_clear':f"({door}='open' AND {clearance}='clear')",
                 'open_blocked':f"({door}='open' AND {clearance}='blocked')",'closed':f"{door}='closed'",
                 'uncertain':f"({door} IN ('unknown','transition') OR ({door}='open' AND {clearance}='uncertain'))",
-                'needs_review':f"{review} IN ('unreviewed','needs_review')"}[category]
+                'needs_review':f"{review} IN ('unreviewed','needs_review')",
+                'audit_flags':'f.image_id IS NOT NULL'}[category]
 
     def list_images(self, *, category=None, door_state=None, clearance=None, review_status=None, event_id=None, q=None, limit=48, offset=0):
         if type(limit) is not int or not 1 <= limit <= 200 or type(offset) is not int or not 0 <= offset <= 10_000_000:
@@ -344,7 +360,7 @@ class Catalog:
             values.extend(['%'+q+'%']*4)
         where = 'WHERE '+' AND '.join(filters) if filters else ''
         with self._lock:
-            total = self._db.execute('SELECT COUNT(*) FROM images i LEFT JOIN overlays o ON o.image_id=i.id '+where, values).fetchone()[0]
+            total = self._db.execute('SELECT COUNT(*)'+self._image_tables()+where, values).fetchone()[0]
             rows = self._db.execute(self._select()+where+' ORDER BY COALESCE(i.captured_at,i.added_at) DESC,i.id DESC LIMIT ? OFFSET ?',
                                     (*values,limit,offset)).fetchall()
         return {'items': [self._public(row) for row in rows], 'total': total, 'limit': limit, 'offset': offset}
@@ -394,18 +410,38 @@ class Catalog:
                 self._db.rollback(); raise
             return self.get_image(image_id)
 
+    def flag_audit(self, rows):
+        """Flag the exact labels and revisions inspected during a local audit."""
+        flagged, stale = [], []
+        with self._lock, self._db:
+            self._db.execute('BEGIN IMMEDIATE')
+            for row in rows:
+                image_id, reason = row['id'], row['reason']
+                if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
+                    raise ValueError('Audit reason must contain 1 to 500 characters.')
+                image = self.get_image(image_id, detail=False)
+                if image is None or any(image[key] != row[key] for key in ('revision','door_state','clearance')):
+                    stale.append(image_id)
+                    continue
+                self._db.execute('''INSERT INTO audit_flags(image_id,revision,door_state,clearance,reason)
+                    VALUES(?,?,?,?,?) ON CONFLICT(image_id) DO UPDATE SET revision=excluded.revision,
+                    door_state=excluded.door_state,clearance=excluded.clearance,reason=excluded.reason''',
+                    (image_id,row['revision'],row['door_state'],row['clearance'],reason.strip()))
+                flagged.append(image_id)
+        return {'flagged':flagged,'stale':stale}
+
     def summary(self):
         with self._lock:
             counts = {}
             for field in ('door_state','clearance','review_status'):
-                rows = self._db.execute('SELECT '+self._expression(field)+' AS value,COUNT(*) AS n FROM images i LEFT JOIN overlays o ON o.image_id=i.id GROUP BY value').fetchall()
+                rows = self._db.execute('SELECT '+self._expression(field)+' AS value,COUNT(*) AS n'+self._image_tables()+'GROUP BY value').fetchall()
                 counts[field] = {r['value']: r['n'] for r in rows}
             event = self._expression('event_id')
-            events = self._db.execute('SELECT '+event+' AS event_id,COUNT(*) AS count FROM images i LEFT JOIN overlays o ON o.image_id=i.id GROUP BY '+event+' ORDER BY '+event).fetchall()
+            events = self._db.execute('SELECT '+event+' AS event_id,COUNT(*) AS count'+self._image_tables()+'GROUP BY '+event+' ORDER BY '+event).fetchall()
             stamp = self._db.execute('SELECT value FROM settings WHERE key=?', ('last_index_at',)).fetchone()
             return {'total_images': self._db.execute('SELECT COUNT(*) FROM images').fetchone()[0],
                     'counts': counts,
-                    'categories':{category:self._db.execute('SELECT COUNT(*) FROM images i LEFT JOIN overlays o ON o.image_id=i.id WHERE '+self._category_expression(category)).fetchone()[0] for category in CATEGORIES},
+                    'categories':{category:self._db.execute('SELECT COUNT(*)'+self._image_tables()+'WHERE '+self._category_expression(category)).fetchone()[0] for category in CATEGORIES},
                     'events': [dict(r) for r in events], 'last_index_at': stamp['value'] if stamp else None}
 
     def media_path(self, image_id, *, thumbnail=False):

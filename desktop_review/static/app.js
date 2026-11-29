@@ -72,11 +72,12 @@
                savePromise:null,autosaveTimer:null,quickButtons:[],undo:null,closeRequested:false,
                category:"all",view:"images",trainingBusy:false,trainingLoading:false,trainingTimer:null};
   const spot={data:null,sequence:0,timer:null,pending:new Set(),sending:new Set(),writingSetting:false};
-  const CATEGORIES={all:"All images",open_clear:"Open · clear",open_blocked:"Open · blocked",closed:"Closed",uncertain:"Unsure",needs_review:"Needs review"};
+  const CATEGORIES={all:"All images",open_clear:"Open · clear",open_blocked:"Open · blocked",closed:"Closed",uncertain:"Unsure",needs_review:"Needs review",audit_flags:"Audit flags"};
   function inCategory(image,category){
     if(category==="all")return true;
     if(category==="closed")return image.door_state==="closed";
     if(category==="needs_review")return ["unreviewed","needs_review"].includes(image.review_status);
+    if(category==="audit_flags")return Boolean(image.audit_reason);
     if(category==="uncertain")return ["unknown","transition"].includes(image.door_state) || (image.door_state==="open" && image.clearance==="uncertain");
     return image.door_state==="open" && image.clearance===(category==="open_clear"?"clear":"blocked");
   }
@@ -143,7 +144,7 @@
       img.src=safeMediaUrl(image.thumbnail_url,"/thumbs/"+image.id);img.alt="";img.loading="lazy";img.decoding="async";
       img.addEventListener("error",()=>{img.classList.add("error-image");img.alt="Thumbnail unavailable; open image to inspect.";},{once:true});
       const reviewMark=image.review_status==="reviewed"?(image.reviewed_by==="assistant"?"Assistant reviewed":image.reviewed_by==="user"?"✓ User reviewed":"Reviewed"):REVIEW[image.review_status] || "Unreviewed";
-      photo.append(img,element("span",reviewMark,"review-mark"));
+      photo.append(img,element("span",image.audit_reason?"Audit flag":reviewMark,"review-mark"));
       const info=element("div",undefined,"card-info"),badges=element("div",undefined,"card-badges");
       badges.append(badge(image.door_state,DOOR),badge(image.clearance,CLEARANCE));
       info.append(badges,element("div",image.filename || image.id.slice(0,12),"card-name"),element("div",image.event_id || "No event group","card-event"));
@@ -260,6 +261,7 @@
   }
   function populateDetail(image){
     state.selected=image;state.dirty=false;
+    message("detail-audit-reason",image.audit_reason,"warning");
     $("detail-title").textContent=image.filename || "Recorded image";
     const media=safeMediaUrl(image.media_url,"/media/"+image.id);$("detail-image").src=media;$("open-original").href=media;
     $("detail-image").alt=`Recorded garage frame: ${DOOR[image.door_state] || "door state unknown"}, ${CLEARANCE[image.clearance] || "clearance uncertain"}.`;
@@ -275,7 +277,7 @@
     if(state.saving){if(!state.savePromise || !(await state.savePromise))return;}
     if(state.dirty && !(await saveReview()))return;
     const sequence=++state.detailSeq;state.detailLoading=true;setEditorBusy(true);message("detail-error","");
-    state.selected=null;state.dirty=false;message("spot-detail-message","");$("spot-copy-text").hidden=true;$("spot-copy-text").value="";$("detail-image").removeAttribute("src");$("detail-image").alt="Loading selected image…";
+    state.selected=null;state.dirty=false;message("spot-detail-message","");message("detail-audit-reason","");$("spot-copy-text").hidden=true;$("spot-copy-text").value="";$("detail-image").removeAttribute("src");$("detail-image").alt="Loading selected image…";
     if(!$("image-dialog").open)$("image-dialog").showModal();
     $("detail-title").textContent="Loading image…";
     try{
@@ -684,5 +686,11 @@
   if(typeof window!=="undefined")window.addEventListener("beforeunload",event=>{
     if(state.dirty || state.saving){event.preventDefault();event.returnValue="";}
   });
-  loadSummary().then(()=>Promise.all([loadImages(),window.location?.hash==="#spot-checks"?selectTab("spot-checks"):loadSpotChecks()])).catch(error=>{message("global-error",error.message+" Refresh this page to reconnect.");$("image-loading").hidden=true;});
+  const landing = new URLSearchParams(window.location?.search || "");
+  if(landing.get("category")==="audit_flags")state.category="audit_flags";
+  loadSummary().then(async()=>{
+    await Promise.all([loadImages(),window.location?.hash==="#spot-checks"?selectTab("spot-checks"):loadSpotChecks()]);
+    const directImage=landing.get("image");
+    if(photoId(directImage) && state.view==="images")await loadDetail(directImage);
+  }).catch(error=>{message("global-error",error.message+" Refresh this page to reconnect.");$("image-loading").hidden=true;});
 })();
