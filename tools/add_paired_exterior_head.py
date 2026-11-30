@@ -15,7 +15,7 @@ from onnx import helper, numpy_helper
 PREFIX = 'paired_exterior_'
 
 
-def export_graph(graph, bundle, fit, feature_tensor, *, namespace=PREFIX):
+def export_graph(graph, bundle, fit, feature_tensor, *, namespace=PREFIX, review_floor_veto=False):
     """Change amended logits only, and only when existing obstruction gates permit it."""
     weights = np.asarray(fit['weights'], dtype=np.float32)
     indexes = np.asarray(fit['indices'], dtype=np.int64)
@@ -37,6 +37,10 @@ def export_graph(graph, bundle, fit, feature_tensor, *, namespace=PREFIX):
     protected.append('head_refit_veto_applies')
     if len(protected) < 2 or not set(protected).issubset(values) or feature_tensor not in values:
         raise ValueError('Expected calibrated obstruction vetoes and the installed feature tensor.')
+    if 'paired_obstruction_veto_2' in values:
+        raise ValueError('Append exterior clearance before applying the paired obstruction veto.')
+    if review_floor_veto and 'head_refit_veto_previous_baseline_logits' not in values:
+        raise ValueError('A matched floor review requires the original pre-veto scene scores.')
 
     previous = namespace + 'previous'
     output, = (node for node in graph.graph.node if list(node.output) == ['logits'])
@@ -74,6 +78,13 @@ def export_graph(graph, bundle, fit, feature_tensor, *, namespace=PREFIX):
     prior_limit = constant('clear_limit', bundle['thresholds']['clear'])
     base_blocked = op('Less', 'base_blocked', column(base_p, 1, 'p_clear'), prior_limit)
     prior_blocked = op('Less', 'prior_blocked', column(prior_p, 1, 'p_prior_clear'), prior_limit)
+    if review_floor_veto:
+        floor = protected.pop()
+        pre_floor = op('Softmax', 'pre_floor_probabilities', 'head_refit_veto_previous_baseline_logits', axis=1)
+        original_clear = op('GreaterOrEqual', 'pre_floor_clear', column(pre_floor, 1, 'pre_floor_clear_score'), prior_limit)
+        floor_only = op('And', 'floor_only', floor, original_clear)
+        protected.append(op('And', 'unreviewed_floor_veto', floor, op('Not', 'floor_has_clear_evidence', floor_only)))
+        raw_support = op('Or', 'raw_or_floor_support', raw_support, floor_only)
     no_veto = op('Not', 'no_veto', combine('Or', 'veto', protected))
     score = op('Gemm', 'learned_score', feature_tensor, constant('weights', weights[None]),
                constant('bias', [bias]), transB=1)
@@ -105,13 +116,16 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument('--feature-tensor', required=True)
     parser.add_argument('--namespace', default=PREFIX, help='Unique tensor prefix for this correction')
+    parser.add_argument('--review-floor-veto', action='store_true',
+                        help='Allow the new learned and scoped correction to reconsider a previously direct Clear floor veto')
     args = parser.parse_args()
     bundle = json.loads(args.active.read_bytes())
     original = base64.b64decode(bundle['onnx_base64'], validate=True)
     if sha256(original).hexdigest() != bundle['onnx_sha256']:
         raise ValueError('Reference graph checksum mismatch.')
     with np.load(args.fit, allow_pickle=False) as arrays:
-        graph = export_graph(onnx.load_from_string(original), bundle, arrays, args.feature_tensor, namespace=args.namespace)
+        graph = export_graph(onnx.load_from_string(original), bundle, arrays, args.feature_tensor, namespace=args.namespace,
+                             review_floor_veto=args.review_floor_veto)
     raw = graph.SerializeToString()
     checksum = sha256(raw).hexdigest()
     stamp = datetime.now(timezone.utc)

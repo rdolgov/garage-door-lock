@@ -365,3 +365,14 @@ one-way veto. It preserves the Closed score and total Open mass and can
 withdraw either direct or amended Clear. Replay earlier quality, warning, Clear
 and motion cases on the exact native bundle and report simulated results
 separately from observed physical obstructions.
+
+For the next exterior correction, reconstruct the installed graph from the
+prior clearance graph and the exact selected obstruction parameters. Check
+that its hash matches the deployed reference, append the new exterior head,
+and reapply the same obstruction veto last. A veto that is inactive only
+because the old decision is Blocked needs to be evaluated after any new Clear
+amendment. If a visually Clear opening trips the older floor-box veto, compare
+the original logits and replay the genuine boxes with lighting variations.
+The scoped floor review requires both an originally direct Clear and the new
+paired clearance evidence. Keep the legacy thresholds fixed and compare every
+previous warning in the native release checks.

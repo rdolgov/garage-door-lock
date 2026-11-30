@@ -146,7 +146,8 @@ def scope_sweep(arm,report,controls,targets,other_rows,original_blocked,active_c
         cal_pos = [r for r in active_cal if r['expected']=='open_clear' and index[r['sha256']]['state']=='open_clear']
         fit_dist = float(max(dist[index[r['sha256']]['index']] for r in targets))
         scope_anchor = float(np.percentile([dist[index[r['sha256']]['index']] for r in cal_pos],10))
-        weakest_raw = min(index[r['sha256']]['logits'][1]-index[r['sha256']]['logits'][2] for r in original_blocked)
+        margin_sources = [index[r['sha256']] for r in original_blocked if not index[r['sha256']].get('reviewable_floor_veto')]
+        weakest_raw = min((rec['logits'][1]-rec['logits'][2] for rec in margin_sources), default=0.)
         floor = float(weakest_raw-arm['raw_margin_pad'])
         for radius in (.09,.18,min(.32,scope_anchor*.55),min(.55,scope_anchor*.76)):
             if radius <= fit_dist:
@@ -156,7 +157,7 @@ def scope_sweep(arm,report,controls,targets,other_rows,original_blocked,active_c
                 for rec in report['rows']:
                     i = rec['index']
                     if i is not None and rec['state']=='open_blocked' and not rec['veto'] and values[i]>=cutoff and dist[i]<=radius:
-                        if rec['logits'][1]-rec['logits'][2]>=floor:
+                        if rec.get('reviewable_floor_veto') or rec['logits'][1]-rec['logits'][2]>=floor:
                             ready[rec['sha256']] = True
                 fails = Counter()
                 for row in controls:
