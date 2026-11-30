@@ -126,6 +126,19 @@ Choose a quick label or save the reviewed decision in the photo editor.
 Use `/?category=audit_flags` to open the pile or append
 `&image=<photo SHA-256>` to open an individual photo in the editor.
 
+### Live model trial
+
+When a local trial worker is running, `/model-trial` compares an experimental
+reading on the Pi camera with the current Pi reading. It uses the existing
+desktop review address, including its home Wi-Fi access and subnet settings.
+The experimental reading is display-only. The page identifies the two frame
+times so that adjacent samples are easy to distinguish.
+
+The desktop serves only the fixed trial paths from the loopback worker on
+port 8782. The worker reads the Pi's preview and status. Its identity header
+is `X-Garage-Trial: originals-only-v1`. The November 29 trial uses the local
+checkpoint and service under `data/nightly-learning/20261129-real-only/`.
+
 The image library deduplicates full JPEGs by their SHA-256 content. Source
 aliases remain visible. Images appear newest first. Filter by door position,
 clearance, review status, recording event, or filename/notes.

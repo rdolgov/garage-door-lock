@@ -8,7 +8,7 @@ import threading
 import time
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from desktop_review.catalog import Catalog
 from desktop_review.server import ReviewServer, Handler, home_interface
@@ -57,6 +57,28 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(code,409);self.assertEqual(conflict['code'],'revision_conflict')
         self.assertEqual(conflict['current']['revision'],1)
         self.assertEqual(self.request('/api/export?format=jsonl')[0],200)
+
+    def test_live_trial_proxies_only_fixed_read_routes(self):
+        worker = MagicMock()
+        reply = worker.getresponse.return_value.__enter__.return_value
+        reply.status = 200
+        reply.getheader.return_value = 'originals-only-v1'
+        reply.read.return_value = b'{"state":"closed"}'
+        with patch('desktop_review.server.HTTPConnection', return_value=worker) as connect:
+            status, data, headers = self.request('/model-trial/status')
+            self.assertEqual((status, data),(200, {'state':'closed'}))
+            self.assertEqual(headers['Cache-Control'],'no-store')
+            connect.assert_called_once_with('127.0.0.1',8782,timeout=2)
+            worker.request.assert_called_once_with('GET','/model-trial/status')
+            self.assertEqual(self.request('/model-trial/status?url=http://example.com')[0],400)
+            self.assertEqual(self.request('/model-trial/other')[0],404)
+            self.assertEqual(self.request('/model-trial/status',{})[0],404)
+            self.assertEqual(connect.call_count,1)
+            reply.status = 404
+            self.assertEqual(self.request('/model-trial/frame.jpg?sample=123')[0],404)
+            worker.request.assert_called_with('GET','/model-trial/frame.jpg?sample=123')
+            reply.getheader.return_value = None
+            self.assertEqual(self.request('/model-trial/status')[0],503)
 
     def test_csrf_origin_host_and_path_security(self):
         endpoint='/api/images/'+self.image_id+'/review'

@@ -1,6 +1,7 @@
 """Desktop review server with optional access from one trusted home subnet."""
 import argparse
 import hashlib
+from http.client import HTTPConnection, HTTPException
 import ipaddress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -21,6 +22,13 @@ STATIC = Path(__file__).resolve().parent/'static'
 MODEL_ID = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$')
 MAX_BODY = 64*1024
 MAX_EXPLORER = 8*1024*1024
+TRIAL_ROUTES = {
+    '/model-trial': ('text/html; charset=utf-8', 64*1024),
+    '/model-trial/status': ('application/json; charset=utf-8', 32*1024),
+    '/model-trial/frame.jpg': ('image/jpeg', 1024*1024),
+    '/model-trial/app.js': ('text/javascript; charset=utf-8', 64*1024),
+    '/model-trial/style.css': ('text/css; charset=utf-8', 64*1024),
+}
 HOME_NETWORKS = tuple(ipaddress.ip_network(value) for value in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'))
 
 
@@ -150,6 +158,35 @@ class Handler(BaseHTTPRequestHandler):
         from . import reports
         return reports
 
+    def _trial(self, path, query):
+        if query:
+            sample = self._one(query, 'sample', '')
+            if (path != '/model-trial/frame.jpg' or set(query) != {'sample'}
+                    or not re.fullmatch(r'[0-9]{1,18}', sample)):
+                raise ValueError('Invalid live trial request.')
+            path += '?sample=' + sample
+        kind, limit = TRIAL_ROUTES[path.partition('?')[0]]
+        upstream = HTTPConnection('127.0.0.1', 8782, timeout=2)
+        try:
+            upstream.request('GET', path)
+            with upstream.getresponse() as reply:
+                if reply.getheader('X-Garage-Trial') != 'originals-only-v1':
+                    raise ValueError('Unrecognized trial worker.')
+                if reply.status == 404 and kind == 'image/jpeg':
+                    self._error('That sample expired. Wait for the next camera frame.',404,'sample_expired')
+                    return
+                if reply.status != 200:
+                    raise OSError(f'Trial worker returned HTTP {reply.status}.')
+                body = reply.read(limit + 1)
+            if len(body) > limit:
+                raise ValueError('Trial response exceeds its size limit.')
+        except (HTTPException, OSError, ValueError):
+            self._error('The desktop model trial is unavailable. Try refreshing shortly.',503,'trial_unavailable')
+        else:
+            self._bytes(body, kind)
+        finally:
+            upstream.close()
+
     def do_HEAD(self):
         self.do_GET()
 
@@ -165,6 +202,8 @@ class Handler(BaseHTTPRequestHandler):
                             'port': self.server.server_port, 'time': utc(), **self.server.access()})
             elif path == '/api/summary':
                 self._json(self.server.summary())
+            elif path in TRIAL_ROUTES:
+                self._trial(path, query)
             elif path == '/api/training':
                 self._json(self.server.training_queue.status())
             elif path == '/api/spot-checks':
