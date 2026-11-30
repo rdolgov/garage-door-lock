@@ -1,0 +1,123 @@
+"""Append a fitted exterior-clearance correction to a guarded scene model."""
+
+import argparse
+import base64
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+from pathlib import Path
+
+import numpy as np
+import onnx
+from onnx import helper, numpy_helper
+
+
+PREFIX = 'paired_exterior_'
+
+
+def export_graph(graph, bundle, fit, feature_tensor):
+    """Change amended logits only, and only when existing obstruction gates permit it."""
+    weights = np.asarray(fit['weights'], dtype=np.float32)
+    indexes = np.asarray(fit['indices'], dtype=np.int64)
+    centers = np.asarray(fit['centers'], dtype=np.float32)
+    metric = np.asarray(fit['metric'], dtype=np.float32)
+    bias, radius, cutoff, floor = (float(fit[key]) for key in ('bias', 'radius', 'cutoff', 'floor'))
+    if (weights.ndim != 1 or indexes.ndim != 1 or not len(indexes)
+            or min(indexes) < 0 or max(indexes) >= len(weights) or len(np.unique(indexes)) != len(indexes)
+            or metric.shape != indexes.shape or np.any(metric <= 0) or centers.ndim != 2
+            or centers.shape[1] != len(indexes) or not len(centers) or radius <= 0
+            or not all(np.isfinite(v).all() for v in (weights, metric, centers, [bias, radius, cutoff, floor]))):
+        raise ValueError('Invalid fitted clearance parameters.')
+    values = {n for node in graph.graph.node for n in node.output}
+    if any(name.startswith(PREFIX) for name in values) or any('logits' in n.input for n in graph.graph.node):
+        raise ValueError('Expected an unmodified terminal amended output.')
+    protected = sorted(name for name in values if 'obstacle_veto_' in name and name.endswith('_applies'))
+    protected.append('head_refit_veto_applies')
+    if len(protected) < 2 or not set(protected).issubset(values) or feature_tensor not in values:
+        raise ValueError('Expected calibrated obstruction vetoes and the installed feature tensor.')
+
+    previous = PREFIX + 'previous'
+    output, = (node for node in graph.graph.node if list(node.output) == ['logits'])
+    output.name = output.output[0] = previous
+
+    def constant(name, value, dtype=np.float32):
+        key = PREFIX + name
+        graph.graph.initializer.append(numpy_helper.from_array(np.asarray(value, dtype=dtype), key))
+        return key
+
+    def op(operation, name, *inputs, **attributes):
+        key = name if name == 'logits' else PREFIX + name
+        graph.graph.node.append(helper.make_node(operation, inputs, [key], name=key, **attributes))
+        return key
+
+    def combine(operation, name, inputs):
+        result = inputs[0]
+        for index, other in enumerate(inputs[1:]):
+            result = op(operation, f'{name}_{index}', result, other)
+        return result
+
+    def column(logits, index, name):
+        return op('Gather', name, logits, constant(name + '_index', [index], np.int64), axis=1)
+
+    axes = constant('columns', [1], np.int64)
+    rows = constant('rows', [0], np.int64)
+    base = 'baseline_logits'
+    closed, clear, blocked = (column(base, i, name) for i, name in enumerate(('closed', 'clear', 'blocked')))
+    margin = op('Sub', 'margin', clear, blocked)
+    raw_support = op('GreaterOrEqual', 'raw_support', margin, constant('floor', floor))
+    base_p = op('Softmax', 'base_probabilities', base, axis=1)
+    prior_p = op('Softmax', 'prior_probabilities', previous, axis=1)
+    open_gate = op('Less', 'open_gate', column(base_p, 0, 'p_closed'),
+                   constant('closed_limit', 1-bundle['thresholds']['open']))
+    prior_limit = constant('clear_limit', bundle['thresholds']['clear'])
+    base_blocked = op('Less', 'base_blocked', column(base_p, 1, 'p_clear'), prior_limit)
+    prior_blocked = op('Less', 'prior_blocked', column(prior_p, 1, 'p_prior_clear'), prior_limit)
+    no_veto = op('Not', 'no_veto', combine('Or', 'veto', protected))
+    score = op('Gemm', 'learned_score', feature_tensor, constant('weights', weights[None]),
+               constant('bias', [bias]), transB=1)
+    learned = op('GreaterOrEqual', 'learned_support', score, constant('cutoff', cutoff))
+    region = op('Gather', 'scoped_features', feature_tensor, constant('indices', indexes, np.int64), axis=1)
+    residual = op('Sub', 'residual', region, constant('centers', centers))
+    scaled = op('Mul', 'scaled', residual, constant('metric', metric))
+    squared = op('Mul', 'squared', scaled, scaled)
+    distances = op('ReduceMean', 'distances', squared, axes, keepdims=1)
+    nearest = op('ReduceMin', 'nearest', distances, rows, keepdims=1)
+    local = op('LessOrEqual', 'local', nearest, constant('radius_squared', radius**2))
+    enabled = combine('And', 'eligible', [open_gate, base_blocked, prior_blocked, no_veto, raw_support, learned, local])
+    pair = op('Concat', 'open_pair', clear, blocked, axis=1)
+    mass = op('ReduceLogSumExp', 'open_mass', pair, axes, keepdims=1)
+    # Preserve Closed and total Open probability. A fixed high Clear log-odds
+    # still passes through the unchanged runtime motion and confirmation gates.
+    hi = 15.
+    clear = op('Sub', 'new_clear', mass, constant('clear_offset', np.logaddexp(0., -hi)))
+    blocked = op('Sub', 'new_blocked', mass, constant('blocked_offset', np.logaddexp(0., hi)))
+    amendment = op('Concat', 'amendment', closed, clear, blocked, axis=1)
+    op('Where', 'logits', enabled, amendment, previous)
+    onnx.checker.check_model(graph, full_check=True)
+    return graph
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ('active', 'fit', 'output'):
+        parser.add_argument(name, type=Path)
+    parser.add_argument('--feature-tensor', required=True)
+    args = parser.parse_args()
+    bundle = json.loads(args.active.read_bytes())
+    original = base64.b64decode(bundle['onnx_base64'], validate=True)
+    if sha256(original).hexdigest() != bundle['onnx_sha256']:
+        raise ValueError('Reference graph checksum mismatch.')
+    with np.load(args.fit, allow_pickle=False) as arrays:
+        graph = export_graph(onnx.load_from_string(original), bundle, arrays, args.feature_tensor)
+    raw = graph.SerializeToString()
+    checksum = sha256(raw).hexdigest()
+    stamp = datetime.now(timezone.utc)
+    bundle.update(onnx_base64=base64.b64encode(raw).decode(), onnx_sha256=checksum,
+                  trained_at=stamp.isoformat(), model_id=f'garage-paired-exterior-{stamp:%Y%m%dT%H%M%SZ}-{checksum[:12]}')
+    with args.output.open('x', encoding='utf-8') as file:
+        json.dump(bundle, file, separators=(',', ':'), allow_nan=False)
+    print(bundle['model_id'])
+
+
+if __name__ == '__main__':
+    main()

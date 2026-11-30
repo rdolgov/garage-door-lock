@@ -334,3 +334,14 @@ box location. The generated depth is hypothetical. Keep every derivative
 with its original event, compare both models on identical bytes, and record
 new false Clears individually. Testing the background alone misses interactions
 between the outside person and an obstruction at the threshold.
+
+The November 29 evening run trained a paired exterior-clearance head on the
+frozen MobileNet features. It used reviewed exterior-person scenes and matched
+obstruction insertions, with separate complete older opening events for
+calibration and regression checks. `tools/add_paired_exterior_head.py` exports
+the learned score and bounded feature scope into the existing ONNX graph. It
+preserves baseline logits, Open probability mass, every existing obstruction
+veto (including the floor-box veto), and the runtime motion and confirmation
+gates. Reuse the exact native encoder when compiling its downstream head.
+The same-event insertions are useful for detecting regression under a controlled
+change. They do not establish accuracy on a new physical opening.
