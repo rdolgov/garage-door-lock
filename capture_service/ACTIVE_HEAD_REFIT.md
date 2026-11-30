@@ -34,3 +34,28 @@ retaining all eight fitting corrections. Held accuracy improved from 219/238
 to 222/238, with all 11 labeled held obstructions warned. Four new false Clears
 on the consumed synthetic challenge blocked release. The installed model
 remained active.
+
+## Retaining existing obstruction decisions
+
+`tools/protect_active_scene_head.py` combines a refit with its original graph.
+Use `--active` for the installed FP32 reference, `--learned` for a weights-only
+refit, `--obstruction-min` for the calibrated score and `--output` for a new
+bundle. Optional `--scope` loads a private NPZ with `indices`, `centers`,
+`scale` and `radius`. The exporter checks that the refit has the same input,
+thresholds, graph nodes and original guard parameters.
+
+The encoder and the guard operations that are independent of the refitted head
+are shared. The installed branch supplies the two final logit vectors. The
+learned branch can replace the result only when the installed branch directly
+accepts Clear, the learned decision supplies sufficient obstruction evidence
+and the sample is inside the calibrated scope if one is supplied. Replacement
+keeps the original Open and Closed mass and assigns the Open mass to Blocked.
+Outside that case the original outputs pass through unchanged.
+
+In the November 29 follow-up, all four false Clears came from small score
+increases across the existing 0.9999 Clear cutoff. The one-way correction
+restored the warnings and retained the eight new fitting decisions. Its initial
+unscoped version over-warned on 13 older lighting cases. Calibrating the scope
+on reviewed fitting and calibration originals excluded those scenes and
+preserved all 3,934 previous desktop comparisons. Native conversion and paired
+device checks remain part of release qualification.
