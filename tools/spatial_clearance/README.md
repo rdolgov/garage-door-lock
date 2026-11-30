@@ -43,3 +43,37 @@ For model training, a fresh run directory needs a frozen `benchmark.json` and `e
 ```
 
 The study selected the primary arm by event-balanced calibration loss and recorded it in `localizer-selection.json` before testing. `fusion.py` accepts an explicit arm or this locked selection. It reads cached per-hash pose/path results, active veto evidence and obstruction scores. Use `--poses POSES.jsonl` to supply a fresh pose replay. `audit.py` compares exactly one prediction for every frozen input and can replay the ordered closing and hatch sequences against the matched model reference.
+## High-resolution doorway obstruction map
+
+`train_path_map.py` trains a heatmap of obstruction evidence for this camera's
+portrait view. It uses a frozen MobileNetV3-Small encoder with shallow and deep
+features aligned to a 90 × 160 grid. The heatmap head scores local regions at
+eight-pixel spacing in the original photo. A marked object region supervises
+the location. Reviewed open photos without a marked region supply frame-level
+labels. The current capture service estimates door position and motion separately.
+
+Each training pair places the same rendered box either across the visually marked
+floor seam or outside it. The paired loss compares the changed patch with its
+unedited source under the same photometric transform. Annotated real obstacles,
+including hazards above the floor, remain in the training objective. At inference,
+the map covers the full camera view.
+
+Run on the desktop with the CUDA training environment and Pi preprocessing library.
+The manifest uses local JPEG paths and SHA-256 hashes, along with `event`,
+`split`, and `expected`. Optional `box` supplies source-image coordinates
+`[left, top, right, bottom]`. Only reviewed fitting Clear photos may supply a
+`seam` as two `[x,y]` points for generating training pairs. The paired morning
+evaluation lists each edited photo's `source_sha256` and keeps the entire parent
+event outside fitting. Preserve all photograph groups when preparing a new split.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path data/pi-preprocessing).Path
+.\data\ml-cuda-env\Scripts\python.exe tools/spatial_clearance/train_path_map.py MANIFEST NEW-RESULT-DIRECTORY
+```
+
+The output keeps the feature encoder, fitted heads, fit and calibration curves,
+coordinates of each strongest score, paired regression results and local heatmap
+contact sheets. `held-evening` reserves the latest real box opening for testing.
+`included-evening` includes it in fitting and uses separate openings for testing.
+The report separates direct map decisions from a policy that adds warnings to
+the reference model only.
