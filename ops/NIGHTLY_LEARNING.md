@@ -354,3 +354,14 @@ candidate ranking. When exporting a new correction into the current graph,
 use a distinct tensor namespace and verify that the existing correction and
 all obstruction vetoes retain their prior decisions. Recheck simultaneous
 obstructions with and without the lighting variation before release.
+
+When the main classifier returns direct Clear on a matched obstruction, compare
+its score with the paired head before changing base thresholds. The paired
+exterior amendment runs only on Blocked and leaves direct decisions intact.
+`tools/train_paired_obstruction_veto.py` tests a separate obstruction score and
+camera-scene scope, with optional matched lighting on fitting inserts and their
+Clear parents. `tools/add_paired_obstruction_veto.py` exports the resulting
+one-way veto. It preserves the Closed score and total Open mass and can
+withdraw either direct or amended Clear. Replay earlier quality, warning, Clear
+and motion cases on the exact native bundle and report simulated results
+separately from observed physical obstructions.
