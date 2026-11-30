@@ -23,7 +23,7 @@ RECIPES={
 }
 
 
-def select_and_fit(doc, report, wide, features, lighting):
+def select_and_fit(doc, report, wide, features, lighting, *, lighting_scope=False):
     index = {r['sha256']:r for r in report['rows']}
     originals = [r for r in doc['rows'] if r['split'] in ('fit','calibration','test','morning') and r['expected']!='closed']
     pair_fit = [r for r in doc['rows'] if r['split']=='paired_fit']
@@ -115,50 +115,72 @@ def select_and_fit(doc, report, wide, features, lighting):
     other_rows = [r for r in rows if r['sha256'] not in target_keys]
     controls = other_rows+old_wide
     fit_points = pick(targets)
+    light_rows = [r for r in other_rows if r['split']=='lighting_probe']
+    light_keys = {r['sha256'] for r in light_rows}
+    tune_lighting = {r['sha256'] for r in light_rows if r.get('effect') in ('dark-outside','bright-outside')}
     for arm in full_fits:
         vector = torch.tensor(arm['weights'],device=device)
         metric = torch.tensor(arm['metric'],device=device)
         values = (X@vector+arm['bias']).cpu().numpy()
         # Use input features expected to be stable in the scene. The norm scope
         # remains fitted on the current opening and earlier calibration only.
-        for width in (256,768,1536,4096):
-            selected = torch.topk(vector.abs()/metric.clamp_min(.03),width).indices
-            distance = torch.cdist(X[:,selected]*metric[selected],fit_points[:,selected]*metric[selected]).min(1).values
-            dist = (distance / math.sqrt(width)).cpu().numpy()
-            cal_pos = [r for r in active_cal if r['expected']=='open_clear' and index[r['sha256']]['state']=='open_clear']
-            fit_dist = float(max(dist[index[r['sha256']]['index']] for r in targets))
-            scope_anchor = float(np.percentile([dist[index[r['sha256']]['index']] for r in cal_pos],10))
-            weakest_raw = min(index[r['sha256']]['logits'][1]-index[r['sha256']]['logits'][2] for r in original_blocked)
-            floor = float(weakest_raw-arm['raw_margin_pad'])
-            for radius in (.09,.18,min(.32,scope_anchor*.55),min(.55,scope_anchor*.76)):
-                if radius <= fit_dist:
-                    continue
-                for cutoff in (arm['min_clear']-.55,arm['min_clear']-.22):
-                    ready = {}
-                    for rec in report['rows']:
-                        i = rec['index']
-                        if i is not None and rec['state']=='open_blocked' and not rec['veto'] and values[i]>=cutoff and dist[i]<=radius:
-                            if rec['logits'][1]-rec['logits'][2]>=floor:
-                                ready[rec['sha256']] = True
-                    fails = Counter()
-                    for row in controls:
-                        if row['sha256'] in ready and row['expected']!='open_clear':
-                            fails[row.get('split','wide')]+=1
-                    success = sum(r['sha256'] in ready or index[r['sha256']]['state']=='open_clear' for r in targets)
-                    support_count = sum(r['sha256'] in ready for r in other_rows if r['expected']=='open_clear' and
-                                        r['split'] in ('test','morning'))
-                    scores.append({
-                        'arm':arm['name'],'width':width,'radius':float(radius),'cutoff':float(cutoff),'floor':floor,
-                        'recovered':int(success),'new_nonclear_to_clear':dict(fails),'new_held_clear':support_count,
-                        'old_changes':len(ready.keys()-target_keys),'loss':arm['loss'],'ready':sorted(ready),
-                        'indices':selected.cpu().numpy()})
+        if lighting_scope:
+            scopes = [('real',fit_points),('real-with-fit-lighting',torch.cat((fit_points,views),dim=0))]
+        else:
+            scopes = [('real',fit_points)]
+        for scope_name,centers_gpu in scopes:
+            widths=(256,768,1536,4096) if scope_name=='real' else (256,768,1536)
+            scores.extend(scope_sweep(arm,report,controls,targets,other_rows,original_blocked,active_cal,index,
+                                      vector,metric,values,X,centers_gpu,scope_name,widths,light_keys,tune_lighting))
     return scores, full_fits, index, targets, incident_guards
+
+
+def scope_sweep(arm,report,controls,targets,other_rows,original_blocked,active_cal,index,
+                vector,metric,values,X,centers,scope_name,widths,light_keys,tune_lighting):
+    scores=[]
+    target_keys={r['sha256'] for r in targets}
+    for width in widths:
+        selected = torch.topk(vector.abs()/metric.clamp_min(.03),width).indices
+        distance = torch.cdist(X[:,selected]*metric[selected],centers[:,selected]*metric[selected]).min(1).values
+        dist = (distance / math.sqrt(width)).cpu().numpy()
+        cal_pos = [r for r in active_cal if r['expected']=='open_clear' and index[r['sha256']]['state']=='open_clear']
+        fit_dist = float(max(dist[index[r['sha256']]['index']] for r in targets))
+        scope_anchor = float(np.percentile([dist[index[r['sha256']]['index']] for r in cal_pos],10))
+        weakest_raw = min(index[r['sha256']]['logits'][1]-index[r['sha256']]['logits'][2] for r in original_blocked)
+        floor = float(weakest_raw-arm['raw_margin_pad'])
+        for radius in (.09,.18,min(.32,scope_anchor*.55),min(.55,scope_anchor*.76)):
+            if radius <= fit_dist:
+                continue
+            for cutoff in (arm['min_clear']-.55,arm['min_clear']-.22):
+                ready = {}
+                for rec in report['rows']:
+                    i = rec['index']
+                    if i is not None and rec['state']=='open_blocked' and not rec['veto'] and values[i]>=cutoff and dist[i]<=radius:
+                        if rec['logits'][1]-rec['logits'][2]>=floor:
+                            ready[rec['sha256']] = True
+                fails = Counter()
+                for row in controls:
+                    if row['sha256'] in ready and row['expected']!='open_clear':
+                        fails[row.get('split','wide')]+=1
+                success = sum(r['sha256'] in ready or index[r['sha256']]['state']=='open_clear' for r in targets)
+                support_count = sum(r['sha256'] in ready for r in other_rows if r['expected']=='open_clear' and
+                                    r['split'] in ('test','morning'))
+                scores.append({
+                    'arm':arm['name'],'scope':scope_name,'width':width,'radius':float(radius),'cutoff':float(cutoff),'floor':floor,
+                    'recovered':int(success),'new_nonclear_to_clear':dict(fails),'new_held_clear':support_count,
+                    'old_changes':len(ready.keys()-target_keys-light_keys),'loss':arm['loss'],'ready':sorted(ready),
+                    'lighting_tune_improved':len(ready.keys() & tune_lighting),
+                    'lighting_final_improved':len(ready.keys() & (light_keys-tune_lighting)),
+                    'indices':selected.cpu().numpy()})
+    return scores
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True, help='Frozen dataset and feature-cache directory')
     parser.add_argument('--prior-regressions', type=Path, required=True, help='Frozen historical regression rows')
+    parser.add_argument('--lighting-scope',action='store_true',
+                        help='Try training-only lighting vectors as scope anchors and rank on development lights')
     args = parser.parse_args()
     run = args.run
     doc = train.read(run/'dataset.json')
@@ -166,8 +188,11 @@ def main():
     assert train.digest((run/'dataset.json').read_bytes())==embedded['dataset_sha256']
     past = train.read(args.prior_regressions)
     with np.load(run/'embeddings.npz') as data:
-        scores,arms,index,targets,guard = select_and_fit(doc,embedded,past,data['features'],data['light'])
-    ordered = sorted(scores,key=lambda r:(sum(r['new_nonclear_to_clear'].values()),-r['recovered'],r['old_changes'],r['loss'],-r['radius']))
+        scores,arms,index,targets,guard = select_and_fit(doc,embedded,past,data['features'],data['light'],lighting_scope=args.lighting_scope)
+        aug=data['light'][[index[r['sha256']]['lighting_index'] for r in targets],1:]
+        aug=aug.reshape(-1,data['features'].shape[1])
+    ordered = sorted(scores,key=lambda r:(sum(r['new_nonclear_to_clear'].values()),-r['recovered'],r['old_changes'],
+                                         -r['lighting_tune_improved'],r['loss'],-r['radius']))
     def serialize(row):
         return {k:v for k,v in row.items() if k not in ('indices','ready')}
     fitting = {'fitting_scene_count':len(targets),'device':torch.cuda.get_device_name(),
@@ -175,12 +200,14 @@ def main():
                'candidates':[serialize(row) for row in ordered],
                'historic_checks':len(past),'control_ids':[r['pi_id'] for r in guard],
                'masked_targets':[r['pi_id'] for r in targets if index[r['sha256']]['veto']]}
-    winner=next((r for r in ordered if r['recovered']==len(targets) and not r['new_nonclear_to_clear']),None)
+    winner=next((r for r in ordered if r['recovered']==len(targets)
+                 and not r['new_nonclear_to_clear'] and r['old_changes']==0),None)
     if winner:
         fit = next(arm for arm in arms if arm['name']==winner['arm'])
         cols = winner['indices']
+        centers=fit['centers'] if winner['scope']=='real' else np.concatenate((fit['centers'],aug))
         np.savez(run/'selected.npz',weights=fit['weights'],bias=fit['bias'],metric=fit['metric'][cols],
-                 centers=fit['centers'][:,cols],indices=cols,radius=winner['radius'],cutoff=winner['cutoff'],floor=winner['floor'])
+                 centers=centers[:,cols],indices=cols,radius=winner['radius'],cutoff=winner['cutoff'],floor=winner['floor'])
         fitting['selected']=serialize(winner) | {'changed':winner['ready']}
     train.write(run/'fitting.json',fitting)
     print('Release candidate',serialize(winner) if winner else None,flush=True)

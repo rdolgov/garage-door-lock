@@ -15,7 +15,7 @@ from onnx import helper, numpy_helper
 PREFIX = 'paired_exterior_'
 
 
-def export_graph(graph, bundle, fit, feature_tensor):
+def export_graph(graph, bundle, fit, feature_tensor, *, namespace=PREFIX):
     """Change amended logits only, and only when existing obstruction gates permit it."""
     weights = np.asarray(fit['weights'], dtype=np.float32)
     indexes = np.asarray(fit['indices'], dtype=np.int64)
@@ -29,24 +29,26 @@ def export_graph(graph, bundle, fit, feature_tensor):
             or not all(np.isfinite(v).all() for v in (weights, metric, centers, [bias, radius, cutoff, floor]))):
         raise ValueError('Invalid fitted clearance parameters.')
     values = {n for node in graph.graph.node for n in node.output}
-    if any(name.startswith(PREFIX) for name in values) or any('logits' in n.input for n in graph.graph.node):
+    if (not namespace or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789_' for c in namespace)
+            or any(name.startswith(namespace) for name in values)
+            or any('logits' in n.input for n in graph.graph.node)):
         raise ValueError('Expected an unmodified terminal amended output.')
     protected = sorted(name for name in values if 'obstacle_veto_' in name and name.endswith('_applies'))
     protected.append('head_refit_veto_applies')
     if len(protected) < 2 or not set(protected).issubset(values) or feature_tensor not in values:
         raise ValueError('Expected calibrated obstruction vetoes and the installed feature tensor.')
 
-    previous = PREFIX + 'previous'
+    previous = namespace + 'previous'
     output, = (node for node in graph.graph.node if list(node.output) == ['logits'])
     output.name = output.output[0] = previous
 
     def constant(name, value, dtype=np.float32):
-        key = PREFIX + name
+        key = namespace + name
         graph.graph.initializer.append(numpy_helper.from_array(np.asarray(value, dtype=dtype), key))
         return key
 
     def op(operation, name, *inputs, **attributes):
-        key = name if name == 'logits' else PREFIX + name
+        key = name if name == 'logits' else namespace + name
         graph.graph.node.append(helper.make_node(operation, inputs, [key], name=key, **attributes))
         return key
 
@@ -102,13 +104,14 @@ def main():
     for name in ('active', 'fit', 'output'):
         parser.add_argument(name, type=Path)
     parser.add_argument('--feature-tensor', required=True)
+    parser.add_argument('--namespace', default=PREFIX, help='Unique tensor prefix for this correction')
     args = parser.parse_args()
     bundle = json.loads(args.active.read_bytes())
     original = base64.b64decode(bundle['onnx_base64'], validate=True)
     if sha256(original).hexdigest() != bundle['onnx_sha256']:
         raise ValueError('Reference graph checksum mismatch.')
     with np.load(args.fit, allow_pickle=False) as arrays:
-        graph = export_graph(onnx.load_from_string(original), bundle, arrays, args.feature_tensor)
+        graph = export_graph(onnx.load_from_string(original), bundle, arrays, args.feature_tensor, namespace=args.namespace)
     raw = graph.SerializeToString()
     checksum = sha256(raw).hexdigest()
     stamp = datetime.now(timezone.utc)

@@ -346,3 +346,11 @@ veto (including the floor-box veto), and the runtime motion and confirmation
 gates. Reuse the exact native encoder when compiling its downstream head.
 The same-event insertions are useful for detecting regression under a controlled
 change. They do not establish accuracy on a new physical opening.
+
+For a later opening outside the previous feature scope, compare original-only
+scope anchors with training-only lighting anchors using `--lighting-scope`.
+Score the additional lighting profiles separately and keep a subset outside
+candidate ranking. When exporting a new correction into the current graph,
+use a distinct tensor namespace and verify that the existing correction and
+all obstruction vetoes retain their prior decisions. Recheck simultaneous
+obstructions with and without the lighting variation before release.

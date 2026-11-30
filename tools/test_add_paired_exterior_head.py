@@ -42,3 +42,11 @@ class PairedExteriorHeadTest(unittest.TestCase):
         np.testing.assert_array_equal(replay((1, 1), box=True), 0.)
         np.testing.assert_array_equal(replay((9, 9)), 0.)
         np.testing.assert_array_equal(replay((1, 1), logits=(40, 0, 0)), 0.)
+
+        second = dict(fit, centers=[[9, 9]], radius=.2)
+        updated_graph = export_graph(compiled, bundle, second, 'features', namespace='another_opening_')
+        runtime = ort.InferenceSession(updated_graph.SerializeToString(), providers=['CPUExecutionProvider'])
+        np.testing.assert_array_equal(replay((1, 1)), updated)
+        self.assertGreater(replay((9, 9))[0, 1], 0.)
+        np.testing.assert_array_equal(replay((9, 9), old=True), 0.)
+        np.testing.assert_array_equal(replay((9, 9), box=True), 0.)
