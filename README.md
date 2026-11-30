@@ -7,7 +7,7 @@ clear**, **Open and blocked**, or **Unknown**. It serves a local dashboard,
 announces status changes, and can position a small shutter in front of the
 factory photo-eye. The opener runs its own door and reversal logic.
 
-**Current deployment · November 23, 2026.** The Pi 5 runs the three-state
+**Current deployment · November 30, 2026.** The Pi 5 runs the three-state
 MobileNetV3-Large model with selective FP16 arithmetic in Google LiteRT 2.1.2.
 The model describes this particular camera view. It can miss a real obstruction,
 including a raised hatch. [CPU runtime and deployment](capture_service/SELECTIVE_FP16_PI5.md)
@@ -286,6 +286,24 @@ It located the outside person on all four reported photos. The combined
 classifier still warned on all four, and a more permissive version missed
 simulated boxes and carried rods. The Pi kept its existing model.
 [Spatial detector design and evaluation](tools/spatial_clearance/README.md)
+
+The November 30 stationary-doorway replay isolated a false floor-obstruction
+warning on one of three photos taken with the door fully open. A separate
+reference match can review that particular warning when the scene classifier
+already sees a clear opening. The match uses selected MobileNet features and
+references calibrated with small brightness, translation and JPEG changes.
+The separate obstruction veto still has the final decision. The detector
+continues to drop Clear on one Blocked frame and restore it after three
+consecutive Clear frames. The graph change can be reproduced from the
+earlier reference bundle and the local calibration with
+[`tools/add_stationary_floor_scope.py`](tools/add_stationary_floor_scope.py).
+The Pi replay went from one to ten Clear decisions after confirmation on
+the ten readings in that incident sequence. The 2,436-image regression
+changed only the false warning and one brightness variant. All 347
+expected obstruction warnings passed the final 704-case policy test.
+The verified release is `garage-empty-floor-20261130T172639Z-0ea1916d5d2a-fp16-b14`.
+The live check confirmed a fresh camera feed and shutter alignment while
+the door was closed.
 
 ## Current camera mount
 
