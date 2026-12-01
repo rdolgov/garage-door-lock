@@ -379,6 +379,26 @@ policy replay preserved all 960 obstruction warnings and the ordered
 closing and raised-hatch sequences matched the active baseline. The
 camera and shutter alignment were verified while the door was Closed.
 
+The farther-driveway pose in frame #506 failed the previous appearance
+and clearance-score checks. A separate fit uses an independent clearance
+score and a local diagonal distance over 192 selected MobileNet features.
+Its fitting data contains three originals from one opening and matched
+obstruction examples under several lighting conditions. It retains the
+existing encoder and requires the legacy floor and final obstruction
+checks before emitting Clear. The exact graph can be reproduced with
+[`tools/add_farther_outside_clearance_branch.py`](tools/add_farther_outside_clearance_branch.py).
+
+In the Pi replay, #506 and 19 camera and lighting variants changed
+from Blocked to Clear. All 41 simulated obstruction warnings built
+from #506 stayed Blocked, and the 4,837-image comparison found no
+added obstruction misses. Separate simulations on two neighboring
+backgrounds retained 19 existing misses.
+
+The strict policy replay passed all 1,367 cases and retained 977
+warnings. At 10:06 p.m. Pacific on November 30, the Pi 5 loaded
+`garage-farther-outside-20261201T054334Z-4b5da537783c-fp16-b14`.
+The live camera and shutter alignment were verified while Closed.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
