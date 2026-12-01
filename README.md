@@ -360,6 +360,25 @@ held person-outside photos. At 8:17 p.m. Pacific the Pi loaded
 `garage-exterior-multievent-20261201T035829Z-a5edf29a25d7-fp16-b14`.
 The camera and shutter alignment were verified while Closed.
 
+The earlier held 8:02 p.m. headlight burst was the next set of seven
+reviewed Clear originals. That burst belongs to the same physical
+opening as the 7:53 p.m. photos, under different lighting. Fitting
+compared a conventional appearance distance with a learned projection
+from 768 MobileNet features to 20 dimensions. Both retain the
+independent obstruction veto. The projected candidate accepted more
+small camera and lighting variations of the fitting photos. A separate
+held comparison showed no advantage on previously unseen real poses.
+[`tools/add_headlight_clearance_branch.py`](tools/add_headlight_clearance_branch.py)
+reproduces both candidate exports from the protected reference graph.
+
+On November 30 at 8:45 p.m. Pacific the Pi loaded
+`garage-exterior-headlights-20261201T042247Z-9a1c68de05d9-fp16-b14`.
+All seven reported fitting photos replayed as Clear. The comparison of
+4,578 images found no added obstruction misses. The 1,349-case strict
+policy replay preserved all 960 obstruction warnings and the ordered
+closing and raised-hatch sequences matched the active baseline. The
+camera and shutter alignment were verified while the door was Closed.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
