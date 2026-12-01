@@ -328,6 +328,22 @@ At 6:12 p.m. Pacific the Pi 5 loaded
 policy checks passed, including 574 obstruction warnings. The live checks
 confirmed the camera and shutter Follow with the door closed.
 
+The 7:25 p.m. keypad visit reproduced the issue in a second opening. The
+base scene model warned on five of seven photos. All seven were outside
+the earlier correction's appearance range. Removing the parked car from
+one image kept its warning, while removing the exterior person's image
+region restored Clear. The repeat fit balances both reviewed openings and
+adds a separate score and match ahead of the same final obstruction veto.
+[`tools/add_repeat_keypad_branch.py`](tools/add_repeat_keypad_branch.py)
+reproduces the repeat export from the verified earlier graph and the
+local fitted parameters.
+The Pi replay recovered all seven photos and retained earlier obstruction
+decisions across 3,470 inputs. All 1,061 strict policy cases passed,
+including 685 warnings. Three later real photos stayed Clear with the
+outside car's headlights on and then after it left. At 7:50 p.m. Pacific
+the Pi 5 loaded `garage-keypad-repeat-20261201T033015Z-494ccd9fa1c8-fp16-b14`.
+The live camera showed Closed and shutter Follow was aligned.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
