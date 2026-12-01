@@ -305,6 +305,29 @@ The verified release is `garage-empty-floor-20261130T172639Z-0ea1916d5d2a-fp16-b
 The live check confirmed a fresh camera feed and shutter alignment while
 the door was closed.
 
+That evening the Pi again warned while someone stood by the outside
+keypad. Its main scene classifier called ten of eleven manual photos
+Blocked while identifying the door as Open in all eleven. Uniform
+brightness changes of plus or minus 12% kept every decision. In a
+matched-scene experiment, moving the person-shaped image region between
+the keypad photo and the empty view flipped the prediction both ways.
+Moving just the shadow kept both decisions. The additional fitted
+clearance branch uses the existing MobileNet features and runs before
+the final obstruction veto.
+[`tools/add_keypad_clearance_branch.py`](tools/add_keypad_clearance_branch.py)
+exports the branch from the earlier ONNX graph and local fitted parameters.
+Pi replay classified all eleven reported photos as Clear. A comparison
+across 3,080 images preserved all previous obstruction and closing
+decisions and corrected the eleven local fitting warnings, including one
+nearby automatic snapshot. The independent motion guard still reported
+Unknown on two frames from the person's walk past the camera, where
+their head and shoulders crossed its tracked image region. A separate
+empty dusk opening continued to trigger warnings.
+At 6:12 p.m. Pacific the Pi 5 loaded
+`garage-keypad-20261201T015327Z-4d30c4b3c0df-fp16-b14` after all 943 strict
+policy checks passed, including 574 obstruction warnings. The live checks
+confirmed the camera and shutter Follow with the door closed.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
