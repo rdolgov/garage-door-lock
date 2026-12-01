@@ -344,6 +344,22 @@ outside car's headlights on and then after it left. At 7:50 p.m. Pacific
 the Pi 5 loaded `garage-keypad-repeat-20261201T033015Z-494ccd9fa1c8-fp16-b14`.
 The live camera showed Closed and shutter Follow was aligned.
 
+A third keypad visit at 7:53 p.m. produced six false Blocked warnings.
+The existing scene model saw an open door, but the appearance match
+rejected all six outside poses. The motion guard stayed inactive for
+this sequence. The new fit uses three reviewed openings and pairs
+synthetic exterior variations with corresponding obstructions. It feeds
+the existing guarded clearance branch, with the independent obstruction
+veto applied last.
+[`tools/add_multievent_clearance_branch.py`](tools/add_multievent_clearance_branch.py)
+reproduces its export from the previous reference graph and local fit.
+The Pi classified all six reports as Clear in replay and passed all
+1,204 strict policy checks, including 822 expected obstruction warnings.
+A later headlight burst still produced false warnings on all seven
+held person-outside photos. At 8:17 p.m. Pacific the Pi loaded
+`garage-exterior-multievent-20261201T035829Z-a5edf29a25d7-fp16-b14`.
+The camera and shutter alignment were verified while Closed.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
