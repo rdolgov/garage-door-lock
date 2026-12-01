@@ -11,6 +11,8 @@ WARNING_STATES = frozenset(('open_blocked',))
 CUE_STATES = WARNING_STATES | {'open_clear'}
 WARNING_REPEAT_SECONDS = 1.0  # Pause after each bounded three-beep warning.
 WARNING_RETRY_SECONDS = 5.0  # A failed/disconnected speaker must not busy-loop.
+CLEAR_RECENT_SECONDS = 30.0
+CLEAR_INTERRUPTION_SECONDS = 5.0
 
 
 class DetectionAudio:
@@ -27,6 +29,7 @@ class DetectionAudio:
         self._busy = False
         self._last_cue = self._last_played_at = self._error = None
         self._last_message = self._last_spoken_at = self._speech_error = None
+        self._last_clear_audio_at = self._left_clear_at = None
         self._worker = None
         if autostart:
             self._worker = threading.Thread(target=self._loop, name='detection-audio', daemon=True)
@@ -41,6 +44,13 @@ class DetectionAudio:
     def _queue_locked(self, delay=0, *, announce=True):
         if self._active and self._enabled and self._state in DETECTION_MESSAGES and not self._stop.is_set():
             now = self._clock()
+            # A short interruption can be canceled before its audio completes.
+            # Keep the previous Clear announcement in that case.
+            if (self._state == 'open_clear' and self._last_clear_audio_at is not None
+                    and self._left_clear_at is not None
+                    and now - self._last_clear_audio_at < CLEAR_RECENT_SECONDS
+                    and now - self._left_clear_at < CLEAR_INTERRUPTION_SECONDS):
+                return
             self._pending = {'state': self._state, 'generation': self._generation,
                              'cancel': threading.Event(), 'at': now, 'due': now+delay,
                              'announce': announce}
@@ -56,6 +66,7 @@ class DetectionAudio:
                 # Re-entering detection needs a new observed state. Never play
                 # an old clear cue from a previous detection session.
                 self._state = None
+                self._last_clear_audio_at = self._left_clear_at = None
 
     def set_enabled(self, enabled):
         if type(enabled) is not bool:
@@ -64,6 +75,7 @@ class DetectionAudio:
             if enabled != self._enabled:
                 self._cancel_locked()
                 self._enabled = enabled
+                self._last_clear_audio_at = self._left_clear_at = None
                 self._queue_locked()
 
     def set_state(self, state):
@@ -72,6 +84,10 @@ class DetectionAudio:
         with self._condition:
             if state == self._state:
                 return
+            if self._state == 'open_clear':
+                self._left_clear_at = self._clock()
+            if state == 'closed':
+                self._last_clear_audio_at = None
             self._cancel_locked()
             self._state = state
             self._queue_locked()
@@ -135,6 +151,7 @@ class DetectionAudio:
                             self._last_message = DETECTION_MESSAGES[item['state']]
                             self._last_spoken_at = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
                             self._speech_error = None
+                            self._last_clear_audio_at = self._clock() if item['state'] == 'open_clear' else None
                 item['announce'] = False
             with self._condition:
                 valid = self._valid_locked(item)
@@ -145,6 +162,7 @@ class DetectionAudio:
                     if item['state'] in CUE_STATES:
                         self._last_cue = item['state']
                         self._last_played_at = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
+                        self._last_clear_audio_at = self._clock() if item['state'] == 'open_clear' else None
                     self._error = None
                     if item['state'] in WARNING_STATES:
                         # Only the current generation may schedule another

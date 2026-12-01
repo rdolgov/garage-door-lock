@@ -446,6 +446,8 @@ Manual snapshots remain available in both modes.
   the dashboard and use the Closed sound behavior.
 - **Open, appears clear:** three distinct fresh clear frames are required before
   “Door open and clear.” is spoken, followed by a short original happy motif.
+  After the classifier withdraws confirmed Clear as Blocked, recovery also needs
+  two seconds of consecutive Clear frames. Blocked takes effect immediately.
 - **Open, blocked:** say “Door open and blocked.” once, then three warning beeps
   repeat with a one-second pause after
   each group until the state changes. Each group includes the Bluetooth warm-up,
@@ -459,8 +461,9 @@ Manual snapshots remain available in both modes.
   once, then stay quiet. No beeps, music or repeated speech while the state
   remains unknown. It is not permission to close.
 
-Speech plays once per state change; the happy chime plays once on entering
-confirmed open/clear. Only blocked warning beeps repeat. Changing to clear
+Speech plays once per state change. A brief interruption that produces no
+completed status speech or warning cue does not repeat a recent Clear phrase
+and chime. Only blocked warning beeps repeat. Changing to clear
 cancels the warning before the happy chime starts. Closed cancels the warning
 and speaks its status once. Muting **Detection sounds** or leaving Detection
 cancels queued and in-flight speech

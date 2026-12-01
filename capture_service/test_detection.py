@@ -250,6 +250,35 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual(self.fresh()['state'], 'unknown')
         self.assertEqual(self.cues.states[-1], 'unknown')
 
+    def test_classifier_flicker_withdraws_clear_and_waits_for_stable_recovery(self):
+        self.detector.set_mode('detect')
+        self.fresh()
+        self.fresh()
+        self.assertIs(self.fresh()['can_close'], True)
+
+        for _ in range(2):
+            self.model.state = 'open_blocked'
+            self.assertIs(self.fresh()['can_close'], False)
+            self.model.state = 'open_clear'
+            for _ in range(4):
+                reading = self.fresh()
+                self.assertIs(reading['can_close'], False)
+                self.assertEqual(reading['decision_basis'], 'clear_recovery')
+        self.assertIs(self.fresh()['can_close'], True)
+
+    def test_closed_starts_next_opening_with_normal_clear_confirmation(self):
+        self.detector.set_mode('detect')
+        for _ in range(3):
+            self.fresh()
+        self.model.state = 'open_blocked'
+        self.assertIs(self.fresh()['can_close'], False)
+        self.model.state = 'closed'
+        self.assertEqual(self.fresh()['state'], 'closed')
+        self.model.state = 'open_clear'
+        self.assertIsNone(self.fresh()['can_close'])
+        self.assertIsNone(self.fresh()['can_close'])
+        self.assertIs(self.fresh()['can_close'], True)
+
     def test_camera_stale_or_rotation_changed_immediately_invalidates_clear(self):
         self.detector.set_mode('detect')
         for _ in range(3):

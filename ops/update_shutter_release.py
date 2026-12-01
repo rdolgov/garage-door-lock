@@ -23,6 +23,7 @@ BOOT_FOLLOW_FILES = (
     'server.py', 'shutter_follow.py', 'shutter_test.py', 'static/shutter.html', 'static/shutter.js',
 )
 SHARED_DECODE_FILES = ('decoded_frame.py', 'detection.py', 'door_motion.py', 'door_state_v2.py', 'joint_scene.py')
+DETECTION_STABILITY_FILES = ('detection.py', 'detection_audio.py')
 SOURCE_FILES = (*BOOT_FOLLOW_FILES, *SHARED_DECODE_FILES, 'static/index.html', 'static/style.css')
 DATA_FILES = ('models/active.json', 'detection-settings.json', 'shutter-endpoints.json', 'audio-status.json')
 ROOT = Path('/opt/garage-capture')
@@ -107,12 +108,16 @@ def main():
                         help='Apply the startup behavior with the reviewed model already installed')
     update.add_argument('--shared-decode-only', action='store_true',
                         help='Install the shared JPEG decoder and its detection callers')
+    update.add_argument('--detection-stability-only', action='store_true',
+                        help='Update clear recovery and its audio behavior while parked Closed')
     args = parser.parse_args()
     hostname = socket.gethostname()
     if os.geteuid() != 0 or hostname != args.host:
         raise SystemExit('Run as root on the explicitly named target Pi.')
     if not re.fullmatch('[a-f0-9]{64}', args.model_sha256):
         raise SystemExit('Specify the reviewed model JSON SHA-256 in lowercase.')
+    if args.detection_stability_only and args.staged:
+        raise SystemExit('Verify the connected camera and parked shutter for a detection stability update.')
 
     current = ROOT/'current'
     releases = (ROOT/'releases').resolve(strict=True)
@@ -131,6 +136,9 @@ def main():
 
     if args.shared_decode_only:
         files, prefix, receipt_name = SHARED_DECODE_FILES, 'shared-decode', 'shared-decode-update.json'
+    elif args.detection_stability_only:
+        files, prefix = DETECTION_STABILITY_FILES, 'detection-stability'
+        receipt_name = 'detection-stability-update.json'
     else:
         files = BOOT_FOLLOW_FILES if args.boot_follow_only else SOURCE_FILES
         prefix, receipt_name = 'shutter', 'shutter-update.json'
@@ -138,13 +146,18 @@ def main():
     bundle_hash = sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
     if all((previous/name).is_file() and digest(previous/name) == checksum for name, checksum in hashes.items()):
         print(json.dumps({'release': str(previous), 'sources': hashes, 'already_current': True,
+                          'model_sha256': preserved['models/active.json'],
                           'live': wait_for_dashboard(not args.staged, status['detection']['operation_mode'],
                                                      follow['positions'], expect_follow=follow['armed'])}))
         return
 
-    if follow['armed'] or status['capture']['running']:
+    armed_update = (args.detection_stability_only and follow['armed']
+                    and follow['alignment'] == 'aligned' and follow['decision'] == 'block')
+    if args.detection_stability_only and not armed_update:
+        raise RuntimeError('Detection stability updates require the current Follow state to be armed and aligned.')
+    if (follow['armed'] and not armed_update) or status['capture']['running']:
         raise RuntimeError('Put shutter following in Preview and stop recording before restarting the service.')
-    parked_required = (args.boot_follow_only or args.shared_decode_only) and not args.staged
+    parked_required = (args.boot_follow_only or args.shared_decode_only or args.detection_stability_only) and not args.staged
     if parked_required:
         verify_parked_shutter(status, follow)
 
@@ -163,8 +176,12 @@ def main():
 
     latest_follow = read_status('/api/shutter/follow')
     latest_status = read_status('/api/status')
+    follow_ready = (latest_follow['armed'] is True and latest_follow['alignment'] == 'aligned'
+                    and latest_follow['decision'] == 'block' and latest_follow['positions'] == follow['positions']
+                    and not latest_follow['error']
+                    if armed_update else latest_follow['armed'] is False)
     if (current.resolve() != previous or data_hashes() != preserved
-            or latest_follow['armed'] or latest_status['capture']['running']):
+            or not follow_ready or latest_status['capture']['running']):
         raise RuntimeError('The live release, settings or controls changed during preparation. Rerun after checking the dashboard.')
     if parked_required:
         verify_parked_shutter(latest_status, latest_follow)

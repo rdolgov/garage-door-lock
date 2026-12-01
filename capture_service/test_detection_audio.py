@@ -12,7 +12,8 @@ import wave
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audio import SpeakerOutput, detection_chime, DETECTION_MESSAGES
-from detection_audio import DetectionAudio, WARNING_REPEAT_SECONDS, WARNING_RETRY_SECONDS
+from detection_audio import (CLEAR_INTERRUPTION_SECONDS, CLEAR_RECENT_SECONDS, DetectionAudio,
+                             WARNING_REPEAT_SECONDS, WARNING_RETRY_SECONDS)
 
 
 class FakeSpeaker:
@@ -71,6 +72,76 @@ class DetectionAudioTests(unittest.TestCase):
         self.assertTrue(self.audio._deliver_one())
         self.assertEqual(self.speaker.calls, ['open_blocked'])
         self.assertEqual(self.speaker.messages[-1], 'Door status unknown. Do not close the door.')
+
+    def test_unheard_transient_states_do_not_repeat_recent_clear_audio(self):
+        self.audio.set_active(True)
+        self.audio.set_state('open_clear')
+        self.assertTrue(self.audio._deliver_one())
+        for interrupted_state in ('unknown', 'open_blocked'):
+            with self.subTest(interruption=interrupted_state):
+                self.now += 1
+                self.audio.set_state(interrupted_state)
+                self.assertEqual(self.audio.status()['pending'], interrupted_state)
+                self.now += 1.5
+                self.audio.set_state('open_clear')
+                self.assertFalse(self.audio._deliver_one())
+                self.assertIsNone(self.audio.status()['pending'])
+        self.assertEqual(self.speaker.messages, [DETECTION_MESSAGES['open_clear']])
+        self.assertEqual(self.speaker.calls, ['open_clear'])
+
+    def test_interrupted_unknown_speech_leaves_confirmed_clear_quiet(self):
+        self.audio.set_active(True)
+        self.audio.set_state('open_clear')
+        self.audio._deliver_one()
+        self.now += 1
+        self.audio.set_state('unknown')
+
+        def interrupt(state, cancel):
+            self.assertEqual(state, 'unknown')
+            self.now += 1
+            self.audio.set_state('open_clear')
+            self.assertTrue(cancel.is_set())
+            return False
+
+        self.speaker.speech_action = interrupt
+        self.assertTrue(self.audio._deliver_one())
+        self.assertFalse(self.audio._deliver_one())
+        self.assertEqual(self.audio.status()['last_message'], DETECTION_MESSAGES['open_clear'])
+        self.assertEqual(self.speaker.calls, ['open_clear'])
+
+    def test_completed_nonclear_audio_rearms_clear_without_delaying_warning(self):
+        self.audio.set_active(True)
+        self.audio.set_state('open_clear')
+        self.audio._deliver_one()
+        for state in ('unknown', 'open_blocked'):
+            with self.subTest(state=state):
+                self.now += 1
+                self.audio.set_state(state)
+                self.assertTrue(self.audio._deliver_one())
+                self.assertEqual(self.audio.status()['last_message'], DETECTION_MESSAGES[state])
+                self.assertFalse(self.audio._deliver_one())
+                self.audio.set_state('open_clear')
+                self.assertTrue(self.audio._deliver_one())
+        self.assertEqual(self.speaker.messages, [DETECTION_MESSAGES[state] for state in
+                         ('open_clear', 'unknown', 'open_clear', 'open_blocked', 'open_clear')])
+        self.assertEqual(self.speaker.calls, ['open_clear', 'open_clear', 'open_blocked', 'open_clear'])
+
+    def test_sustained_blockage_closing_and_older_notice_rearm_clear(self):
+        self.audio.set_active(True)
+        self.audio.set_state('open_clear')
+        self.audio._deliver_one()
+        for state, wait_before, wait_during in (
+                ('open_blocked', 0, CLEAR_INTERRUPTION_SECONDS),
+                ('closed', 0, 0),
+                ('unknown', CLEAR_RECENT_SECONDS, 0)):
+            with self.subTest(interruption=state):
+                self.now += wait_before
+                self.audio.set_state(state)
+                self.now += wait_during
+                self.audio.set_state('open_clear')
+                self.assertTrue(self.audio._deliver_one())
+        self.assertEqual(self.speaker.messages, [DETECTION_MESSAGES['open_clear']]*4)
+        self.assertEqual(self.speaker.calls, ['open_clear']*4)
 
     def test_changed_state_cancels_inflight_cue_and_delivers_newest_after(self):
         self.audio.set_active(True)

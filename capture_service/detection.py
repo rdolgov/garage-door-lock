@@ -15,6 +15,7 @@ from door_motion import DoorMotion
 LOG = logging.getLogger(__name__)
 MAX_FRAME_AGE = 3.0
 CLEAR_SAMPLES = 3
+CLEAR_RECOVERY_SECONDS = 2.0
 
 
 class DetectionManager:
@@ -46,6 +47,8 @@ class DetectionManager:
         self._clearance_score = self._clearance_threshold = self._clearance_score_kind = None
         self._frame_timestamp = self._last_processed = None
         self._clear_count = 0
+        self._clear_started = None
+        self._recovering_clear = False
         self._generation = 0
         self._model = None
         self._motion = None
@@ -119,6 +122,7 @@ class DetectionManager:
 
     def _unknown_locked(self, message=None, *, preserve_prediction=False):
         self._clear_count = 0
+        self._clear_started = None
         self._state = 'unknown'
         self._error = message
         self._assessment_note = self._decision_basis = None
@@ -219,6 +223,7 @@ class DetectionManager:
             if self._motion is not None:
                 self._motion.reset_history()
             self._last_processed = self._frame_timestamp = None
+            self._recovering_clear = False
             self._confidence = self._reference_rms = self._inference_ms = None
             self._probabilities = {}
             self._unknown_locked(None)
@@ -264,6 +269,7 @@ class DetectionManager:
     def invalidate(self, message='Camera settings changed; checking the calibrated view.'):
         with self._lock:
             self._generation += 1
+            self._recovering_clear = False
             if self._motion is not None:
                 self._motion.reset_history()
             self._unknown_locked(message if self._mode == 'detect' else None)
@@ -296,6 +302,7 @@ class DetectionManager:
             self._model_signature = signature
             self._generation += 1
             self._last_processed = None
+            self._recovering_clear = False
             self._unknown_locked(error if self._mode == 'detect' else None)
 
     def _observe_once(self):
@@ -435,15 +442,31 @@ class DetectionManager:
             if motion_blocks_result and state in ('open_clear', 'closed'):
                 self._motion_unknown_locked()
             elif state == 'open_clear':
+                if self._clear_count == 0:
+                    self._clear_started = timestamp
                 self._clear_count += 1
-                if self._clear_count < CLEAR_SAMPLES:
+                recovery_pending = (self._recovering_clear
+                                    and timestamp - self._clear_started < CLEAR_RECOVERY_SECONDS)
+                if recovery_pending and self._state == 'open_blocked':
+                    # Keep withdrawing permission through a short burst of Clear
+                    # predictions. A new blocked observation resets the interval.
+                    self._error = None
+                    self._assessment_note = 'Waiting for a stable clear doorway.'
+                    self._decision_basis = 'clear_recovery'
+                elif recovery_pending or self._clear_count < CLEAR_SAMPLES:
                     self._state = 'unknown'
                     self._error = 'Confirming a clear doorway with fresh frames.'
                 else:
                     self._state, self._error = state, None
                     self._decision_basis = 'model_match'
+                    self._recovering_clear = False
             elif state in ('closed', 'open_blocked'):
+                if state == 'closed':
+                    self._recovering_clear = False
+                elif self._state == 'open_clear':
+                    self._recovering_clear = True
                 self._clear_count = 0
+                self._clear_started = None
                 self._state, self._error = state, None
                 if not conservative_block and self._decision_basis is None:
                     self._decision_basis = 'model_match'

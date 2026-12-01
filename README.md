@@ -399,6 +399,29 @@ warnings. At 10:06 p.m. Pacific on November 30, the Pi 5 loaded
 `garage-farther-outside-20261201T054334Z-4b5da537783c-fp16-b14`.
 The live camera and shutter alignment were verified while Closed.
 
+On December 1, an empty garage bay produced false Blocked warnings
+in two morning openings, including one view with nobody in frame.
+A fit covering both openings uses 768 selected MobileNet features
+and retains the floor and final obstruction vetoes. The compiled
+Pi model corrected the three original photos and 57 fitting-derived
+lighting variants across 5,850 native comparisons. All 40 matched
+obstruction warnings remained Blocked. Three older monitored
+empty-bay views still produced false warnings. The exact fit can
+be exported with
+[`tools/add_empty_bay_clearance_branch.py`](tools/add_empty_bay_clearance_branch.py).
+
+The detector revokes Clear immediately on a Blocked result and
+requires two consecutive seconds of fresh Clear evidence to restore
+permission after that interruption. A recent Clear phrase and chime
+are also coalesced when a brief interruption ended before any other
+status speech or warning finished.
+
+The Pi 5 loaded
+`garage-daylight-empty-bay-20261201T184443Z-7dad0b87eaf5-fp16-b14`
+and the new recovery and audio logic on December 1 at 11:10 a.m.
+Pacific. The 1,416-case policy replay retained all 1,017 obstruction
+warnings. Live camera freshness and shutter alignment were verified.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
