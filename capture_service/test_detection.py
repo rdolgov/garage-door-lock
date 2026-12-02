@@ -160,6 +160,94 @@ class DetectionTests(unittest.TestCase):
         self.assertTrue(self.manager.running)
         self.assertFalse(self.cues.active)
 
+    def enable_history(self):
+        history = Mock()
+        history.offer.return_value = True
+        self.detector._history = history
+        self.detector._reload_model(force=True)
+        self.detector.set_mode('detect')
+        history.reset_mock()
+        return history
+
+    def test_history_pairs_a_decision_with_the_processed_jpeg_and_records_closed(self):
+        history = self.enable_history()
+        camera = self.manager.camera
+        camera.data = b'processed open view'
+        self.model.state = 'open_blocked'
+        self.model.callback = lambda: setattr(camera, 'data', b'newer unseen view')
+        self.fresh()
+        args, kwargs = history.offer.call_args
+        self.assertEqual(args[0], b'processed open view')
+        self.assertEqual(kwargs['captured_at'], self.now)
+        self.assertEqual(args[1]['classification_frame_at'], self.now)
+        self.assertEqual(args[1]['state'], 'open_blocked')
+        self.assertEqual(args[1]['previous_state'], 'unknown')
+        self.assertEqual(args[1]['model']['model_id'], 'fixture')
+
+        self.model.callback = None
+        self.model.state = 'closed'
+        camera.data = b'actual closed view'
+        self.fresh()
+        args, kwargs = history.offer.call_args
+        self.assertEqual(args[0], camera.data)
+        self.assertEqual(args[1]['state'], 'closed')
+        self.assertEqual(args[1]['previous_state'], 'open_blocked')
+        self.assertEqual(args[1]['frame_role'], 'classifier')
+        self.assertEqual(kwargs['captured_at'], self.now)
+
+    def test_history_samples_steady_frames_and_records_disconnect_without_an_image(self):
+        history = self.enable_history()
+        self.model.state = 'closed'
+        self.fresh()
+        history.reset_mock()
+        self.fresh()
+        self.fresh()
+        history.offer.assert_not_called()
+        self.now += 61
+        self.fresh()
+        self.assertEqual(history.offer.call_args.args[1]['kind'], 'sample')
+
+        self.manager.camera.connected = False
+        self.detector.status()
+        args, kwargs = history.offer.call_args
+        self.assertIsNone(args[0])
+        self.assertIsNone(kwargs['captured_at'])
+        self.assertEqual(args[1]['state'], 'unknown')
+        self.assertEqual(args[1]['previous_state'], 'closed')
+        self.assertIn('fresh camera frame', args[1]['error'])
+        history.reset_mock()
+        self.detector.status()
+        history.offer.assert_not_called()
+
+    def test_history_labels_a_motion_only_frame_separately_from_classifier_evidence(self):
+        history = self.enable_history()
+        self.model.motion_guard = {'threshold': .19}
+        self.detector._reload_model(force=True)
+        self.model.state = 'closed'
+        with patch('detection.DoorMotion.features', return_value=np.zeros(425)) as features:
+            self.fresh()
+            prior_at = self.now
+            history.reset_mock()
+            self.now += .5
+            features.return_value = np.ones(425)
+            self.detector._update_motion(self.detector._motion, self.detector._generation, b'motion view', self.now)
+        args, kwargs = history.offer.call_args
+        self.assertEqual(args[0], b'motion view')
+        self.assertEqual(args[1]['previous_state'], 'closed')
+        self.assertEqual(args[1]['state'], 'unknown')
+        self.assertEqual(args[1]['frame_role'], 'motion')
+        self.assertEqual(args[1]['classification_frame_at'], prior_at)
+        self.assertEqual(kwargs['captured_at'], self.now)
+
+    def test_history_sink_failure_does_not_change_the_detection_result(self):
+        history = self.enable_history()
+        history.offer.side_effect = OSError('injected history failure')
+        self.model.state = 'open_blocked'
+        with self.assertLogs('detection', level='ERROR') as messages:
+            self.assertEqual(self.fresh()['state'], 'open_blocked')
+            self.assertEqual(self.fresh()['state'], 'open_blocked')
+        self.assertEqual(len(messages.records), 1)
+
     def test_motion_withdraws_clear_before_inference_and_requires_reconfirmation(self):
         self.model.motion_guard = {'threshold': .19}
         self.detector._reload_model(force=True)

@@ -177,6 +177,38 @@ directory (`/var/lib/garage-capture` on the Pi). To pause future cleanup,
 remove that marker. To resume it, recreate the marker with `touch`. No service
 restart is needed. An interrupted file deletion is retried at the next check.
 
+### Rolling detection history
+
+Detection mode keeps a short incident history on the Pi. It records status
+changes and a sample about once a minute, capped at three hours or 128 MiB of
+records, whichever is reached first. When a record includes an image, it is the
+exact JPEG used by the detector for that observation. Camera and freshness
+failures can produce metadata-only records. `observed_at` and `captured_at`
+use UTC Unix seconds. `captured_at` and `image_sha256` are null when there was
+no image. The status records the previous and current states, the raw model
+decision and scores, and whether the frame came from classification or motion.
+
+Sign in to the Pi with your existing SSH account. Run these commands on the
+Pi with an account that can read `/var/lib/garage-capture/detection-history.sqlite3`.
+Use `sudo` if your account needs it to read that file.
+
+```sh
+cd /opt/garage-capture/current
+python3 read_detection_history.py list --limit 25
+python3 read_detection_history.py metadata 42
+python3 read_detection_history.py jpeg 42 --output "$HOME/detection-42.jpg"
+```
+
+Replace `42` with an ID from the list. `list` shows newest records first, and
+`--before-id 42` returns older rows. `jpeg` writes the original bytes to stdout
+when `--output` is omitted, and an explicit output path must be new. Copy an
+exported file from the Pi with `scp` if needed. Export an incident before the
+history expires.
+
+This history is separate from the snapshot gallery and the desktop training
+archive. A recorded detector status is evidence of what the Pi reported.
+Review the image to establish its label before using it for training.
+
 ### Manual collection settings
 
 - Native camera capture at **1280 x 720**; preview publication/scene analysis up

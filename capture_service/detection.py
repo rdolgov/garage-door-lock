@@ -16,16 +16,20 @@ LOG = logging.getLogger(__name__)
 MAX_FRAME_AGE = 3.0
 CLEAR_SAMPLES = 3
 CLEAR_RECOVERY_SECONDS = 2.0
+HISTORY_SAMPLE_SECONDS = 60.0
 
 
 class DetectionManager:
     def __init__(self, manager, data_dir, cues=None, announcements=None, *,
-                 clock=None, classifier_loader=None):
+                 clock=None, classifier_loader=None, history=None):
         self.manager, self.camera = manager, manager.camera
         self.data_dir = Path(data_dir)
         self._settings_path = self.data_dir / 'detection-settings.json'
         self.model_path = self.data_dir / 'models' / 'active.json'
         self.cues, self.announcements = cues, announcements
+        self._history = history
+        self._history_last = self._history_sample_at = self._history_model = None
+        self._history_error_logged = False
         self._clock = clock or time.time
         self._loader = classifier_loader or LinearSceneClassifier.load
         self._lock = threading.RLock()
@@ -106,6 +110,10 @@ class DetectionManager:
     def start(self):
         with self._lock:
             if self._thread is None:
+                if self._history is None:
+                    from detection_history import DetectionHistory
+                    self._history = DetectionHistory(self.data_dir/'detection-history.sqlite3')
+                    self._record_history_model_locked()
                 self._thread = threading.Thread(target=self._run, name='scene-detector', daemon=True)
                 self._thread.start()
                 self._motion_thread = threading.Thread(target=self._watch_motion, name='door-motion', daemon=True)
@@ -117,8 +125,12 @@ class DetectionManager:
             self._thread.join(timeout=10)
         if self._motion_thread is not None:
             self._motion_thread.join(timeout=3)
-        if self.cues is not None:
-            self.cues.close()
+        try:
+            if self.cues is not None:
+                self.cues.close()
+        finally:
+            if self._history is not None and not self._history.close():
+                LOG.warning('Detection history did not finish draining during shutdown')
 
     def _unknown_locked(self, message=None, *, preserve_prediction=False):
         self._clear_count = 0
@@ -139,6 +151,59 @@ class DetectionManager:
         self._unknown_locked('Door motion detected. Waiting for the view to settle.', preserve_prediction=True)
         self._door_view_match = False
         self._decision_basis = 'door_motion'
+
+    def _record_history_locked(self, source, jpeg=None, timestamp=None, prediction=None):
+        if self._history is None:
+            return
+        motion = self._motion
+        moving = None if motion is None else motion.moving
+        key = (self._mode, self._state, self._raw_model_state, self._door_state,
+               self._decision_basis, self._pipeline_stage, self._error, moving, self._history_model)
+        prior = self._history_last
+        now = self._clock()
+        sample = (source == 'classification' and (self._history_sample_at is None
+                  or not 0 <= now - self._history_sample_at < HISTORY_SAMPLE_SECONDS))
+        if key == prior and not sample:
+            return
+        prediction = prediction or {}
+        details = {
+            'kind': 'change' if key != prior else 'sample', 'source': source,
+            'frame_role': ('motion' if source == 'motion' else 'classifier') if jpeg is not None else None,
+            'rotation_degrees': INPUT['rotation_degrees'] if jpeg is not None else None,
+            'operation_mode': self._mode, 'previous_state': prior[1] if prior is not None else None,
+            'previous_raw_model_state': prior[2] if prior is not None else None,
+            'state': self._state, 'door_state': self._door_state, 'raw_model_state': self._raw_model_state,
+            'candidate_state': self._candidate_state, 'can_close': {'open_clear': True, 'open_blocked': False}.get(self._state),
+            'confidence': self._confidence, 'raw_confidence': self._raw_confidence,
+            'probabilities': dict(self._probabilities), 'classification_frame_at': self._frame_timestamp,
+            'decision_basis': self._decision_basis, 'pipeline_stage': self._pipeline_stage,
+            'assessment_note': self._assessment_note, 'error': self._error,
+            'door_motion': None if motion is None else {'active': moving, 'score': motion.score},
+            'prediction_state': prediction.get('state'), 'rejection_reason': prediction.get('rejection_reason'),
+            'clearance_adjusted': prediction.get('clearance_adjusted'), 'clearance_score': self._clearance_score,
+            'clearance_threshold': self._clearance_threshold, 'inference_ms': self._inference_ms,
+            'model': self._history_model,
+        }
+        try:
+            if self._history.offer(jpeg, details, captured_at=timestamp):
+                self._history_last = key
+                if jpeg is not None:
+                    self._history_sample_at = now
+        except Exception:
+            # Diagnostics cannot interrupt a safety-status update or audio cue.
+            if not self._history_error_logged:
+                LOG.exception('Could not queue detection history')
+                self._history_error_logged = True
+
+    def _unavailable_locked(self, message):
+        self._unknown_locked(message)
+        self._record_history_locked('unavailable')
+
+    def _record_history_model_locked(self):
+        metadata = self._model.metadata() if self._model is not None else {}
+        self._history_model = {name: metadata[name] for name in ('model_id', 'onnx_sha256', 'runtime_sha256')
+                               if name in metadata}
+        self._record_history_locked('model_loaded')
 
     def _decoded_frame(self, generation, timestamp, jpeg):
         key = generation, timestamp
@@ -164,6 +229,7 @@ class DetectionManager:
                 return
             if motion.observe(timestamp, features) and self._state in ('open_clear', 'closed'):
                 self._motion_unknown_locked()
+                self._record_history_locked('motion', jpeg, timestamp)
 
     def _watch_motion(self):
         while not self._stop.wait(.25):
@@ -228,6 +294,7 @@ class DetectionManager:
             self._probabilities = {}
             self._unknown_locked(None)
             self._sync_audio()
+            self._record_history_locked('mode_change')
         return self.status() if return_status else None
 
     def set_audio_enabled(self, enabled, *, return_status=True):
@@ -273,6 +340,7 @@ class DetectionManager:
             if self._motion is not None:
                 self._motion.reset_history()
             self._unknown_locked(message if self._mode == 'detect' else None)
+            self._record_history_locked('settings_changed')
 
     def _reload_model(self, force=False):
         now = self._clock()
@@ -304,6 +372,8 @@ class DetectionManager:
             self._last_processed = None
             self._recovering_clear = False
             self._unknown_locked(error if self._mode == 'detect' else None)
+            if self._history is not None:
+                self._record_history_model_locked()
 
     def _observe_once(self):
         self._reload_model()
@@ -313,7 +383,7 @@ class DetectionManager:
             model, motion, generation = self._model, self._motion, self._generation
         if model is None:
             with self._lock:
-                self._unknown_locked(self._model_error)
+                self._unavailable_locked(self._model_error)
             return
         before_status = self.camera.status()
         before = before_status.get('rotation_degrees')
@@ -326,11 +396,11 @@ class DetectionManager:
         if (not jpeg or not valid_timestamp or before_status.get('connected') is False
                 or after_status.get('connected') is False):
             with self._lock:
-                self._unknown_locked('Waiting for a fresh camera frame.')
+                self._unavailable_locked('Waiting for a fresh camera frame.')
             return
         if before != after or after != INPUT['rotation_degrees']:
             with self._lock:
-                self._unknown_locked('Camera rotation differs from model calibration.')
+                self._unavailable_locked('Camera rotation differs from model calibration.')
             return
         with self._lock:
             if timestamp == self._last_processed:
@@ -368,6 +438,7 @@ class DetectionManager:
             self._assessment_note = self._decision_basis = None
             if self._clock() - timestamp > MAX_FRAME_AGE:
                 self._unknown_locked('Camera frame became stale during inference.')
+                self._record_history_locked('classification', jpeg, timestamp, prediction)
                 return
             # An unfamiliar open-door view can contain a person or other novel
             # obstruction even when the candidate class is clear. Warn that
@@ -405,6 +476,7 @@ class DetectionManager:
                     self._confidence = None
                     self._assessment_note = reason
                     self._decision_basis = 'clearance_disabled'
+                    self._record_history_locked('classification', jpeg, timestamp, prediction)
                     return
             if has_door_model:
                 if door_valid and self._door_state == 'closed':
@@ -475,6 +547,7 @@ class DetectionManager:
                                      preserve_prediction=prediction.get('rejection_reason') != 'invalid_frame')
             if self.cues is not None:
                 self.cues.set_state(self._state)
+            self._record_history_locked('classification', jpeg, timestamp, prediction)
 
     def _run(self):
         while not self._stop.is_set():
@@ -484,7 +557,7 @@ class DetectionManager:
             except Exception:
                 LOG.exception('Scene detection failed')
                 with self._lock:
-                    self._unknown_locked('Detection failed; check the service log.')
+                    self._unavailable_locked('Detection failed; check the service log.')
             elapsed = time.monotonic()-started
             # Leave CPU idle time when the measured inference permits it.
             # Budget for two inference durations plus camera publication age;
@@ -503,11 +576,11 @@ class DetectionManager:
             age = max(0.0, now - self._frame_timestamp) if self._frame_timestamp is not None else None
             if self._mode == 'detect':
                 if camera.get('connected') is False:
-                    self._unknown_locked('Waiting for a fresh camera frame.')
+                    self._unavailable_locked('Waiting for a fresh camera frame.')
                 elif rotation != INPUT['rotation_degrees']:
-                    self._unknown_locked('Camera rotation differs from model calibration.')
+                    self._unavailable_locked('Camera rotation differs from model calibration.')
                 elif age is not None and age > MAX_FRAME_AGE:
-                    self._unknown_locked('Waiting for a fresh camera frame.')
+                    self._unavailable_locked('Waiting for a fresh camera frame.')
             model = self._model.metadata() if self._model is not None else {
                 'available': False, 'error': self._model_error}
             clearance_enabled = getattr(self._model, 'clearance_enabled', True) if self._model is not None else False
@@ -520,6 +593,7 @@ class DetectionManager:
                 self._confidence = None
                 self._assessment_note = disabled_reason
                 self._decision_basis = 'clearance_disabled'
+                self._record_history_locked('clearance_disabled')
             return {'operation_mode': self._mode, 'state': self._state,
                     'clearance_enabled': clearance_enabled, 'clearance_disabled_reason': disabled_reason,
                     'can_close': True if self._state == 'open_clear' else
