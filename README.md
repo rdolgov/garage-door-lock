@@ -446,6 +446,38 @@ The native comparison covered 6,914 images, and all 1,495 strict
 policy cases passed, including 1,071 obstruction warnings. The
 camera and shutter alignment were verified while Closed.
 
+Another December 1 evening opening exposed four false Blocked decisions
+among five snapshots of a person outside. Replacing the person pixels
+cleared all five raw warnings in the longer capture burst. Pasting those
+pixels onto four reviewed Clear backgrounds restored all 20 warnings.
+The side camera projects part of the driveway into pixels the closed
+panel also covers. A ground-contact cue can locate feet, while elevated
+obstructions such as a raised hatch need separate evidence.
+
+The three-region prototype retained 52 of 52 new simulated obstruction
+warnings but also warned on all 12 newly reviewed Clear images. A mask
+prototype suppressed 30 of the 42 warnings the active model produced
+on that same challenge. Fitting-only shifts and rescaling of the person
+did not improve an earlier, held same-opening view. Those experiments
+remain offline.
+
+The bounded update fits a clearance score on frozen MobileNet features
+using five reviewed stills, their lighting variants and matched
+obstruction examples. It compares 256 selected feature dimensions with
+30 matching anchors and keeps the existing floor and final obstruction
+checks. The earlier held outside-person view remains a false warning.
+The exact graph is reproducible with
+[`tools/add_exterior_event_clearance_branch.py`](tools/add_exterior_event_clearance_branch.py).
+
+At 8:09 p.m. Pacific the Pi 5 loaded
+`garage-exterior-compat-20261202T033723Z-2f0caa90ef1e-fp16-b14`.
+All five submitted photos replayed Clear. The 7,700-case native comparison
+changed four originals and 44 fitting lighting variants. All 1,549 strict
+policy cases passed, including 1,113 obstruction warnings. The new paired
+obstruction challenge retained 42 warnings and the same ten existing
+misses. The live camera and armed shutter alignment were verified while
+Closed.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
