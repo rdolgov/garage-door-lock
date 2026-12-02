@@ -422,6 +422,30 @@ and the new recovery and audio logic on December 1 at 11:10 a.m.
 Pacific. The 1,416-case policy replay retained all 1,017 obstruction
 warnings. Live camera freshness and shutter alignment were verified.
 
+The next December 1 evening review reproduced five Clear scenes
+with the person outside that the Pi reported as Blocked. All five
+fell outside the existing exterior appearance ranges. Controlled
+image edits isolated two separate signals: the exterior person and
+shadow that triggered false warnings, and a raised hatch that
+correctly triggered a warning with the person still outside.
+
+Both broader fits trained on previous openings missed all five
+untouched new photos and added misses to the obstacle comparison.
+The selected fit uses a separate score, 256 selected features and
+30 appearance anchors. It corrects the five reported photos and
+their nearby automatic frame with the existing motion, floor and
+obstruction checks. All five actual hatches and 16 older real
+obstructions retained their warnings. The measured gain was specific
+to this opening, and the earlier outside-person false warnings in the
+historical trace remain. Reproduce the exact graphs with
+[`tools/add_exterior_event_clearance_branch.py`](tools/add_exterior_event_clearance_branch.py).
+
+At 6:54 p.m. Pacific the Pi 5 loaded
+`garage-exterior-events-20261202T022738Z-b11d27796862-fp16-b14`.
+The native comparison covered 6,914 images, and all 1,495 strict
+policy cases passed, including 1,071 obstruction warnings. The
+camera and shutter alignment were verified while Closed.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
