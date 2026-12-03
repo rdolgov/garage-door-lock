@@ -478,6 +478,29 @@ obstruction challenge retained 42 warnings and the same ten existing
 misses. The live camera and armed shutter alignment were verified while
 Closed.
 
+On December 2, the rolling incident history captured false floor-obstruction
+warnings both with the car's rear lamps on and with them already dark. The
+update fits a narrow appearance match on frozen MobileNet features using nine
+reviewed originals and their fitting-only lighting variants. The match helps
+the existing floor check distinguish that clear doorway from small obstructions.
+It still requires the existing clearance evidence and keeps the final independent
+obstruction veto. A stable Softplus calculation also prevents an older driveway
+score from overflowing in the compiled Pi head. The exact graph is reproducible
+with [`tools/add_rear_lamp_floor_scope.py`](tools/add_rear_lamp_floor_scope.py).
+
+In 7,799 paired Pi 5 comparisons, the ten decision changes all corrected false
+warnings from the reported opening. All 22 reviewed frames from that opening
+replayed Clear, including 13 kept outside fitting. All 16 photographed
+obstruction controls still warned, including four small floor boxes. The
+saved closing sequences issued zero Clear decisions during motion. Two false
+warnings from a separate held opening and existing simulated obstruction
+misses remain.
+
+At 4:48 p.m. Pacific the Pi 5 loaded
+`garage-lamp-floor-20261203T002227Z-5c93b5e60305-fp16-b14`.
+All 1,626 strict policy cases passed, including 1,143 obstruction warnings.
+The live camera and armed shutter alignment were verified while Closed.
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
