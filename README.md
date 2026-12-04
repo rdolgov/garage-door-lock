@@ -520,6 +520,50 @@ synthetic obstructions remain. The preceding model is still the live
 release. Reproduce the candidate from the local fitted parameters with
 [`tools/add_exterior_event_clearance_branch.py`](tools/add_exterior_event_clearance_branch.py).
 
+### Separate person and obstruction checks
+
+The spatial clearance branch learns three independent scores over the shared
+MobileNet features. The two person scores distinguish someone on the driveway
+from someone intersecting the door plane. The third score checks for another
+object in that plane, including a floor box or a raised hatch. The paired
+training examples include obstructions in scenes where someone is outside.
+
+```mermaid
+flowchart LR
+    Features["Spatial MobileNet features"] --> Outside["Person outside"]
+    Features --> Crossing["Crossing the door plane"]
+    Features --> Other["Other path obstruction"]
+    Outside --> Candidate["Consider Clear with positive exterior evidence"]
+    Crossing -->|"Require low crossing score"| Candidate
+    Other -->|"Require low obstruction score"| Candidate
+    Candidate --> Veto["Existing floor and obstruction checks"]
+    Veto --> Motion["Motion check and Clear confirmation"]
+```
+
+This branch supplies additional evidence to clear a prior warning. Existing
+door state, camera-quality limits, obstruction vetoes and motion confirmation
+still apply. The release keeps the prior keypad correction for the three
+reported evening photos and uses the independent path checks to recover some
+earlier held views. The heads share the installed image encoder and stay within
+the existing Pi model-size limit.
+
+An additional near-cutoff warning requires both crossing and other-obstruction
+evidence. It corrected an actual raised-hatch photo that the Pi previously
+accepted at the edge of the Clear cutoff. The other 15 later comparison
+frames kept their previous decisions. The hatch photo informed this warning
+and is calibration evidence. Earlier corrected photos are development
+evidence because their opening contributed related threshold-calibration data.
+
+At 8:21 p.m. Pacific on December 3 the Pi 5 loaded
+`garage-spatial-clearance-20261204T035243Z-d6839c1d87a7-fp16-b14`.
+The 7,934 paired native cases yielded 12 false-warning corrections and one
+raised-hatch correction. All 1,704 strict policy cases passed, including 1,200
+obstruction warnings. The live camera and armed shutter alignment were
+verified with the door Closed.
+
+[Independent head training](tools/train_spatial_clearance_heads.py) ·
+[Model exporter](tools/add_spatial_clearance_heads.py)
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
