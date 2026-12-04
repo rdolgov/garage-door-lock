@@ -501,6 +501,25 @@ At 4:48 p.m. Pacific the Pi 5 loaded
 All 1,626 strict policy cases passed, including 1,143 obstruction warnings.
 The live camera and armed shutter alignment were verified while Closed.
 
+On December 3, three evening photos with a person outside the doorway
+reproduced false Blocked warnings. The rear-lamp floor veto was inactive.
+Swapping the outside person region between matched frames induced and removed
+the warnings. Most of the keypad example's raw score change came from the
+two overlapping close-up crops. A separate pose check also found outside
+people in real raised-hatch and floor-box photos. Person position alone is
+insufficient evidence about the rest of the doorway.
+
+A desktop study fit 12 clearance recipes, then tested 20 single-scope and 12
+split-scope variants. The selected offline candidate uses a tight learned
+appearance check for near-cutoff warnings and a wider one only for strong
+warnings with learned Clear evidence. The compiled Pi comparison corrected
+all three photos and preserved the other decisions on 284 exact cases and
+the saved motion sequences. All 130 focused policy cases passed, including
+107 obstruction warnings. Earlier false warnings and previously missed
+synthetic obstructions remain. The preceding model is still the live
+release. Reproduce the candidate from the local fitted parameters with
+[`tools/add_exterior_event_clearance_branch.py`](tools/add_exterior_event_clearance_branch.py).
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
