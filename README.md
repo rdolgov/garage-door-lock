@@ -564,6 +564,23 @@ verified with the door Closed.
 [Independent head training](tools/train_spatial_clearance_heads.py) ·
 [Model exporter](tools/add_spatial_clearance_heads.py)
 
+### December 5 daylight recurrence
+
+The latest mixed-person snapshot scored 99.943% Clear on the installed Pi,
+below the 99.99% cutoff. Two nearby frames with just the person outside
+scored strongly Blocked. In paired edits, replacing the outside-person
+region cleared all six comparisons. Replacing only the indoor-person region
+kept both warnings. The independent obstruction vetoes did not fire.
+
+The offline candidate adds a fitted appearance and clearance check for
+that opening. The compact graph preserved all 8,560 historical desktop
+decisions and corrected the three manual warnings in the 503-case native
+comparison. It retained the 17 photographed obstruction warnings, including
+the prior raised-hatch correction. The current Pi release stays selected.
+The clearest next architecture comparison is direct supervision of
+person-to-door-plane position and a separate upper/floor object check on
+held physical openings. [Daylight candidate exporter](tools/add_daylight_clearance_scope.py)
+
 ## Current camera mount
 
 The portrait NexiGo mount uses a **50 mm rail clip**, a removable arm, and a
